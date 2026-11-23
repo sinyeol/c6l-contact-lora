@@ -537,3 +537,5 @@ export function model(P) {
 
 // case.json: 파라미터 + 트리. Fusion 스크립트가 이것만 읽는다
 export const caseJson = P => { const m = model(P); return { version: 2, params: P, layout: m.L, bodies: m.bodies, refs: m.refs }; };
+// 2조각 설계안(core2.js)이 같은 트리 도우미를 쓴다 — 이 파일의 동작은 바꾸지 않는다
+export { box, cyl, add, sub, and, rbox, vcyl, rect, overlap, sq };
