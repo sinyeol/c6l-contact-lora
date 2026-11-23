@@ -11,6 +11,11 @@
 <div class="app">
   <aside class="side" id="side">
     <h1>C6L 버튼 케이스 <small>Unit C6L · 카드형 배터리 · 3버튼 PCB · 3D 프린트</small></h1>
+    <div class="actions top">
+      <button id="btn-lock" type="button" aria-pressed="false">잠금</button>
+      <button id="btn-load" type="button">불러오기 (case.json)</button>
+      <input type="file" id="file-load" accept=".json,application/json" hidden>
+    </div>
     <div id="controls"></div>
     <div class="actions">
       <button id="btn-reset" type="button">기본값</button>

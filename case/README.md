@@ -38,7 +38,7 @@ python3 case/serve.py 8817
 |---|---|
 | `core.js` | 단일 진실: 파라미터(`DEFS`) → 배치 → 경고 → CSG 트리(box/cyl/frustum/torus/add/sub/and) |
 | `csg.js` | 트리 → manifold-3d 3.5.4 메시, 바이너리 STL |
-| `app.js`, `index.html`, `style.css` | 화면(플라이트 케이스 설계 앱과 같은 틀, three.js). 사이드바: 맨 위 검색 칸(이름·키, Esc 로 지움, 안 쓰는 항목도 흐리게 보임), 묶음 접기(접힘 상태 기억, 제목 옆 마지막 case.json 저장 이후 수정한 개수 — 수정한 값은 분홍색), 지금 고른 결합 방식·USB-C 방식에서 안 쓰는 항목 숨김(`USE`). 평면도에서 C6L(Y)·PCB·USB-C 드래그, 위치 항목의 "X·Y 가운데" 버튼으로 안쪽 공간 가운데 정렬 |
+| `app.js`, `index.html`, `style.css` | 화면(플라이트 케이스 설계 앱과 같은 틀, three.js). 사이드바: 맨 위 검색 칸(이름·키, Esc 로 지움, 안 쓰는 항목도 흐리게 보임), 묶음 접기(접힘 상태 기억, 제목 옆 마지막 case.json 저장 이후 수정한 개수 — 수정한 값은 분홍색), 지금 고른 결합 방식·USB-C 방식에서 안 쓰는 항목 숨김(`USE`). 평면도에서 C6L(Y)·PCB·USB-C 드래그, 위치 항목의 "X·Y 가운데" 버튼으로 안쪽 공간 가운데 정렬. 맨 위 **잠금**(값 입력·드래그·기본값·불러오기를 막음, 새로고침해도 유지 — 검색·내보내기는 됨)·**불러오기**(저장한 `c6l-case.json` 또는 값만 든 JSON, 파일에 없는 항목은 지금 값 유지) |
 | `check.mjs` | `node case/check.mjs` — 기본값 오류 0, 세 부품 부피, 슬라이더 양 끝 계산, `C6LCaseBuild/c6l-case.json` 갱신 |
 | `verify.mjs` | `node case/verify.mjs [값.json …]` — 브라우저와 같은 경로로 STL 을 만들어 다시 읽고 높이별 단면에서 구멍·기둥 중심·지름·바깥 크기를 설정값과 비교(인자 없으면 기본값 + 선택지 조합, 일부러 틀린 STL 을 잡는지도 확인). 앱의 값은 크롬 localStorage `c6lcase.params.v2` JSON |
 | `bambu3mf.js`, `make3mf.mjs` | 뱀부랩 X1C 용 Bambu Studio 프로젝트 3MF(앱 "3MF · 뱀부랩 X1C" 버튼). 플레이트 1 = 뚜껑(뒤집음)·통·격판, 2 = 바닥 커버(+출력 캡), 넘치면 다음 플레이트. 프린터·필라멘트·공정 프리셋은 Bambu Studio 에서 고른 것, 부품마다 벽 4겹·채움 20%·서포트 없음 덮어씀. `node case/make3mf.mjs [값.json] [출력.3mf]` 은 만들고 다시 풀어 부피·크기·플레이트 안·겹침·바닥 z=0 을 검사 |

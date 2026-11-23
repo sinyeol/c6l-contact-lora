@@ -9,7 +9,7 @@ const KEY = 'c6lcase.params.v2';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const n1 = v => (+v).toFixed(1).replace(/\.0$/, '');
-const banner = msg => { $('banner').textContent = msg || ''; $('banner').hidden = !msg; };
+const banner = (msg, ok = false) => { $('banner').textContent = msg || ''; $('banner').hidden = !msg; $('banner').classList.toggle('ok', ok); };
 const DEF = Object.fromEntries(DEFS.map(d => [d[1], d]));
 const clamp = (k, v) => Math.min(DEF[k][4], Math.max(DEF[k][3], v));
 
@@ -23,6 +23,15 @@ function loadParams() {
 }
 let P = loadParams(), cur = null;
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };
+// 잠금: 값 입력·평면도 드래그·가운데·기본값·불러오기를 막는다(검색·내보내기는 된다). 새로고침해도 유지
+const LOCK_KEY = 'c6lcase.lock';
+let locked = (() => { try { return localStorage.getItem(LOCK_KEY) === '1'; } catch { return false; } })();
+function applyLock() {
+  for (const el of document.querySelectorAll('#controls input:not(#q), #controls select, #controls .ctr, #btn-reset, #btn-load')) el.disabled = locked;
+  $('side').classList.toggle('locked', locked);
+  $('btn-lock').setAttribute('aria-pressed', locked);
+  $('btn-lock').textContent = locked ? '잠김 — 풀기' : '잠금';
+}
 
 // ---- 사이드바 ----
 // 위치 항목 → 가운데 정렬 축(안쪽 공간 기준). C6L 은 SMA 가 벽에 붙어 있어 Y 만
@@ -304,7 +313,7 @@ let drag = null;
 const svgPt = e => { const svg = $('v-top').querySelector('svg'), pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [pt.x, -pt.y]; };
 $('v-top').addEventListener('pointerdown', e => {
   const g = e.target.closest('[data-drag]');
-  if (!g) return;
+  if (!g || locked) return;
   const [kx, ky] = DRAG[g.dataset.drag];
   drag = { kx, ky, p0: svgPt(e), v0: [P[kx], P[ky]] };
   $('v-top').setPointerCapture(e.pointerId);       // 컨테이너에 잡는다(SVG 는 매번 새로 그려진다)
@@ -327,7 +336,24 @@ function download(name, data, type) {
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-$('btn-reset').onclick = () => { P = defaults(); persist(); syncControls(); rebuild(); };
+$('btn-reset').onclick = () => { if (locked) return; P = defaults(); persist(); syncControls(); rebuild(); };
+$('btn-lock').onclick = () => { locked = !locked; try { localStorage.setItem(LOCK_KEY, locked ? '1' : '0'); } catch {} applyLock(); };
+// 불러오기: 저장한 c6l-case.json({params}) 또는 값만 든 JSON. 아는 항목만 범위 안으로 넣고, 없는 항목은 지금 값 그대로
+$('btn-load').onclick = () => { if (!locked) $('file-load').click(); };
+$('file-load').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || locked) return;
+  try {
+    const j = JSON.parse(await f.text()), src = j?.params ?? j;
+    if (!src || typeof src !== 'object') throw new Error('값이 없는 파일');
+    const keys = Object.keys(P).filter(k => Number.isFinite(src[k]));
+    if (!keys.length) throw new Error('이 설계툴의 값이 하나도 없음');
+    for (const k of keys) P[k] = clamp(k, src[k]);
+    persist(); syncControls(); rebuild(); applyLock();
+    banner(`${f.name} 불러옴 — ${keys.length}개 값${keys.length < Object.keys(P).length ? ` (파일에 없는 ${Object.keys(P).length - keys.length}개는 지금 값 유지)` : ''}`, true);
+    setTimeout(() => banner(''), 5000);
+  } catch (err) { banner(`불러오기 실패: ${f.name} — ${err.message}`); }
+};
 $('btn-json').onclick = () => {
   download('c6l-case.json', JSON.stringify(caseJson(P), null, 1), 'application/json');
   saved = { ...P };
@@ -342,7 +368,7 @@ $('btn-3mf').onclick = () => {
 };
 for (const id of ['ly-lid', 'ly-body', 'ly-cover', 'ly-shelf', 'ly-keys', 'ly-ref', 'lift']) $(id).addEventListener('input', show3d);
 
-buildControls(); syncControls();
+buildControls(); syncControls(); applyLock();
 $('status').textContent = '형상 엔진 불러오는 중…';
 draw2d();
 try {

@@ -6,6 +6,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.45 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
 .banner { background: #fdecea; color: var(--err); border-bottom: 1px solid #f5c6c0; padding: 8px 16px; font-weight: 600; white-space: pre-wrap; }
+.banner.ok { background: #e8f4ea; color: #1d6b34; border-color: #bfe0c6; }
 .app { display: grid; grid-template-columns: 300px 1fr; gap: 12px; padding: 12px; align-items: start; }
 .side { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
 h1 { font-size: 15px; margin: 0 0 8px; } h1 small, h2 small { font-weight: 400; color: var(--mute); font-size: 11px; margin-left: 4px; }
@@ -25,7 +26,10 @@ summary .chg { float: right; font-size: 11px; font-weight: 600; color: var(--sel
 .row input[type=number], select { font: inherit; width: 100%; padding: 3px 5px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
 .sel-row { margin: 6px 0; } .sel-row label { display: block; font-size: 12px; margin-bottom: 2px; }
 .actions { display: flex; gap: 8px; margin-top: 14px; }
+.actions.top { margin: 0 0 10px; } .actions.top button { flex: 1; }
 button { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+#btn-lock[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
 button.primary { background: var(--accent); color: #fff; border-color: var(--accent); flex: 1; }
 .main { display: grid; gap: 12px; min-width: 0; }
 .views, .tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
