@@ -108,12 +108,30 @@ export function verify(P, meshes) {
     ...(B ? circ('모서리 볼트 구멍', L.cols, M3_CLEAR) : [])], extra: B });   // 자석 고정이면 귀퉁이가 기둥 모양으로 파여 바깥 고리에 붙는다
 
   // 통: 배터리 칸 가운데 높이 — 바깥 크기, 안쪽 공간
-  const zm = J ? Math.max(ZD0 / 2, 0.5) : (Math.max(L.ZS, 0) + ZD0) / 2;
+  let zm = J ? Math.max(ZD0 / 2, 0.5) : (Math.max(L.ZS, 0) + ZD0) / 2;
+  const hc = L.chg;   // 충전 구멍 높이에서는 벽이 뚫려 바깥·안쪽 고리가 하나로 이어진다 → 구멍 아래(없으면 위)에서 잰다
+  if (hc && zm > hc.z0 - 0.3 && zm < hc.z1 + 0.3) zm = hc.z0 > (J ? 0 : L.ZS) + 1 ? (Math.max(J ? 0 : L.ZS, 0) + hc.z0) / 2 : (hc.z1 + ZD0) / 2;
   const bl = slice(Body, zm), sOut = Math.sign(bl[0]?.A);
   if (!bl.length) fail(`통 z=${f2(zm)}: 단면 없음`); else {
   if (bl[0].bb.some((v, i) => Math.abs(v - shellAt(zm)[i]) > TOL_BB)) fail(`통 z=${f2(zm)}: 바깥 ${bl[0].bb.map(f2)} ≠ 설정 ${shellBB.map(f2)}`);
   const cav = bl.find(l => Math.sign(l.A) !== sOut);
   if (!cav || cav.bb.some((v, i) => Math.abs(v - [0, 0, IX, IY][i]) > TOL_BB)) fail(`통 z=${f2(zm)}: 안쪽 ${cav?.bb.map(f2)} ≠ 설정 ${[0, 0, IX, IY].map(f2)}`); }
+  // 충전 구멍: 구멍 높이 안에서는 앞 바깥면(y=−W) 단면점이 양끝 x0·x1 에만 있고 그 사이엔 없다
+  if (hc) {
+    const at_ = z => !J && z < L.ZS ? Cover : Body;   // 적층형: 이음선(ZS) 밑은 바닥 벽
+    const front = z => slice(at_(z), z).flatMap(l => l.pts).filter(p => Math.abs(p[1] + W) < 0.01).map(p => p[0]);
+    for (const z of [hc.z0 + 0.3, (hc.z0 + hc.z1) / 2, hc.z1 - 0.3]) {
+      // 귀퉁이 R: 윗·아랫변에서 h 떨어진 높이에선 양끝이 r − √(r² − (r − h)²) 만큼 들어간다(곡선은 다각형이라 0.1 허용)
+      const h = Math.min(z - hc.z0, hc.z1 - z), d = h < hc.r ? hc.r - Math.sqrt(hc.r ** 2 - (hc.r - h) ** 2) : 0, a = hc.x0 + d, b = hc.x1 - d;
+      const xs = front(z), tol = d ? 0.1 : TOL_BB, at = v => xs.some(x => Math.abs(x - v) <= tol);
+      if (!at(a) || !at(b) || xs.some(x => x > a + tol && x < b - tol)) fail(`통 z=${f2(z)}: 충전 구멍 x ${f2(hc.x0)}~${f2(hc.x1)} 이 앞벽에 없음`);
+    }
+    // 위·아래: 벽이 이어져 있으면 안쪽 공간이 따로 떨어진 고리(bb = 0,0,IX,IY)로 나온다
+    for (const z of [hc.z0 - 0.3, hc.z1 + 0.3]) if (z > (J ? -P.FLOOR : 0) + 0.3 && z < IH - 0.3 && (J || Math.abs(z - L.ZS) > 0.3)) {
+      const ls = slice(at_(z), z), so = Math.sign(ls[0]?.A);
+      if (!ls.some(l => Math.sign(l.A) !== so && l.bb.every((v, i) => Math.abs(v - [0, 0, IX, IY][i]) <= TOL_BB))) fail(`통 z=${f2(z)}: 충전 구멍(${f2(hc.z0)}~${f2(hc.z1)}) 밖인데 앞벽이 뚫려 있음`);
+    }
+  }
   // 통 높이 = 외피(끼움형) 또는 ZS~IH
   const zr = [Math.min(...Body.pos.filter((_, i) => i % 3 === 2)), Math.max(...Body.pos.filter((_, i) => i % 3 === 2))];
   const zWant = J ? [-P.FLOOR, top] : [L.ZS, IH];
@@ -160,7 +178,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     bad += fails.length;
   }
   // 검사기 자체 확인: 일부러 틀린 STL(버튼 PCB 1mm 이동, 버튼 구멍 +0.5, 바닥 볼트 구멍 없앰)은 반드시 잡아야 한다
-  for (const [n, d] of [['PCB_CX +1', { PCB_CX: D.PCB_CX + 1 }], ['BTN_HOLE_D +0.5', { BTN_HOLE_D: D.BTN_HOLE_D + 0.5 }], ['OLED_WX +1', { OLED_WX: D.OLED_WX + 1 }], ['CBL_W +2', { CBL_W: D.CBL_W + 2 }]]) {
+  for (const [n, d] of [['PCB_CX +1', { PCB_CX: D.PCB_CX + 1 }], ['BTN_HOLE_D +0.5', { BTN_HOLE_D: D.BTN_HOLE_D + 0.5 }], ['OLED_WX +1', { OLED_WX: D.OLED_WX + 1 }], ['CBL_W +2', { CBL_W: D.CBL_W + 2 }], ['CHG_X +1', { CHG_X: D.CHG_X + 1 }], ['CHG_DZ +1', { CHG_DZ: D.CHG_DZ + 1 }]]) {
     const caught = verify(D, meshesFromStl({ ...D, ...d })).fails.length;
     console.log(`${caught ? '✓' : '✗'} 검사기 확인: ${n} 인 STL 을 기본값과 비교 → 어긋남 ${caught}건${caught ? '' : ' (못 잡음!)'}`);
     if (!caught) bad++;

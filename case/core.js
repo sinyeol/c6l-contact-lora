@@ -50,6 +50,11 @@ export const DEFS = [
   ['배터리·바닥', 'NOTCH_R', '손가락 구멍·홈 반지름 (끼움형: 바닥판 반달 구멍, 적층형: 이음선 홈)', 3, 15, 0.5, 'mm', 7],
   ['배터리·바닥', 'PULL_X', '손가락 구멍 위치 X (반달 곧은 변 중심, 드래그)', 0, 200, 0.5, 'mm', 62.75],
   ['배터리·바닥', 'PULL_Y', '손가락 구멍 위치 Y', 0, 120, 0.5, 'mm', 10],
+  ['배터리·바닥', 'CHG_W', '옆벽 충전 구멍 폭 (앞 −Y 벽, 배터리 USB-C · 0 = 없음)', 0, 30, 0.5, 'mm', 14],
+  ['배터리·바닥', 'CHG_H', '충전 구멍 높이', 3, 20, 0.5, 'mm', 8],
+  ['배터리·바닥', 'CHG_R', '충전 구멍 귀퉁이 R', 0, 5, 0.5, 'mm', 2],
+  ['배터리·바닥', 'CHG_X', '충전 구멍 중심 ~ +X 바깥면', 0, 200, 0.5, 'mm', 30],
+  ['배터리·바닥', 'CHG_DZ', '충전 구멍 높이 중심 ~ 배터리 칸 가운데 (+ 위, − 아래)', -15, 15, 0.5, 'mm', 0],
   ['배터리·바닥', 'PULL_DIR', '손가락 구멍 둥근 쪽', 0, 270, 90, '', 270, [[270, '앞 (−Y)'], [90, '뒤 (+Y)'], [180, '−X'], [0, '+X']]],
   ['C6L', 'C6L_Y', '위치 Y (중심, 드래그)', 0, 120, 0.5, 'mm', 44.5],
   ['C6L', 'OLED_WX', 'OLED 창 X(길이 방향)', 8, 16, 0.5, 'mm', 11],
@@ -124,6 +129,8 @@ export function layout(P) {
   L.cap = P.BTN_CAP === 1 ? { r: P.BTN_HOLE_D / 2 - P.CAP_CLR, rf: P.BTN_HOLE_D / 2 + P.CAP_FL_W, rr: P.BTN_HOLE_D / 2 + P.CAP_FL_W + P.CAP_CLR, rs: P.STEM_D / 2 + 0.15 } : null;
   L.IH = L.ZD1 + Math.max(C6L.T, L.PCB_GAP + PCB.T + P.UNDER_PCB) + 0.5;
   L.ZS = Math.min(Math.max(P.SEAM_H, 0), L.ZD0);        // 바닥-통 이음 높이
+  // 앞(−Y) 벽 충전 구멍: 높이 중심 = 배터리 칸(0 ~ 격판 밑면) 가운데 + CHG_DZ. 윗변은 벽 두께만큼의 다리(브리지)라 서포트 없이 출력된다
+  if (P.CHG_W > 0) { const xc = IX + W - P.CHG_X, z1 = L.ZD0 / 2 + P.CHG_DZ + P.CHG_H / 2; L.chg = { x0: xc - P.CHG_W / 2, x1: xc + P.CHG_W / 2, z0: z1 - P.CHG_H, z1, r: Math.min(P.CHG_R, P.CHG_W / 2, P.CHG_H / 2) }; }
   L.zCone = L.ZS - P.COL_D / 2 * Math.SQRT2;            // 끼움형 통 기둥 밑 45° 원뿔 꼭짓점(안쪽 모서리) — 기둥 중심에서 바닥 기둥과 닿는 높이가 ZS
   const cr = P.COL_D / 2;
   L.cols = [[cr, cr], [IX - cr, cr], [IX - cr, IY - cr], [cr, IY - cr]];
@@ -223,6 +230,13 @@ export function check(P, L) {
     if (n === '케이블 구멍' ? L.cols.some(c => stadDist(r, c) < P.COL_D / 2) : cols.some(c => overlap(c, r))) err(`${n} 가 모서리 기둥과 겹침`);
   }
   if (overlap(c6lZone, L.pcb)) err('C6L 과 버튼 PCB 가 겹침');
+  if (L.chg) {
+    const { x0, x1, z0 } = L.chg;
+    if (x0 < 0 || x1 > L.IX || cols.some(c => overlap(c, [x0, 0, x1, 1]))) err('충전 구멍이 모서리 기둥에 걸리거나 앞벽을 벗어남 — 위치(+X 바깥면 거리)를 조정');
+    if (L.ribs.some(([x, , wy]) => wy < 0 && x + RIB_R > x0 && x - RIB_R < x1)) err('충전 구멍이 앞벽 배터리 누름 리브와 겹침');
+    if (L.chg.z1 > L.ZD0) warn(`충전 구멍 윗변이 격판 밑면보다 ${(L.chg.z1 - L.ZD0).toFixed(1)}mm 높음 — 구멍으로 격판 옆이 보인다`);
+    if (z0 < 0) warn(`충전 구멍 밑변이 배터리 바닥보다 ${(-z0).toFixed(1)}mm 낮음 — 바닥판 가장자리까지 파인다`);
+  }
   for (const p of L.c6lPads) for (const r of [u.mode === 0 ? u.flange : null, u.mode >= 2 ? u.cable : null, u.stand?.foot].filter(Boolean))
     if (overlap(sq(p, P.C6L_PAD_D), r)) { warn('C6L 누름 받침이 격판 USB-C 자리와 겹침 — 그 받침은 빠진다'); break; }
   if (u.mode === 0) {
@@ -432,6 +446,13 @@ export function model(P) {
       ? add(sub(slab(-P.FLOOR - 1, ZS), cav(0, ZS + 1)), ...L.cols.map(c => column(c, -0.5, ZS)))
       : slab(-P.FLOOR - 1, ZS), ...L.cols.flatMap(coverFix), ...(notchInBody || B ? [] : [notch]));
   }
+
+  if (L.chg) {   // 벽 면(XZ)에서 귀퉁이 R 인 사각형을 Y 로 뚫는다
+    const { x0, x1, z0, z1, r } = L.chg, y0 = -W - 1, y1 = 0.5;
+    const h = r > 0 ? add(box(x0 + r, y0, z0, x1 - r, y1, z1), box(x0, y0, z0 + r, x1, y1, z1 - r),
+      ...[[x0 + r, z0 + r], [x1 - r, z0 + r], [x0 + r, z1 - r], [x1 - r, z1 - r]].map(([x, z]) => cyl([x, y0, z], [x, y1, z], r))) : box(x0, y0, z0, x1, y1, z1);
+    body.c.push(h); cover.c.push(h);   // 적층형이면 이음선에 걸친 만큼 바닥 벽도
+  }   // 적층형이면 이음선에 걸친 만큼 바닥 벽도
 
   // Lid: 조립 위치(z=IH 위). 출력은 뒤집어서
   const g = L.PCB_GAP, pin = P.PIN_D / 2;

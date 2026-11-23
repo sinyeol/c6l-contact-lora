@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { DEFS, defaults, model, layout, caseJson, C6L, PCB, USBC, M3_CLEAR } from './core.js';
 import { initCsg, meshOf, stl } from './csg.js';
+import { bambu3mf } from './bambu3mf.js';
 
 const KEY = 'c6lcase.params.v2';
 const $ = id => document.getElementById(id);
@@ -332,6 +333,10 @@ $('btn-json').onclick = () => {
 };
 for (const n of ['Lid', 'Body', 'Shelf', 'Cover', 'Keys'])     // 뚜껑은 X축 180°(윗면이 바닥), 통은 격판이 바닥에 오도록 그대로
   $('btn-stl-' + n).onclick = () => cur?.meshes?.[n] && download(`c6l_case_${n.toLowerCase()}.stl`, stl(cur.meshes[n], n === 'Lid' ? (x, y, z) => [x, -y, -z] : undefined), 'model/stl');
+$('btn-3mf').onclick = () => {
+  if (!cur?.meshes) return;
+  try { download('c6l-case-x1c.3mf', bambu3mf(cur.meshes).bytes, 'model/3mf'); } catch (e) { banner('3MF 만들기 실패: ' + e.message); }
+};
 for (const id of ['ly-lid', 'ly-body', 'ly-cover', 'ly-shelf', 'ly-keys', 'ly-ref', 'lift']) $(id).addEventListener('input', show3d);
 
 buildControls(); syncControls();
