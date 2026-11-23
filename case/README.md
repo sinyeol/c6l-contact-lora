@@ -3,11 +3,11 @@
 Unit C6L + 배터리(99×65×12) + 3버튼 PCB(66.04×22.352) + 패널형 USB-C(JRC-C009)를 담는 3D 프린트 케이스. 슬라이더와 평면도 드래그로 바꾸면 3D·평면·단면·부품표·경고가 바로 바뀌고, STL 을 브라우저에서 바로 받는다. Fusion 에서도 같은 형상을 B-rep 으로 만들 수 있다.
 
 - GitHub Pages(main): https://sinyeol.github.io/c6l-contact-lora/case/
-- LAN(109 사용자 서비스 `c6l-case-web`, 109 작업 폴더를 그대로 서빙 — 고친 즉시 보임): http://192.168.1.109:8817/
+- LAN(109 사용자 서비스 `c6l-case-web`, 109 작업 폴더를 그대로 서빙 — `case/serve.py` 가 `Cache-Control: no-cache` 를 붙여 고친 뒤 일반 새로고침으로 보임): http://192.168.1.109:8817/
 - 직접 열기(ES 모듈·WASM 이라 `file://` 로는 안 열림):
 
 ```bash
-python3 -m http.server 8817 -d case
+python3 case/serve.py 8817
 ```
 
 ## 구조 (위 → 아래)
@@ -40,6 +40,8 @@ python3 -m http.server 8817 -d case
 | `csg.js` | 트리 → manifold-3d 3.5.4 메시, 바이너리 STL |
 | `app.js`, `index.html`, `style.css` | 화면(플라이트 케이스 설계 앱과 같은 틀, three.js). 사이드바: 맨 위 검색 칸(이름·키, Esc 로 지움, 안 쓰는 항목도 흐리게 보임), 묶음 접기(접힘 상태 기억, 제목 옆 마지막 case.json 저장 이후 수정한 개수 — 수정한 값은 분홍색), 지금 고른 결합 방식·USB-C 방식에서 안 쓰는 항목 숨김(`USE`). 평면도에서 C6L(Y)·PCB·USB-C 드래그, 위치 항목의 "X·Y 가운데" 버튼으로 안쪽 공간 가운데 정렬 |
 | `check.mjs` | `node case/check.mjs` — 기본값 오류 0, 세 부품 부피, 슬라이더 양 끝 계산, `C6LCaseBuild/c6l-case.json` 갱신 |
+| `verify.mjs` | `node case/verify.mjs [값.json …]` — 브라우저와 같은 경로로 STL 을 만들어 다시 읽고 높이별 단면에서 구멍·기둥 중심·지름·바깥 크기를 설정값과 비교(인자 없으면 기본값 + 선택지 조합, 일부러 틀린 STL 을 잡는지도 확인). 앱의 값은 크롬 localStorage `c6lcase.params.v2` JSON |
+| `serve.py` | 설계툴 정적 서버(`Cache-Control: no-cache`) — 109 `c6l-case-web` 서비스가 실행 |
 | `C6LCaseBuild/` | Fusion 스크립트. `c6l-case.json`(이 폴더 또는 ~/Downloads 중 최근 것)의 트리를 TemporaryBRepManager 로 계산, 사각뿔대는 테이퍼 압출, 둥근 외피는 필렛 기능. 완료 창에 부품별 치수·부피 |
 
 ## Fusion

@@ -195,6 +195,17 @@ export function layout(P) {
 
 const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 const sq = (c, d) => [c[0] - d / 2, c[1] - d / 2, c[0] + d / 2, c[1] + d / 2];
+// 양끝이 둥근 긴 구멍(사각형 r 안, 짧은 변 지름): 가운데 선분 a~b 와 반지름 rr
+const stad = r => {
+  const w = r[2] - r[0], h = r[3] - r[1], rr = Math.min(w, h) / 2, cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2;
+  return { w, h, rr, a: w >= h ? [r[0] + rr, cy] : [cx, r[1] + rr], b: w >= h ? [r[2] - rr, cy] : [cx, r[3] - rr] };
+};
+// 점 p ~ 긴 구멍 가장자리 거리(안이면 음수)
+const stadDist = (r, p) => {
+  const { rr, a, b } = stad(r), d = [b[0] - a[0], b[1] - a[1]], l2 = d[0] ** 2 + d[1] ** 2;
+  const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l2)) : 0;
+  return Math.hypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1]) - rr;
+};
 const inside = (r, L) => r[0] >= 0 && r[1] >= 0 && r[2] <= L.IX && r[3] <= L.IY;
 
 export function check(P, L) {
@@ -208,7 +219,8 @@ export function check(P, L) {
   if (u.mode === 3) parts.push(['케이블 구멍', u.cable], ['세운 USB-C 받침벽', u.stand.foot]);
   for (const [n, r] of parts) {
     if (!inside(r, L)) err(`${n} 가 안쪽을 벗어남`);
-    if (cols.some(c => overlap(c, r))) err(`${n} 가 모서리 기둥과 겹침`);
+    // 케이블 구멍은 양끝이 둥근 모양(stadium)이라 사각형이 아니라 실제 모양으로 둥근 기둥과 잰다
+    if (n === '케이블 구멍' ? L.cols.some(c => stadDist(r, c) < P.COL_D / 2) : cols.some(c => overlap(c, r))) err(`${n} 가 모서리 기둥과 겹침`);
   }
   if (overlap(c6lZone, L.pcb)) err('C6L 과 버튼 PCB 가 겹침');
   for (const p of L.c6lPads) for (const r of [u.mode === 0 ? u.flange : null, u.mode >= 2 ? u.cable : null, u.stand?.foot].filter(Boolean))
@@ -302,7 +314,7 @@ export function check(P, L) {
   if (P.SEAM_H > L.ZD0) info(`바닥 기둥은 격판 밑(${L.ZD0}mm)까지만 — 그 값으로 맞춤`);
   if (P.JOINT === 1) {
     const need = (P.COL_D / 2 + P.FIT) * Math.SQRT2;
-    if (L.ZS < need) err(`바닥 기둥이 낮아 통 기둥 밑 45° 경사가 바닥판까지 내려옴 — 바닥 높이 ${need.toFixed(1)}mm 이상`);
+    if (L.ZS < need - 0.01) err(`바닥 기둥이 낮아 통 기둥 밑 45° 경사가 바닥판까지 내려옴 — 바닥 높이 ${need.toFixed(1)}mm 이상`);
     else if (L.ZD0 - L.zCone < P.COL_D / 2 * (Math.SQRT2 + 1)) warn('격판 받침 턱 일부가 통 기둥 밑 경사에 걸림 — 바닥 높이를 낮추거나 배터리 칸을 높일 것');
   }
   if (P.COVER_FIX !== 1 && P.COL_D / 2 - SHELF_SH - P.INS3_HOLE / 2 < 1.2) err('격판 위 통 기둥(받침 턱만큼 가늘어짐)의 인서트 벽이 1.2mm 보다 얇음 — 모서리 기둥 지름을 키울 것');
@@ -334,8 +346,7 @@ export function expandRslab({ p: [x0, y0, z0, x1, y1, z1], R, rt, rb }) {
 const rect = (r, z0, z1) => box(r[0], r[1], z0, r[2], r[3], z1);
 // 양끝이 둥근 긴 구멍(짧은 변 지름)
 const stadium = (r, z0, z1) => {
-  const w = r[2] - r[0], h = r[3] - r[1], rr = Math.min(w, h) / 2, cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2;
-  const [a, b] = w >= h ? [[r[0] + rr, cy], [r[2] - rr, cy]] : [[cx, r[1] + rr], [cx, r[3] - rr]];
+  const { w, h, rr, a, b } = stad(r);
   return add(w >= h ? box(a[0], r[1], z0, b[0], r[3], z1) : box(r[0], a[1], z0, r[2], b[1], z1), vcyl(a, z0, z1, rr), vcyl(b, z0, z1, rr));
 };
 
