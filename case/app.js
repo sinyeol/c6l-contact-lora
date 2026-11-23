@@ -254,7 +254,7 @@ function tables(m, meshes) {
     + '</table>';
   const ins = (d, l, hole) => `M${d} 열삽입 인서트 L${n1(l)} <small>(구멍 Ø${n1(hole)})</small>`;
   $('t-parts').innerHTML = '<table><tr><th>자리</th><th>부품</th><th class="n">수량</th></tr>'
-    + (P.COVER_FIX === 1 ? row('바닥 → 통 기둥 관통 → 뚜껑 밑 기둥', `${ins(3, P.INS3_L, P.INS3_HOLE)} + M3×${L.bolts.cover} 소켓 볼트`, 4)
+    + (P.COVER_FIX === 1 ? row('바닥 → 통 → 격판 → 뚜껑 (전체 관통 볼트)', `${ins(3, P.INS3_L, P.INS3_HOLE)} + M3×${L.bolts.cover} 소켓 볼트`, 4)
       : row('뚜껑 ↔ 통 (모서리 기둥 위)', `${ins(3, P.INS3_L, P.INS3_HOLE)} + M3×${L.bolts.lid} 소켓 볼트`, 4))
     + row('버튼 PCB ↔ 뚜껑 기둥', `${ins(3, P.INS3S_L, P.INS3_HOLE)} + M3×${L.bolts.pcb} 볼트`, 4)
     + (L.usbc.mode === 3 ? row('USB-C 커넥터 ↔ 뚜껑 밑 받침벽(옆으로)', `${ins(2, P.INS2_L, P.INS2_HOLE)} + M2×${L.bolts.usbc} 볼트`, 2) : '')

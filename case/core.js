@@ -212,7 +212,9 @@ export function layout(P) {
   const std = n => [3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 30, 35, 40].filter(v => v <= n).pop() ?? 3;
   // 바닥 볼트 고정: 뚜껑 밑에 기둥(lidBoss)을 내려 인서트를 박고(윗면 1mm 남김), 통 기둥은 그만큼 낮춘다. 볼트는 바닥 밑 머리 자리에서 관통
   L.lidBoss = P.COVER_FIX === 1 ? Math.max(P.INS3_L + 1.5 - P.LID_T, 1) : 0;
-  L.coverBoltN = L.IH - L.lidBoss + P.INS3_L - 0.5 - (-P.FLOOR + P.LID_CB_H);   // 머리 자리 바닥 ~ 인서트 끝 0.5 전
+  // 볼트 끝은 인서트를 지나 그 위 빈 구멍(뚜껑 윗면 1mm 전까지)으로 들어갈 수 있다 → 머리 자리 바닥 ~ 구멍 끝 0.3 전 안의 가장 긴 표준 길이
+  L.coverSeat = -P.FLOOR + P.LID_CB_H;
+  L.coverBoltN = L.IH + P.LID_T - 1 - 0.3 - L.coverSeat;
   L.bolts = { cover: std(L.coverBoltN), lid: std(P.LID_T - P.LID_CB_H + P.INS3_L - 0.5), pcb: std(PCB.T + P.INS3S_L - 0.5), c6l: std(0.5 + C6L.T + P.LID_T - 1 - 0.5), usbc: std(USBC.FT + P.INS2_L - 0.3), sld: std(SLD_PLATE_T + P.INS2_L - 0.3) };
   return L;
 }
@@ -313,8 +315,9 @@ export function check(P, L) {
   if (P.SMA_WALL >= P.WALL) warn('안테나 자리 벽이 벽 두께 이상 — 파기 효과 없음');
   const colH = L.IH - L.ZS;
   if (P.COVER_FIX === 1) {
-    const grip = P.INS3_L - 0.5 - (L.coverBoltN - L.bolts.cover);
-    if (grip < 3) warn(`바닥 볼트 M3×${L.bolts.cover} 가 뚜껑 인서트에 ${grip.toFixed(1)}mm 만 물림(3 이상 권장) — 머리 자리 깊이·길이 확인`);
+    const colTop = L.IH - L.lidBoss, grip = Math.min(L.coverSeat + L.bolts.cover, colTop + P.INS3_L) - colTop;
+    if (grip < 1) err(`바닥 볼트 M3×${L.bolts.cover} 가 뚜껑 인서트에 ${grip.toFixed(1)}mm 만 닿음 — 표준 길이가 맞지 않는다. 격판 두께(DIV_T)·머리 자리 깊이로 높이를 맞출 것`);
+    else if (grip < 3) warn(`바닥 볼트 M3×${L.bolts.cover} 가 뚜껑 인서트에 ${grip.toFixed(1)}mm 만 물림(3 이상 권장) — 머리 자리 깊이·길이 확인`);
     if (P.LID_CB_H > P.FLOOR + L.ZS - 1) err('바닥 볼트 머리 자리가 바닥 기둥보다 깊음 — 머리 자리 깊이를 줄이거나 바닥 높이를 늘릴 것');
     if (P.COL_D < Math.max(P.INS3_HOLE, P.LID_CB_D) + 2.4) warn('모서리 기둥 벽이 1.2mm 미만 — 인서트·볼트 머리 자리 주변이 약하다');
     info(`바닥 볼트 고정: 바닥 밑에서 M3×${L.bolts.cover} 4개가 통 기둥 → 격판 귀퉁이 기둥을 지나 뚜껑 밑 기둥 인서트에 체결 — 뚜껑·격판·통·바닥을 한 번에 조인다(손가락 구멍 없음 — 볼트를 풀고 뒤집으면 바닥이 빠진다)`);
@@ -327,7 +330,7 @@ export function check(P, L) {
   if (P.STANDOFF_D < P.INS3_HOLE + 2.4) warn('PCB 기둥 벽이 1.2mm 미만');
   if (P.PIN_LEN > C6L.T) warn('레고 핀이 C6L 두께(8mm)보다 김');
   if (P.PIN_TAP) {
-    if (P.PIN_D - 1 - P.PIN_TAP < 1.2) err(`레고 핀 탭 구멍 벽이 ${((P.PIN_D - P.PIN_TAP) / 2).toFixed(2)}mm — 끝 모따기에서 0.6mm 미만, 탭 구멍을 줄일 것`);
+    if (P.PIN_D - 1 - P.PIN_TAP < 1.2) err(`레고 핀 끝(모따기) 탭 구멍 벽이 ${((P.PIN_D - 1 - P.PIN_TAP) / 2).toFixed(2)}mm — 0.6mm 미만, 탭 구멍을 줄이거나(M2.5 2.1) 핀 지름을 늘릴 것`);
     if (L.IH - C6L.T - L.ZD0 < 2.85) warn(`C6L 밑 ~ 격판 밑 ${(L.IH - C6L.T - L.ZD0).toFixed(1)}mm — 볼트 머리·와셔(약 2.9)가 배터리에 닿을 수 있음`);
   }
   info('ST003 모듈: 사진상 헤더 핀·POWER LED 가 위로 솟아 있어 뚜껑에 닿는다 — 핀을 빼고 선을 직접 납땜, LED 는 눕힐 것');
