@@ -8,11 +8,11 @@
 
 // Unit C6L (docs.m5stack.com U202 Model Size: 24×56×8, SMA 포함 62) — 위치는 Grove 끝 기준
 export const C6L = { L: 56, W: 24, T: 8, SMA_DX: 7, SMA_LEN: 6, USB: 20.3, LEGO: 12, LEGO_DX: 8, OLED: 34.4, UBTN: 22.3 };
-// 3버튼 PCB (첨부 도면 66.04×22.352, 구멍 간격 59.944×16.764). 키 X 는 도면 비례 측정(피치 20.32)
+// 3버튼 PCB (첨부 도면 66.04×22.352, 구멍 간격 59.944×16.764). 키 X 는 도면 비례 측정(피치 20.32) — 자 실측 KEY1~3 약 41(2026-11-23), 40.64 와 오차 안
 export const PCB = { L: 66.04, W: 22.352, T: 1.6, HX: (66.04 - 59.944) / 2, HY: (22.352 - 16.764) / 2,
   KEYS: [12.70, 33.02, 53.34], KEY_FROM_TOP: 12.5 };
-// 패널형 USB-C (JRC-C009, 사진 치수: 플랜지 20×7, 몸통 폭 9). 구멍 간격·두께는 사진 비례 추정
-export const USBC = { FL: 20, FH: 7, FT: 1, HOLE_P: 16.5, BODY_L: 5.3, BODY_W: 9, BODY_T: 3.6 };
+// 패널형 USB-C (JRC-C009, 사진 치수: 플랜지 20×7, 몸통 폭 9). 높이 7·M2 볼트 간격 16 은 자 실측(2026-11-23, 근사), 두께는 사진 비례 추정
+export const USBC = { FL: 20, FH: 7, FT: 1, HOLE_P: 16, BODY_L: 5.3, BODY_W: 9, BODY_T: 3.6 };
 const USBW_RIB = 6, USBW_RIB_T = 3;   // 세운 받침벽 뒷면 양끝 리브(길이·두께) — 플러그를 꽂을 때 미는 힘을 받는다
 export const M3_CLEAR = 3.4;
 const RIB_R = 1.5;   // 배터리 누름 리브 끝 반지름
@@ -75,9 +75,11 @@ export const DEFS = [
   ['버튼 PCB', 'PCB_ROT', '회전', 0, 270, 90, '', 0, [[0, '0° (헤더 뒤)'], [90, '90°'], [180, '180° (헤더 앞)'], [270, '270°']]],
   ['버튼 PCB', 'MID_KEY', '가운데 버튼 구멍', 0, 1, 1, '', 0, [[0, '없음 (KEY1·KEY3 만)'], [1, '있음']]],
   ['버튼 PCB', 'SW_H', '택트 스위치 높이(PCB~스템 끝)', 4, 15, 0.1, 'mm', 7.3],
-  ['버튼 PCB', 'BTN_HOLE_D', '뚜껑 버튼 구멍', 3, 14, 0.5, 'mm', 8],
+  ['버튼 PCB', 'BTN_HOLE_D', '뚜껑 버튼 구멍 (기성 캡 Ø11 → 12)', 3, 14, 0.5, 'mm', 12],
   ['버튼 PCB', 'BTN_PROUD', '스템이 뚜껑 위로 나옴', -2, 4, 0.1, 'mm', 0.5],
-  ['버튼 PCB', 'BTN_CAP', '버튼', 0, 1, 1, '', 1, [[1, '출력 버튼 캡 — 스템에 끼우고 뚜껑 밑 홈의 턱에 걸림'], [0, '없음 — 스위치 스템이 구멍으로 나옴']]],
+  ['버튼 PCB', 'BTN_CAP', '버튼', 0, 2, 1, '', 2, [[2, '기성 캡(ST003 부속) — 스토퍼가 뚜껑 밑면에 걸림'], [1, '출력 버튼 캡 — 스템에 끼우고 뚜껑 밑 홈의 턱에 걸림'], [0, '없음 — 스위치 스템이 구멍으로 나옴']]],
+  ['버튼 PCB', 'CAP_STOP_H', '기성 캡: PCB ~ 캡 스토퍼 (= 뚜껑 밑 ~ PCB)', 4, 15, 0.1, 'mm', 9],
+  ['버튼 PCB', 'CAP_TIP_H', '기성 캡: PCB ~ 캡 끝', 5, 20, 0.1, 'mm', 12],
   ['버튼 PCB', 'CAP_PROUD', '캡이 뚜껑 위로 나옴', 0, 4, 0.1, 'mm', 1],
   ['버튼 PCB', 'CAP_TOP_T', '캡 윗면 두께(스템 끝 ~ 캡 윗면)', 0.6, 3, 0.1, 'mm', 1],
   ['버튼 PCB', 'CAP_FL_T', '캡 턱 두께 (= 뚜껑 밑 홈 깊이)', 0.6, 2, 0.1, 'mm', 1],
@@ -115,9 +117,11 @@ export function layout(P) {
   L.bat = [P.COL_D + P.CLR, P.CLR, P.COL_D + P.CLR + P.BAT_L, P.CLR + P.BAT_W];
   L.ZD0 = P.BAT_T + P.BAT_GAP;                          // 격판 밑면
   L.ZD1 = L.ZD0 + P.DIV_T;                              // 격판 윗면 = 전자부 바닥
-  L.PCB_GAP = P.SW_H - P.LID_T - (P.BTN_CAP ? P.CAP_PROUD - P.CAP_TOP_T : P.BTN_PROUD);   // 뚜껑 밑면 ~ PCB 윗면 (캡: 스템 끝 = 캡 윗면 − CAP_TOP_T)
+  L.PCB_GAP = P.BTN_CAP === 2 ? P.CAP_STOP_H   // 뚜껑 밑면 ~ PCB 윗면 (기성 캡: 스토퍼가 뚜껑 밑면에 닿음)
+    : P.SW_H - P.LID_T - (P.BTN_CAP ? P.CAP_PROUD - P.CAP_TOP_T : P.BTN_PROUD);   // (출력 캡: 스템 끝 = 캡 윗면 − CAP_TOP_T)
+  L.swTop = P.BTN_CAP === 2 ? P.CAP_TIP_H : P.SW_H;   // PCB ~ 누르는 부분 끝(참고 모델)
   // 버튼 캡: 머리(구멍 − 틈) + 턱(뚜껑 밑 홈 안, 밑면 = 뚜껑 밑면) + 밑에서 스템 구멍
-  L.cap = P.BTN_CAP ? { r: P.BTN_HOLE_D / 2 - P.CAP_CLR, rf: P.BTN_HOLE_D / 2 + P.CAP_FL_W, rr: P.BTN_HOLE_D / 2 + P.CAP_FL_W + P.CAP_CLR, rs: P.STEM_D / 2 + 0.15 } : null;
+  L.cap = P.BTN_CAP === 1 ? { r: P.BTN_HOLE_D / 2 - P.CAP_CLR, rf: P.BTN_HOLE_D / 2 + P.CAP_FL_W, rr: P.BTN_HOLE_D / 2 + P.CAP_FL_W + P.CAP_CLR, rs: P.STEM_D / 2 + 0.15 } : null;
   L.IH = L.ZD1 + Math.max(C6L.T, L.PCB_GAP + PCB.T + P.UNDER_PCB) + 0.5;
   L.ZS = Math.min(Math.max(P.SEAM_H, 0), L.ZD0);        // 바닥-통 이음 높이
   L.zCone = L.ZS - P.COL_D / 2 * Math.SQRT2;            // 끼움형 통 기둥 밑 45° 원뿔 꼭짓점(안쪽 모서리) — 기둥 중심에서 바닥 기둥과 닿는 높이가 ZS
@@ -273,7 +277,11 @@ export function check(P, L) {
     if (L.IH - C6L.T - L.ZD0 < 2.85) warn(`C6L 밑 ~ 격판 밑 ${(L.IH - C6L.T - L.ZD0).toFixed(1)}mm — 볼트 머리·와셔(약 2.9)가 배터리에 닿을 수 있음`);
   }
   info('ST003 모듈: 사진상 헤더 핀·POWER LED 가 위로 솟아 있어 뚜껑에 닿는다 — 핀을 빼고 선을 직접 납땜, LED 는 눕힐 것');
-  info('ST003 모듈: 사진상 둥근 캡(약 Ø11.5)이 끼워져 있다 — 캡을 쓰면 버튼 구멍 Ø12.5, 스위치 높이는 PCB~캡 끝 실측값으로');
+  if (P.BTN_CAP === 2) {   // 실측(2026-11-23): 캡 Ø11, 스토퍼 9·캡 끝 12mm, 구멍 Ø12 라야 눌림
+    const proud = P.CAP_TIP_H - P.CAP_STOP_H - P.LID_T;
+    if (P.BTN_HOLE_D < 12) warn(`기성 캡(Ø11) 구멍 Ø${P.BTN_HOLE_D} — Ø12 보다 작으면 캡이 걸려 안 눌릴 수 있음`);
+    if (proud < 0) warn(`기성 캡 끝이 뚜껑 윗면보다 ${(-proud).toFixed(1)}mm 들어감 — 뚜껑을 얇게 하거나 캡 끝 높이 확인`);
+  }
   if (P.JOINT === 1) {
     const g0 = P.R_OUT - P.WALL, tc = L.rP < g0 ? P.R_OUT - ((g0 - L.rP) * Math.SQRT2 + L.rP) : P.WALL;
     const cr = P.COL_D / 2, m = Math.max(P.INS3_HOLE, P.MAG_D, P.LID_CB_D) / 2 + 1.2;
@@ -443,7 +451,7 @@ export function model(P) {
     REF_C6L: add(box(c[0], c[1], IH - C6L.T, c[2], c[3], IH), ...L.sma.map(([sy, sz]) => cyl([c[0], sy, sz], [c[0] - C6L.SMA_LEN, sy, sz], 3.2))),
     REF_buttonPCB: add(rect(p, pz, pz + PCB.T),
       ...L.keysAll.map(([x, y]) => box(x - 6, y - 6, pz + PCB.T, x + 6, y + 6, pz + PCB.T + 3.5)),
-      ...L.keysAll.map(k => vcyl(k, pz + PCB.T, pz + PCB.T + P.SW_H, P.STEM_D / 2))),
+      ...L.keysAll.map(k => vcyl(k, pz + PCB.T, pz + PCB.T + L.swTop, P.BTN_CAP === 2 ? 5.5 : P.STEM_D / 2))),
   };
   // 부속 RP-SMA 휩 안테나(docs: Wi-Fi 84·LoRa 108mm, 사진상 OLED 를 위로 두면 LoRa 가 −Y 쪽): 벽 파기 바닥에서 마디, 거기서 ANT_FOLD 만큼 위로 꺾임
   const fa = P.ANT_FOLD * Math.PI / 180, dir = [-Math.cos(fa), 0, Math.sin(fa)];

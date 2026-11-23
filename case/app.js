@@ -27,8 +27,8 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } ca
 // 위치 항목 → 가운데 정렬 축(안쪽 공간 기준). C6L 은 SMA 가 벽에 붙어 있어 Y 만
 const CENTER = { C6L_Y: 'y', PCB_CX: 'x', PCB_CY: 'y', USBC_CX: 'x', USBC_CY: 'y', USBW_CX: 'x', USBW_CY: 'y', PULL_X: 'x', PULL_Y: 'y' };
 // 지금 고른 방식에서 쓰이지 않는 항목(없으면 늘 씀) — 사이드바에서 숨긴다
-const usb = (...m) => P => m.includes(P.USB_MODE), fitted = P => P.JOINT === 1, mag = P => P.COVER_FIX !== 1, cap = P => P.BTN_CAP === 1;
-const USE = { BTN_PROUD: P => !cap(P), CAP_PROUD: cap, CAP_TOP_T: cap, CAP_FL_T: cap, CAP_FL_W: cap, CAP_CLR: cap, STEM_D: cap, MAG_D: mag, MAG_T: mag, FIT: fitted, PLATE_R: fitted, EDGE_R: fitted, PULL_X: P => fitted(P) && mag(P), PULL_Y: P => fitted(P) && mag(P), PULL_DIR: P => fitted(P) && mag(P), NOTCH_R: mag,
+const usb = (...m) => P => m.includes(P.USB_MODE), fitted = P => P.JOINT === 1, mag = P => P.COVER_FIX !== 1, cap = P => P.BTN_CAP === 1, ocap = P => P.BTN_CAP === 2;
+const USE = { BTN_PROUD: P => P.BTN_CAP === 0, SW_H: P => !ocap(P), CAP_STOP_H: ocap, CAP_TIP_H: ocap, CAP_PROUD: cap, CAP_TOP_T: cap, CAP_FL_T: cap, CAP_FL_W: cap, CAP_CLR: cap, STEM_D: cap, MAG_D: mag, MAG_T: mag, FIT: fitted, PLATE_R: fitted, EDGE_R: fitted, PULL_X: P => fitted(P) && mag(P), PULL_Y: P => fitted(P) && mag(P), PULL_DIR: P => fitted(P) && mag(P), NOTCH_R: mag,
   USBC_CX: usb(0, 2, 3), USBC_CY: usb(0, 2, 3), USBC_ROT: usb(0, 2, 3), USBW_CX: usb(3), USBW_CY: usb(3), USBW_T: usb(3),
   USBC_SLOT_W: usb(0, 3), USBC_SLOT_T: usb(0, 3), CBL_L: usb(2, 3), CBL_W: usb(2, 3), PLUG_L: usb(2), INS2_HOLE: usb(0, 3), INS2_L: usb(0, 3) };
 const UI_KEY = 'c6lcase.ui.closed', SAVED_KEY = 'c6lcase.saved';
@@ -226,7 +226,7 @@ function secSvg(L) {
   for (const [x] of L.c6lPads) s += rect(x - P.C6L_PAD_D / 2, ZD1, x + P.C6L_PAD_D / 2, IH - C6L.T + P.C6L_PRESS, 'boss');
   s += rect(c[0], IH - C6L.T, c[2], IH, 'part c6l') + rect(c[0] - C6L.SMA_LEN, L.sma[0][1] - 3.2, c[0], L.sma[0][1] + 3.2, 'part c6l');
   s += rect(p[0], pz, p[2], pz + PCB.T, 'part pcb');
-  for (const [x] of L.keysAll) s += rect(x - 6, pz + PCB.T, x + 6, pz + PCB.T + 3.5, 'part sw') + rect(x - P.STEM_D / 2, pz + PCB.T, x + P.STEM_D / 2, pz + PCB.T + P.SW_H, 'part sw');
+  for (const [x] of L.keysAll) s += rect(x - 6, pz + PCB.T, x + 6, pz + PCB.T + 3.5, 'part sw') + (P.BTN_CAP === 2 ? rect(x - 5.5, pz + PCB.T, x + 5.5, pz + PCB.T + L.swTop, 'cap') : rect(x - P.STEM_D / 2, pz + PCB.T, x + P.STEM_D / 2, pz + PCB.T + P.SW_H, 'part sw'));
   if (L.cap) for (const [x] of L.keys) s += rect(x - L.cap.rf, IH, x + L.cap.rf, IH + P.CAP_FL_T, 'cap') + rect(x - L.cap.r, IH, x + L.cap.r, top + P.CAP_PROUD, 'cap');
   for (const [x] of L.stand) s += rect(x - P.STANDOFF_D / 2, IH - L.PCB_GAP, x + P.STANDOFF_D / 2, IH, 'boss');
   if (u.mode === 0) s += rect(u.flange[0], ZD0 - USBC.FT, u.flange[2], ZD0, 'part usb') + rect(u.body[0], ZD0, u.body[2], ZD0 - USBC.FT + USBC.BODY_L, 'part usb');
@@ -246,6 +246,7 @@ function tables(m, meshes) {
     + row('배터리 칸 높이', n1(L.ZD0) + ' mm')
     + row('뚜껑 밑 ~ PCB 윗면', n1(L.PCB_GAP) + ' mm')
     + row('출력 부피 뚜껑 / 통 / 격판 / 바닥', `${vol('Lid')} / ${vol('Body')} / ${vol('Shelf')} / ${vol('Cover')} cm³`)
+    + (P.BTN_CAP === 2 ? row('기성 캡 끝 ~ 뚜껑 윗면', n1(P.CAP_TIP_H - P.CAP_STOP_H - P.LID_T) + ' mm') : '')
     + (L.cap ? row('버튼 캡', `${L.keys.length}개 · 머리 Ø${n1(2 * L.cap.r)} · 턱 Ø${n1(2 * L.cap.rf)}`) : '')
     + '</table>';
   const ins = (d, l, hole) => `M${d} 열삽입 인서트 L${n1(l)} <small>(구멍 Ø${n1(hole)})</small>`;
