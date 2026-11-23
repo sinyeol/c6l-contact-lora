@@ -80,18 +80,26 @@ export function verify(P, meshes) {
   const { Lid, Body, Shelf, Cover, Keys } = meshes;
   const colTop = IH - L.lidBoss;
 
+  // 전원 스위치: 윗면·밑면 = 창(인서트 구멍은 밑에서 막힌 구멍이라 윗면엔 없다), 밑면은 인서트 구멍이 뚜껑까지 올라올 때만
+  const sldHoles = under => !L.sld ? [] : [{ n: '전원 스위치 창', bb: L.sld.slot },
+    ...(under && IH - L.sld.h + P.INS2_L + 0.3 > zb ? circ('전원 스위치 인서트 구멍', L.sld.holes, P.INS2_HOLE) : [])];
   // 뚜껑 윗면 바로 밑: 버튼·C6L 버튼·OLED 창·(자석 고정이면) 모서리 볼트 머리 자리
   const zt = top - 0.2, off = (zt - IH - P.MASK_T) / Math.tan(P.MASK_SLOPE * Math.PI / 180);
   checkSlice(fail, '뚜껑(윗면 밑)', Lid, zt, { holes: [   // 바깥은 윗면 테두리 R 로 줄어 있어 밑면 쪽에서 잰다
     ...circ('버튼 구멍', L.keys, P.BTN_HOLE_D), ...circ('C6L 버튼 구멍', [L.ubtn], P.UBTN_D),
     { n: 'OLED 창', bb: [L.oled[0] - P.OLED_WX / 2 - Math.max(off, 0), L.oled[1] - P.OLED_WY / 2 - Math.max(off, 0), L.oled[0] + P.OLED_WX / 2 + Math.max(off, 0), L.oled[1] + P.OLED_WY / 2 + Math.max(off, 0)] },
-    ...(B ? [] : circ('모서리 볼트 머리 자리', L.cols, P.LID_CB_D))] });
+    ...(B ? [] : circ('모서리 볼트 머리 자리', L.cols, P.LID_CB_D)), ...sldHoles(false)] });
   // 뚜껑 밑면 바로 위: 버튼(출력 캡이면 턱 홈)·레고 핀 탭·모서리 인서트/볼트 구멍
   const zb = IH + Math.min(0.3, P.LID_T / 4);
   checkSlice(fail, '뚜껑(밑면 위)', Lid, zb, { outer: J ? [null, ...plateBB.slice(1)] : shellAt(zb), extra: false, holes: [   // 끼움형: −X 는 SMA 혀가 외피까지 나온다
     ...circ(L.cap ? '캡 턱 홈' : '버튼 구멍', L.keys, L.cap ? 2 * L.cap.rr : P.BTN_HOLE_D), ...circ('C6L 버튼 구멍', [L.ubtn], P.UBTN_D),
     ...(P.PIN_TAP ? circ('레고 핀 탭', L.pins, P.PIN_TAP) : []),
-    ...circ(B ? '모서리 인서트 구멍' : '모서리 볼트 구멍', L.cols, B ? P.INS3_HOLE : M3_CLEAR)] });
+    ...circ(B ? '모서리 인서트 구멍' : '모서리 볼트 구멍', L.cols, B ? P.INS3_HOLE : M3_CLEAR), ...sldHoles(true)] });
+  // 전원 스위치 인서트 기둥: 기둥 가운데 높이 — 기둥 지름·인서트 구멍
+  if (L.sld?.h > 0.3) checkSlice(fail, '뚜껑(스위치 기둥)', Lid, IH - L.sld.h / 2, { extra: false, islands: circ('스위치 인서트 기둥', L.sld.holes, L.sld.bd), holes: circ('전원 스위치 인서트 구멍', L.sld.holes, P.INS2_HOLE) });
+  // 기둥 높이: 기둥 밑면 바로 아래엔 기둥이 없어야 한다
+  if (L.sld) { const z = IH - L.sld.h - 0.15, ls = slice(Lid, z);
+    if (ls.some(l => L.sld.holes.some(h => near(l.c, h, 0.3)) && Math.abs(l.d - L.sld.bd) < 0.5)) fail(`뚜껑 z=${f2(z)}: 스위치 인서트 기둥이 설정(뚜껑 밑 ${f2(L.sld.h)})보다 길다`); }
   // PCB 기둥: 기둥 끝 바로 위(인서트 구멍 안)
   const zs = IH - L.PCB_GAP + 0.5;
   const free = c => c[0] - P.STANDOFF_D / 2 > P.FIT && c[1] - P.STANDOFF_D / 2 > P.FIT && c[0] + P.STANDOFF_D / 2 < IX - P.FIT && c[1] + P.STANDOFF_D / 2 < IY - P.FIT;
@@ -163,10 +171,10 @@ export function meshesFromStl(P) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await initCsg();
-  const D = defaults();
+  const D = defaults(), SW = { ...D, SLD_L: 6.6, SLD_Y: 61.5 };   // 기본 배치는 앞쪽에 PCB 가 있어 스위치는 뒤 왼쪽에서 잰다
   const cases = process.argv.length > 2
     ? process.argv.slice(2).map(f => [f, { ...D, ...JSON.parse(readFileSync(f)) }])
-    : [['기본값', D], ...[['PCB_ROT', [0, 90, 180, 270]], ['MID_KEY', [1]], ['BTN_CAP', [0, 1]], ['COVER_FIX', [1]], ['JOINT', [0]], ['USB_MODE', [0, 1, 2]], ['PIN_TAP', [0]]]
+    : [['기본값', D], ['전원 스위치(SLD_L=6.6, 뒤 왼쪽)', SW], ...[['PCB_ROT', [0, 90, 180, 270]], ['MID_KEY', [1]], ['BTN_CAP', [0, 1]], ['COVER_FIX', [1]], ['JOINT', [0]], ['USB_MODE', [0, 1, 2]], ['PIN_TAP', [0]]]
       .flatMap(([k, vs]) => vs.map(v => [`${k}=${v}`, { ...D, [k]: v }]))];
   let bad = 0;
   for (const [name, P] of cases) {
@@ -178,9 +186,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     bad += fails.length;
   }
   // 검사기 자체 확인: 일부러 틀린 STL(버튼 PCB 1mm 이동, 버튼 구멍 +0.5, 바닥 볼트 구멍 없앰)은 반드시 잡아야 한다
-  for (const [n, d] of [['PCB_CX +1', { PCB_CX: D.PCB_CX + 1 }], ['BTN_HOLE_D +0.5', { BTN_HOLE_D: D.BTN_HOLE_D + 0.5 }], ['OLED_WX +1', { OLED_WX: D.OLED_WX + 1 }], ['CBL_W +2', { CBL_W: D.CBL_W + 2 }], ['CHG_X +1', { CHG_X: D.CHG_X + 1 }], ['CHG_DZ +1', { CHG_DZ: D.CHG_DZ + 1 }]]) {
-    const caught = verify(D, meshesFromStl({ ...D, ...d })).fails.length;
-    console.log(`${caught ? '✓' : '✗'} 검사기 확인: ${n} 인 STL 을 기본값과 비교 → 어긋남 ${caught}건${caught ? '' : ' (못 잡음!)'}`);
+  for (const [n, d, base = D] of [['PCB_CX +1', { PCB_CX: D.PCB_CX + 1 }], ['BTN_HOLE_D +0.5', { BTN_HOLE_D: D.BTN_HOLE_D + 0.5 }], ['OLED_WX +1', { OLED_WX: D.OLED_WX + 1 }], ['CBL_W +2', { CBL_W: D.CBL_W + 2 }], ['CHG_X +1', { CHG_X: D.CHG_X + 1 }], ['CHG_DZ +1', { CHG_DZ: D.CHG_DZ + 1 }], ['SLD_X +1', { SLD_X: D.SLD_X + 1 }, SW], ['SLD_HOLE_P +1', { SLD_HOLE_P: D.SLD_HOLE_P + 1 }, SW], ['INS2_L +1', { INS2_L: D.INS2_L + 1 }, SW]]) {
+    const caught = verify(base, meshesFromStl({ ...base, ...d })).fails.length;
+    console.log(`${caught ? '✓' : '✗'} 검사기 확인: ${n} 인 STL 을 ${base === D ? '기본값' : '스위치 조합'}과 비교 → 어긋남 ${caught}건${caught ? '' : ' (못 잡음!)'}`);
     if (!caught) bad++;
   }
   console.log(bad ? `어긋남 ${bad}건` : '모두 설정과 일치');

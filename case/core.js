@@ -15,6 +15,7 @@ export const PCB = { L: 66.04, W: 22.352, T: 1.6, HX: (66.04 - 59.944) / 2, HY: 
 export const USBC = { FL: 20, FH: 7, FT: 1, HOLE_P: 16, BODY_L: 5.3, BODY_W: 9, BODY_T: 3.6 };
 const USBW_RIB = 6, USBW_RIB_T = 3;   // 세운 받침벽 뒷면 양끝 리브(길이·두께) — 플러그를 꽂을 때 미는 힘을 받는다
 export const M3_CLEAR = 3.4;
+const SLD_PLATE_T = 0.45, SLD_DEPTH = 7.8, SKIN = 0.6;   // 미니 슬라이드 스위치 고정판 두께, 고정판 윗면 ~ 단자 끝(도면). SKIN: 인서트 구멍 위로 남기는 뚜껑 윗면 두께
 const RIB_R = 1.5;   // 배터리 누름 리브 끝 반지름
 const SEAT_W = 1.2;   // 끼움형 바닥판 평면 받침: 통 기둥이 벽을 따라 이 폭으로 z=0 까지 내려와 바닥판 귀퉁이 윗면을 받는다
 const SHELF_SH = 1.2;   // 격판 받침 턱: 통 기둥이 격판 위에서 이만큼 가늘어진다
@@ -93,6 +94,14 @@ export const DEFS = [
   ['버튼 PCB', 'STEM_D', '스위치 스템 지름 (캡 구멍 +0.3)', 2, 5, 0.1, 'mm', 3.5],
   ['버튼 PCB', 'UNDER_PCB', 'PCB 밑 리드 여유', 0, 6, 0.5, 'mm', 2.5],
   ['버튼 PCB', 'STANDOFF_D', 'PCB 기둥 지름(인서트)', 6, 10, 0.5, 'mm', 8],
+  ['전원 스위치', 'SLD_L', '뚜껑 미니 슬라이드 스위치 창 길이 (손잡이 3.0 + 움직임 3.2 + 틈 = 6.6, 0 = 없음)', 0, 20, 0.1, 'mm', 0],
+  ['전원 스위치', 'SLD_W', '창 폭 (손잡이 3.0 + 틈)', 1, 10, 0.1, 'mm', 3.4],
+  ['전원 스위치', 'SLD_X', '스위치 중심 X (−X 안쪽면에서, 창은 X 로 길게)', 0, 200, 0.5, 'mm', 25],
+  ['전원 스위치', 'SLD_Y', '스위치 중심 Y (앞 −Y 안쪽면에서)', 0, 120, 0.5, 'mm', 10],
+  ['전원 스위치', 'SLD_HOLE_P', '고정 볼트 간격 (M2 인서트 기둥 2개)', 6, 40, 0.5, 'mm', 15],
+  ['전원 스위치', 'SLD_BL', '고정판 길이 (도면 19.6)', 5, 30, 0.1, 'mm', 19.6],
+  ['전원 스위치', 'SLD_BW', '고정판 폭 (도면 5.5)', 2, 15, 0.1, 'mm', 5.5],
+  ['전원 스위치', 'SLD_KNOB', '손잡이 높이 X (고정판 윗면 ~ 손잡이 끝, 살 제품)', 2, 12, 0.5, 'mm', 6],
   ['USB-C 전원', 'USB_MODE', '배터리 → C6L 전원 경로', 0, 3, 1, '', 3, [[3, '격판 위에 세운 USB-C(90°) — 배터리 케이블이 구멍으로 올라와 꽂음'], [0, '격판에 패널형 USB-C 커넥터(밑에서 꽂음)'], [2, '격판 구멍 — 배터리 케이블을 C6L 에 바로'], [1, '없음']]],
   ['USB-C 전원', 'USBC_CX', '위치 X (중심, 세움: 케이블 구멍 중심, 드래그)', 0, 200, 0.5, 'mm', 117.5],
   ['USB-C 전원', 'USBC_CY', '위치 Y (중심, 드래그)', 0, 120, 0.5, 'mm', 36],
@@ -180,6 +189,14 @@ export function layout(P) {
   // C6L 자체 USB-C: +Y 쪽 긴 면, Grove 끝에서 20.3. 케이블 구멍 방식이면 그 옆에 플러그 자리가 필요
   L.c6lUsb = [gx - C6L.USB, cy0 + C6L.W];
   L.plug = [L.c6lUsb[0] - 6, cy0 + C6L.W, L.c6lUsb[0] + 6, cy0 + C6L.W + P.PLUG_L];
+  // 뚜껑 미니 슬라이드 전원 스위치: 고정판이 뚜껑 밑 기둥 2개(높이 h)에 붙고, 기둥의 M2 열 인서트에 안쪽에서 볼트로 조인다.
+  // h = 인서트 구멍(INS2_L + 0.3) 위로 뚜껑 윗면 SKIN 이 남는 높이. 손잡이는 창을 지나 뚜껑 위로 X − h − LID_T 만큼 나온다
+  if (P.SLD_L > 0) {
+    const [x, y] = [P.SLD_X, P.SLD_Y], r = (l, w) => [x - l / 2, y - w / 2, x + l / 2, y + w / 2], bd = P.INS2_HOLE + 3.2;
+    const h = Math.max(0, P.INS2_L + 0.3 + SKIN - P.LID_T);
+    L.sld = { slot: r(P.SLD_L, P.SLD_W), plate: r(P.SLD_BL, P.SLD_BW), foot: r(Math.max(P.SLD_BL, P.SLD_HOLE_P + bd), Math.max(P.SLD_BW, bd)), bd, h,
+      holes: [-1, 1].map(k => [x + k * P.SLD_HOLE_P / 2, y]), proud: P.SLD_KNOB - h - P.LID_T, low: L.IH - h - SLD_DEPTH };
+  }
   L.outer = [IX + 2 * W, IY + 2 * W, L.IH + P.LID_T + P.FLOOR];
   L.rT = Math.min(P.TOP_R, P.R_OUT - 0.5); L.rB = Math.min(P.BOT_R, P.R_OUT - 0.5);
   // 끼움 판: 통 구멍 귀퉁이 rP, 판 귀퉁이 rP − FIT, 둘레 테두리 R 은 판 귀퉁이 R·판 두께보다 0.5 작게(뚜껑 eL, 바닥 eC)
@@ -196,7 +213,7 @@ export function layout(P) {
   // 바닥 볼트 고정: 뚜껑 밑에 기둥(lidBoss)을 내려 인서트를 박고(윗면 1mm 남김), 통 기둥은 그만큼 낮춘다. 볼트는 바닥 밑 머리 자리에서 관통
   L.lidBoss = P.COVER_FIX === 1 ? Math.max(P.INS3_L + 1.5 - P.LID_T, 1) : 0;
   L.coverBoltN = L.IH - L.lidBoss + P.INS3_L - 0.5 - (-P.FLOOR + P.LID_CB_H);   // 머리 자리 바닥 ~ 인서트 끝 0.5 전
-  L.bolts = { cover: std(L.coverBoltN), lid: std(P.LID_T - P.LID_CB_H + P.INS3_L - 0.5), pcb: std(PCB.T + P.INS3S_L - 0.5), c6l: std(0.5 + C6L.T + P.LID_T - 1 - 0.5), usbc: std(USBC.FT + P.INS2_L - 0.3) };
+  L.bolts = { cover: std(L.coverBoltN), lid: std(P.LID_T - P.LID_CB_H + P.INS3_L - 0.5), pcb: std(PCB.T + P.INS3S_L - 0.5), c6l: std(0.5 + C6L.T + P.LID_T - 1 - 0.5), usbc: std(USBC.FT + P.INS2_L - 0.3), sld: std(SLD_PLATE_T + P.INS2_L - 0.3) };
   return L;
 }
 
@@ -230,6 +247,17 @@ export function check(P, L) {
     if (n === '케이블 구멍' ? L.cols.some(c => stadDist(r, c) < P.COL_D / 2) : cols.some(c => overlap(c, r))) err(`${n} 가 모서리 기둥과 겹침`);
   }
   if (overlap(c6lZone, L.pcb)) err('C6L 과 버튼 PCB 가 겹침');
+  if (L.sld) {
+    const f = L.sld.foot, ol = [L.oled[0] - P.OLED_WX / 2 - L.maskOff, L.oled[1] - P.OLED_WY / 2 - L.maskOff, L.oled[0] + P.OLED_WX / 2 + L.maskOff, L.oled[1] + P.OLED_WY / 2 + L.maskOff];
+    if (!inside(f, L) || cols.some(c => overlap(c, f))) err('전원 스위치가 안쪽을 벗어나거나 모서리 기둥에 걸림');
+    for (const [n, r] of [['C6L', L.c6l], ['버튼 PCB', L.pcb], ['OLED 창', ol], ['C6L 버튼 구멍', sq(L.ubtn, P.UBTN_D + 2)], ...L.keys.map(k => ['버튼 구멍', sq(k, P.BTN_HOLE_D + 2)]),
+      ...L.stand.map(s => ['PCB 기둥', sq(s, P.STANDOFF_D)]), ...L.pins.map(p => ['레고 핀', sq(p, P.PIN_D)]), ...(u.mode === 3 ? [['세운 USB-C 받침벽', u.stand.foot]] : [])])
+      if (overlap(f, r)) err(`전원 스위치가 ${n} 와 겹침`);
+    if (P.SLD_HOLE_P / 2 - L.sld.bd / 2 < P.SLD_L / 2) err('전원 스위치 인서트 기둥이 창과 겹침 — 볼트 간격을 늘릴 것');
+    if (L.sld.low < L.ZD1 + 1) err(`전원 스위치 단자 끝이 격판 위 ${(L.sld.low - L.ZD1).toFixed(1)}mm — 납땜·선 자리가 없음`);
+    if (L.sld.proud < 1) warn(`전원 스위치 손잡이가 뚜껑 위로 ${L.sld.proud.toFixed(1)}mm 만 나옴 — 손잡이 높이 X 가 더 긴 제품으로`);
+    info(`전원 스위치: 고정판이 뚜껑 밑 ${L.sld.h.toFixed(1)}mm 기둥 2개의 M2 열 인서트(${P.INS2_L})에 안쪽에서 M2×${L.bolts.sld} 로 체결, 손잡이는 뚜껑 위 ${L.sld.proud.toFixed(1)}mm`);
+  }
   if (L.chg) {
     const { x0, x1, z0 } = L.chg;
     if (x0 < 0 || x1 > L.IX || cols.some(c => overlap(c, [x0, 0, x1, 1]))) err('충전 구멍이 모서리 기둥에 걸리거나 앞벽을 벗어남 — 위치(+X 바깥면 거리)를 조정');
@@ -462,9 +490,12 @@ export function model(P) {
       ...L.pins.flatMap(([x, y]) => [cyl([x, y, IH - P.PIN_LEN + 0.6], [x, y, IH], pin), cyl([x, y, IH - P.PIN_LEN], [x, y, IH - P.PIN_LEN + 0.6], pin - 0.5, pin)]),
       and(add(...L.stand.map(s => vcyl(s, IH - g, IH + 0.5, P.STANDOFF_D / 2))), plug(IH - g - 1, IH + 0.5)),   // 벽 쪽은 끼우는 판 윤곽으로 잘라 통에 닿지 않게
       ...(u.mode === 3 ? [and(add(...[st.bracket, ...st.ribs].map(r => rect(r, st.z0, IH + 0.5))), plug(st.z0 - 1, IH + 0.5))] : []),
-      ...(B ? L.cols.map(c => column(c, colTop, IH + 0.5, plug(colTop - 1, IH + 0.5))) : [])),   // 세운 USB-C 받침벽(뚜껑 밑), 볼트 고정: 뚜껑 밑 인서트 기둥
+      ...(B ? L.cols.map(c => column(c, colTop, IH + 0.5, plug(colTop - 1, IH + 0.5))) : []),
+      ...(L.sld?.h > 0 ? L.sld.holes.map(h => vcyl(h, IH - L.sld.h, IH + 0.5, L.sld.bd / 2)) : [])),   // 전원 스위치 인서트 기둥   // 세운 USB-C 받침벽(뚜껑 밑), 볼트 고정: 뚜껑 밑 인서트 기둥
     ...L.stand.map(s => vcyl(s, IH - g - 1, IH - g + P.INS3S_L + 0.5, P.INS3_HOLE / 2)),
     ...(P.PIN_TAP ? L.pins.map(p => vcyl(p, IH - P.PIN_LEN - 1, top - 1, P.PIN_TAP / 2)) : []),   // 레고 핀 탭: 윗면 1mm 남김
+    // 전원 스위치: 창 + 기둥 인서트 구멍(밑에서, 윗면 SKIN 남김 — 뒤집어 출력하면 위로 열린 구멍이라 서포트 없음)
+    ...(L.sld ? [rect(L.sld.slot, IH - 1, top + 1), ...L.sld.holes.map(h => vcyl(h, IH - L.sld.h - 1, IH - L.sld.h + P.INS2_L + 0.3, P.INS2_HOLE / 2))] : []),
     box(L.oled[0] - P.OLED_WX / 2, L.oled[1] - P.OLED_WY / 2, IH - 1, L.oled[0] + P.OLED_WX / 2, L.oled[1] + P.OLED_WY / 2, top + 1),
     // OLED 마스크: 창 둘레는 MASK_T, 바깥으로 경사져 올라가 뚜껑 두께로
     ...(P.MASK_T < P.LID_T ? [{ t: 'frustum', c: L.oled, z0: IH + P.MASK_T, z1: top + 0.5, w0: [P.OLED_WX, P.OLED_WY],

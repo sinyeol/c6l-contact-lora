@@ -26,11 +26,12 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } ca
 
 // ---- 사이드바 ----
 // 위치 항목 → 가운데 정렬 축(안쪽 공간 기준). C6L 은 SMA 가 벽에 붙어 있어 Y 만
-const CENTER = { C6L_Y: 'y', PCB_CX: 'x', PCB_CY: 'y', USBC_CX: 'x', USBC_CY: 'y', USBW_CX: 'x', USBW_CY: 'y', PULL_X: 'x', PULL_Y: 'y' };
+const CENTER = { C6L_Y: 'y', PCB_CX: 'x', PCB_CY: 'y', USBC_CX: 'x', USBC_CY: 'y', USBW_CX: 'x', USBW_CY: 'y', PULL_X: 'x', PULL_Y: 'y', SLD_X: 'x', SLD_Y: 'y' };
 // 지금 고른 방식에서 쓰이지 않는 항목(없으면 늘 씀) — 사이드바에서 숨긴다
 const usb = (...m) => P => m.includes(P.USB_MODE), fitted = P => P.JOINT === 1, mag = P => P.COVER_FIX !== 1, cap = P => P.BTN_CAP === 1, ocap = P => P.BTN_CAP === 2;
 const USE = { BTN_PROUD: P => P.BTN_CAP === 0, SW_H: P => !ocap(P), CAP_STOP_H: ocap, CAP_TIP_H: ocap, CAP_PROUD: cap, CAP_TOP_T: cap, CAP_FL_T: cap, CAP_FL_W: cap, CAP_CLR: cap, STEM_D: cap, MAG_D: mag, MAG_T: mag, FIT: fitted, PLATE_R: fitted, EDGE_R: fitted, PULL_X: P => fitted(P) && mag(P), PULL_Y: P => fitted(P) && mag(P), PULL_DIR: P => fitted(P) && mag(P), NOTCH_R: mag,
   USBC_CX: usb(0, 2, 3), USBC_CY: usb(0, 2, 3), USBC_ROT: usb(0, 2, 3), USBW_CX: usb(3), USBW_CY: usb(3), USBW_T: usb(3),
+  ...Object.fromEntries(['SLD_W', 'SLD_X', 'SLD_Y', 'SLD_HOLE_P', 'SLD_BL', 'SLD_BW', 'SLD_KNOB'].map(k => [k, P => P.SLD_L > 0])),
   USBC_SLOT_W: usb(0, 3), USBC_SLOT_T: usb(0, 3), CBL_L: usb(2, 3), CBL_W: usb(2, 3), PLUG_L: usb(2), INS2_HOLE: usb(0, 3), INS2_L: usb(0, 3) };
 const UI_KEY = 'c6lcase.ui.closed', SAVED_KEY = 'c6lcase.saved';
 // 마지막으로 case.json 을 저장한 값(없으면 기본값) — 이것과 다른 값은 색으로 표시
@@ -171,6 +172,7 @@ function topSvg(L) {
       + `<g data-drag="usbw">${[st.bracket, ...st.ribs].map(b => rect(b, 'boss')).join('')}${rect(st.flange, 'part usb')}`
       + lbl((st.foot[0] + st.foot[2]) / 2, st.foot[3] + 1.5, 'USB-C(뚜껑 밑)') + '</g>';
   }
+  if (L.sld) s += `<g data-drag="sld">${L.sld.holes.map(h => circ(h, L.sld.bd, 'boss') + circ(h, P.INS2_HOLE, 'mag')).join('')}${rect(L.sld.plate, 'part usb')}${rect(L.sld.slot, 'cut')}${lbl(P.SLD_X, L.sld.foot[3] + 1.5, '전원 스위치(뚜껑)')}</g>`;
   if (u.mode === 2) {
     const r = u.cable, rr2 = Math.min(r[2] - r[0], r[3] - r[1]) / 2;
     s += `<g data-drag="usbc">${rect(r, 'part usb', `rx="${rr2}"`)}${lbl(u.c[0], r[1] - 3.5, '케이블 구멍')}</g>` + rect(L.plug, 'zone') + lbl(L.c6lUsb[0], L.plug[3] + 1, '플러그');
@@ -256,6 +258,7 @@ function tables(m, meshes) {
       : row('뚜껑 ↔ 통 (모서리 기둥 위)', `${ins(3, P.INS3_L, P.INS3_HOLE)} + M3×${L.bolts.lid} 소켓 볼트`, 4))
     + row('버튼 PCB ↔ 뚜껑 기둥', `${ins(3, P.INS3S_L, P.INS3_HOLE)} + M3×${L.bolts.pcb} 볼트`, 4)
     + (L.usbc.mode === 3 ? row('USB-C 커넥터 ↔ 뚜껑 밑 받침벽(옆으로)', `${ins(2, P.INS2_L, P.INS2_HOLE)} + M2×${L.bolts.usbc} 볼트`, 2) : '')
+    + (L.sld ? row('전원 스위치(미니 슬라이드) ↔ 뚜껑 밑 기둥(안쪽에서)', `${ins(2, P.INS2_L, P.INS2_HOLE)} + M2×${L.bolts.sld} 볼트`, 2) : '')
     + (L.usbc.mode === 0 ? row('USB-C 커넥터 ↔ 격판 밑', `${ins(2, P.INS2_L, P.INS2_HOLE)} + M2×${L.bolts.usbc} 볼트`, 2) : '')
     + (P.COVER_FIX === 1 ? '' : row('바닥 ↔ 통 (기둥 아래)', `네오디뮴 자석 Ø${n1(P.MAG_D)}×${n1(P.MAG_T)} <small>(통·바닥 각 4, 극 맞춰 순간접착)</small>`, 8))
     + (P.PIN_TAP ? row('C6L ↔ 뚜껑 레고 핀(밑에서 레고 구멍으로)', `${P.PIN_TAP >= 2.4 ? 'M3' : P.PIN_TAP >= 2 ? 'M2.5' : 'M2'}×${L.bolts.c6l} 볼트 + 와셔 <small>(핀 탭 구멍 Ø${n1(P.PIN_TAP)}에 셀프탭)</small>`, 2)
@@ -296,7 +299,7 @@ function rebuild() {
 }
 
 // ---- 평면도 드래그 (C6L 은 SMA 가 벽에 붙어 있어야 해서 Y 만) ----
-const DRAG = { c6l: [null, 'C6L_Y'], pcb: ['PCB_CX', 'PCB_CY'], usbc: ['USBC_CX', 'USBC_CY'], usbw: ['USBW_CX', 'USBW_CY'], pull: ['PULL_X', 'PULL_Y'] };
+const DRAG = { c6l: [null, 'C6L_Y'], pcb: ['PCB_CX', 'PCB_CY'], usbc: ['USBC_CX', 'USBC_CY'], usbw: ['USBW_CX', 'USBW_CY'], pull: ['PULL_X', 'PULL_Y'], sld: ['SLD_X', 'SLD_Y'] };
 let drag = null;
 const svgPt = e => { const svg = $('v-top').querySelector('svg'), pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [pt.x, -pt.y]; };
 $('v-top').addEventListener('pointerdown', e => {
