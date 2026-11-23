@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C6L 접점 송신기 설명서</title>
+<style>
+  :root { --ink: #151515; --mute: #6b6b6b; --line: #d8d8d8; --bg: #fff; --warn: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; border-bottom: 3px solid var(--ink); padding-bottom: 12px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0; letter-spacing: -.02em; }
+  h1 small { display: block; font-size: 15px; font-weight: 500; color: var(--mute); letter-spacing: 0; margin-top: 6px; }
+  .meta { font-size: 13px; color: var(--mute); text-align: right; }
+  .meta b { color: var(--ink); }
+  h2 { font-size: 22px; margin: 44px 0 14px; display: flex; align-items: center; gap: 10px; }
+  h2::before { content: ""; width: 14px; height: 14px; background: var(--ink); }
+  h3 { font-size: 17px; margin: 0; }
+  .note { border: 2px solid var(--warn); color: var(--warn); padding: 10px 14px; margin: 16px 0; font-weight: 600; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  figure { margin: 0; border: 1px solid var(--line); padding: 8px; }
+  figure img { width: 100%; display: block; }
+  figcaption { font-size: 14px; margin-top: 4px; } figcaption b { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--ink); border-radius: 50%; font-size: 12px; margin-right: 4px; }
+  figcaption small { color: var(--mute); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td, th { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: middle; }
+  th { font-size: 12px; color: var(--mute); font-weight: 600; }
+  td.n { text-align: right; font-weight: 700; font-size: 16px; white-space: nowrap; } td.n::after { content: "×"; font-weight: 400; }
+  td.id { font-weight: 800; font-size: 18px; width: 32px; }
+  td.mute, small { color: var(--mute); font-size: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  ul.plain { margin: 0; padding-left: 18px; } ul.plain li { margin: 3px 0; }
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .step { border: 1px solid var(--line); padding: 14px 16px 16px; position: relative; break-inside: avoid; page-break-inside: avoid; display: flex; flex-direction: column; }
+  .sn { font-size: 44px; font-weight: 800; line-height: 1; position: absolute; top: 10px; left: 14px; }
+  .sh { margin-left: 58px; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+  .tool { font-size: 12px; color: var(--mute); } .tool::before { content: "공구 · "; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; min-height: 0; }
+  .chip { display: flex; align-items: center; gap: 6px; border: 1.5px solid var(--ink); border-radius: 6px; padding: 4px 8px; }
+  .chip b { font-size: 15px; } .chip span { font-weight: 800; font-size: 16px; }
+  .step img { width: 100%; display: block; margin: 6px 0; aspect-ratio: 16/10; object-fit: contain; }
+  .step svg.wire { width: 100%; height: auto; margin: 6px 0; }
+  .step p { margin: 0; font-size: 14px; }
+  .step p b, .warn-b { color: var(--warn); }
+  .use { position: relative; }
+  .use img { width: 100%; display: block; }
+  .pin { position: absolute; transform: translate(-50%, -130%); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 800; font-size: 14px; }
+  .pin::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 10px; background: var(--ink); transform: translateX(-50%); }
+  .pin.s { position: static; transform: none; display: inline-grid; width: 24px; height: 24px; font-size: 13px; margin-right: 8px; } .pin.s::after { display: none; }
+  ol.key { list-style: none; padding: 0; margin: 0; columns: 2; } ol.key li { margin: 6px 0; display: flex; align-items: center; }
+  .box { border: 1px solid var(--line); padding: 14px 16px; break-inside: avoid; }
+  .box h3 { margin-bottom: 8px; }
+  .seq { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; margin: 8px 0; }
+  .seq div { border: 1.5px solid var(--ink); padding: 8px 10px; flex: 1 1 120px; font-size: 14px; }
+  .seq div b { display: block; font-size: 13px; }
+  code { font-family: ui-monospace, Menlo, monospace; background: #f1f1f1; padding: 1px 5px; border-radius: 3px; font-size: 13px; }
+  .loading { color: var(--mute); padding: 30px 0; } body.ready .loading { display: none; }
+  #err { color: var(--warn); font-weight: 700; }
+  @media (max-width: 760px) { .steps, .two { grid-template-columns: 1fr; } .grid4 { grid-template-columns: 1fr 1fr; } ol.key { columns: 1; } h1 { font-size: 24px; } }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    body { font-size: 11pt; } main { max-width: none; padding: 0; }
+    .steps { gap: 10px; } .step { padding: 10px; } h2 { margin-top: 24px; break-after: avoid; }
+    .pagebreak { break-before: page; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>C6L 접점 송신기 케이스<small>조립과 사용 설명서 · Unit C6L + 보조배터리 + 버튼 2개</small></h1>
+    <div class="meta">바깥 크기 <b id="size">…</b> mm<br>그림·치수: <span id="src">…</span></div>
+  </header>
+  <div class="note" id="cfg" hidden>이 설명서는 끼움형 · 볼트 바닥 · 세운 USB-C · 기성 버튼 캡 구성으로 쓰였어요. 설계툴 설정이 달라 일부 단계가 맞지 않을 수 있어요.</div>
+  <p id="err" hidden></p>
+
+  <h2>준비물</h2>
+  <h3 style="margin-bottom:8px">출력 부품 <small>서포트 없이 · 설계툴의 "3MF · 뱀부랩 X1C" 버튼이 이 자세로 놓아 준다</small></h3>
+  <div class="grid4" id="prints"><div class="loading">그림을 그리는 중…</div></div>
+
+  <div class="two" style="margin-top:20px">
+    <div>
+      <h3 style="margin-bottom:6px">전자 부품</h3>
+      <table>
+        <tr><td>M5Stack Unit C6L <small>안테나 2개, Grove 케이블 포함</small></td><td class="n">1</td></tr>
+        <tr><td>3버튼 모듈 ST003 <small>부속 캡 포함, 가운데 버튼은 안 씀</small></td><td class="n">1</td></tr>
+        <tr><td>버튼 없는 보조배터리 <small id="bat"></small></td><td class="n">1</td></tr>
+        <tr><td>패널형 USB-C 커넥터 JRC-C009</td><td class="n">1</td></tr>
+        <tr><td>볼트 고정형 미니 슬라이드 스위치 <small>손잡이 X=6, 0.5A 이상</small></td><td class="n">1</td></tr>
+        <tr><td>짧은 USB 케이블 <small>보조배터리 → USB-C 커넥터, 뚜껑을 들 만큼 여유</small></td><td class="n">1</td></tr>
+      </table>
+      <h3 style="margin:16px 0 6px">공구</h3>
+      <ul class="plain">
+        <li>인두(인서트 팁 권장) · 납땜 도구 · 니퍼</li>
+        <li>육각 렌치 2.5mm(M3) · 1.5mm(M2)</li>
+        <li>가는 막대(이쑤시개 등) — ID 버튼용</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-bottom:6px">철물 <small>그림은 실제 크기(100% 인쇄)</small></h3>
+      <table><tbody id="hw"></tbody></table>
+    </div>
+  </div>
+
+  <h2 class="pagebreak">조립</h2>
+  <div class="steps" id="steps"><div class="loading">그림을 그리는 중… (10초쯤 걸려요)</div></div>
+
+  <h2 class="pagebreak">사용법</h2>
+  <div class="two">
+    <div class="use" id="use-img"></div>
+    <div><ol class="key" id="use-key"></ol></div>
+  </div>
+
+  <div class="two" style="margin-top:18px">
+    <div class="box">
+      <h3>켜기 · 끄기</h3>
+      <p style="margin:0">전원 스위치 <span class="pin s">5</span>를 밀어 켠다. 화면에 <code>ID 07</code> · <code>link OK</code> 가 뜨면 준비 끝. 끄면 보조배터리도 스스로 대기로 들어간다.</p>
+    </div>
+    <div class="box">
+      <h3>충전</h3>
+      <p style="margin:0">옆면 충전 구멍 <span class="pin s">6</span>에 USB-C 충전기를 꽂는다. <b>스위치를 꺼 둔 채로도 충전된다.</b></p>
+    </div>
+    <div class="box">
+      <h3>버튼</h3>
+      <p style="margin:0"><span class="pin s">3</span> 누르면 <b>READY</b>(초록), <span class="pin s">4</span> 누르면 <b>STANDBY</b>(빨강). 상태는 다음 누름까지 유지되고, 수신기 화면의 내 칸에 바로 보인다. 송신기 화면 가운데 큰 글씨도 같이 바뀐다.</p>
+    </div>
+    <div class="box">
+      <h3>ID 정하기 <small>처음 한 번</small></h3>
+      <div class="seq">
+        <div><b>① 2초 길게</b>ID 구멍 <span class="pin s">2</span>을 막대로 누른다 → <code>SET tap=+1</code></div>
+        <div><b>② 짧게 탭</b>누를 때마다 +1 (1~25, 다음은 <code>GW</code>)</div>
+        <div><b>③ 2초 길게</b>저장하고 다시 켜진다</div>
+      </div>
+      <small>20초 동안 아무것도 안 누르면 저장하지 않고 나온다. 공장 상태 <code>ID --</code> 는 아무것도 보내지 않는다.</small>
+    </div>
+  </div>
+
+  <div class="two" style="margin-top:18px">
+    <div class="box">
+      <h3>화면 표시</h3>
+      <table>
+        <tr><td><code>ID 07</code></td><td>내 번호</td></tr>
+        <tr><td><code>READY</code> / 빈칸</td><td>수신기가 확인한 지금 상태</td></tr>
+        <tr><td><code>link OK</code></td><td>수신기와 연결됨</td></tr>
+        <tr><td><code>link --</code></td><td>8초 동안 수신기 소식 없음</td></tr>
+        <tr><td><code>LoRa ERR</code></td><td>무선 칩 시작 실패</td></tr>
+      </table>
+    </div>
+    <div class="box">
+      <h3>수신기 화면 보기</h3>
+      <ul class="plain">
+        <li><b>Wi-Fi</b>: 휴대폰·태블릿을 <code>C6L-GW</code> (비밀번호 <code>c6l-12345</code>)에 연결 → <code>http://192.168.4.1</code></li>
+        <li><b>USB</b>: 수신기를 PC·안드로이드에 꽂고 <code>sinyeol.github.io/c6l-contact-lora/web/</code> → [USB 연결]</li>
+        <li>25칸 중 내 ID 칸: READY 초록 · STANDBY 빨강 · 누른 횟수 ×N · 끊기면 흐려짐</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>문제가 생기면</h2>
+  <table>
+    <tr><th>증상</th><th>할 일</th></tr>
+    <tr><td>스위치를 켜도 화면이 안 켜짐</td><td>보조배터리를 충전한다. 그래도 안 되면 스위치를 껐다 3초 뒤 다시 켠다.</td></tr>
+    <tr><td><code>ID --</code></td><td>ID 를 정한다(위 "ID 정하기").</td></tr>
+    <tr><td><code>link --</code></td><td>수신기가 켜져 있는지, 안테나가 조여져 있는지 본다. 수신기 가까이에서 다시 본다.</td></tr>
+    <tr><td><code>LoRa ERR</code></td><td>껐다 켠다. 계속되면 USB 시리얼(115200)의 <code>radio=</code> 값을 확인한다.</td></tr>
+    <tr><td>버튼을 눌러도 상태가 안 바뀜</td><td><code>link OK</code> 인지 먼저 본다. OK 인데도 안 바뀌면 7단계 배선(흰선 G4·노란선 G5·검정 GND)을 확인한다.</td></tr>
+  </table>
+
+  <h2>열기 · 주의</h2>
+  <div class="two">
+    <div class="box">
+      <h3>배터리 바꿀 때</h3>
+      <p style="margin:0">뒤집어서 바닥 볼트 4개를 푼다 → 바닥판을 뗀다 → 바로 세워 뚜껑을 천천히 든다(<b class="warn-b">배터리 케이블이 뚜껑에 꽂혀 있다</b>) → 케이블을 뽑고 배터리를 아래로 밀어 뺀다. 조립은 9~11단계 순서 그대로.</p>
+    </div>
+    <div class="box">
+      <h3>주의</h3>
+      <ul class="plain">
+        <li><b class="warn-b">안테나를 끼운 뒤 켠다.</b> 국내에서는 915~923MHz 안테나가 낫다.</li>
+        <li>볼트는 손힘으로만 — 인서트·플라스틱 탭이 헛돈다.</li>
+        <li>Grove 빨간선(5V)은 쓰지 않는다. 자르고 절연한다.</li>
+        <li>물·열(차 안 등) 피하기. PLA 는 50°C 넘으면 휜다.</li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<!-- 7단계 배선 그림·문장(manual.js 가 단계 카드에 넣는다) -->
+<template id="wiring"><svg class="wire" viewBox="0 0 640 400" font-family="inherit" font-size="15">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#151515"/></marker></defs>
+  <g fill="#fff" stroke="#151515" stroke-width="2">
+    <rect x="10" y="30" width="130" height="64" rx="6"/><rect x="200" y="30" width="130" height="64" rx="6"/>
+    <rect x="390" y="10" width="90" height="50" rx="6"/><rect x="530" y="30" width="100" height="330" rx="8"/>
+    <rect x="200" y="230" width="210" height="130" rx="6"/>
+    <circle cx="245" cy="275" r="17"/><circle cx="305" cy="275" r="17" stroke-dasharray="4 3"/><circle cx="365" cy="275" r="17"/>
+  </g>
+  <g font-weight="700" text-anchor="middle">
+    <text x="75" y="58">보조배터리</text><text x="75" y="80" font-weight="400" font-size="13">배터리 칸</text>
+    <text x="265" y="58">세운 USB-C</text><text x="265" y="80" font-weight="400" font-size="13">뚜껑 밑</text>
+    <text x="435" y="41">스위치</text><text x="580" y="190">C6L</text>
+    <text x="305" y="335">ST003</text><text x="245" y="280" font-size="14">A</text><text x="365" y="280" font-size="14">B</text>
+    <text x="305" y="315" font-weight="400" font-size="12" fill="#6b6b6b">가운데 안 씀 · 헤더 핀 뺌</text>
+  </g>
+  <g stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M140,62 H200" stroke="#151515" marker-end="url(#ar)"/>
+    <path d="M330,46 H390" stroke="#d0342c"/><path d="M480,35 H505 V70 H530" stroke="#d0342c"/>
+    <path d="M330,80 H505 V100 H530" stroke="#151515"/>
+    <path d="M245,258 V160 H530" stroke="#bbb"/><path d="M245,258 V160 H530" stroke="#fff" stroke-width="2"/>
+    <path d="M365,258 V190 H530" stroke="#e0b400"/>
+    <path d="M262,290 H348 M305,292 V220 H530" stroke="#151515" stroke-width="3"/>
+    <path d="M470,250 H530" stroke="#d0342c" stroke-dasharray="6 5"/>
+  </g>
+  <g font-size="13">
+    <text x="143" y="50" font-size="12">USB 케이블</text><text x="340" y="38" fill="#d0342c">5V</text><text x="340" y="98">GND</text>
+    <text x="510" y="128" text-anchor="end" font-size="12" fill="#6b6b6b">USB-C 전원 입력</text>
+    <text x="520" y="154" text-anchor="end">흰 G4 · 접점1</text><text x="520" y="184" text-anchor="end">노랑 G5 · 접점2</text>
+    <text x="520" y="214" text-anchor="end">검정 GND · 공통</text><text x="425" y="245" fill="#d0342c">빨강 5V ✂ 절연</text>
+    <text x="540" y="300" font-size="12" fill="#6b6b6b">Grove 케이블</text>
+  </g>
+</svg></template>
+<template id="wiring-txt">전원은 <b>5V(빨강) 한 가닥만</b> 스위치로 끊어 잇고 GND 는 그대로. 버튼 A(앞쪽) → 흰선 G4, B(뒤쪽) → 노란선 G5, 두 버튼 반대쪽은 검정 GND 로 묶는다. ST003 은 헤더 핀을 빼고 POWER LED 를 눕힌다. 선은 뚜껑을 들 여유를 두고 자른다.</template>
+<script type="module" src="manual.js"></script>
+</body>
+</html>

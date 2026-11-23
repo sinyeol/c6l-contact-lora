@@ -42,6 +42,7 @@ python3 case/serve.py 8817
 | `check.mjs` | `node case/check.mjs` — 기본값 오류 0, 세 부품 부피, 슬라이더 양 끝 계산, `C6LCaseBuild/c6l-case.json` 갱신 |
 | `verify.mjs` | `node case/verify.mjs [값.json …]` — 브라우저와 같은 경로로 STL 을 만들어 다시 읽고 높이별 단면에서 구멍·기둥 중심·지름·바깥 크기를 설정값과 비교(인자 없으면 기본값 + 선택지 조합, 일부러 틀린 STL 을 잡는지도 확인). 앱의 값은 크롬 localStorage `c6lcase.params.v2` JSON |
 | `bambu3mf.js`, `make3mf.mjs` | 뱀부랩 X1C 용 Bambu Studio 프로젝트 3MF(앱 "3MF · 뱀부랩 X1C" 버튼). 플레이트 1 = 뚜껑(뒤집음)·통·격판, 2 = 바닥 커버(+출력 캡), 넘치면 다음 플레이트. 프린터·필라멘트·공정 프리셋은 Bambu Studio 에서 고른 것, 부품마다 벽 4겹·채움 20%·서포트 없음 덮어씀. `node case/make3mf.mjs [값.json] [출력.3mf]` 은 만들고 다시 풀어 부피·크기·플레이트 안·겹침·바닥 z=0 을 검사 |
+| `manual.html`, `manual.js` | 조립·사용 설명서(이케아식). 앱 저장값(localStorage)으로 `core.model` 을 그대로 그려 단계별 선 그림·철물 수량·볼트 길이를 만든다(값을 바꾸면 설명서도 따라 바뀜). 앱 제목줄 링크, 인쇄하면 A4. 단계 문장은 끼움형·볼트 바닥·세운 USB-C·기성 캡 구성 기준 |
 | `serve.py` | 설계툴 정적 서버(`Cache-Control: no-cache`) — 109 `c6l-case-web` 서비스가 실행 |
 | `C6LCaseBuild/` | Fusion 스크립트. `c6l-case.json`(이 폴더 또는 ~/Downloads 중 최근 것)의 트리를 TemporaryBRepManager 로 계산, 사각뿔대는 테이퍼 압출, 둥근 외피는 필렛 기능. 완료 창에 부품별 치수·부피 |
 
