@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C6L 18650 케이스</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-pwr="1">
+<div id="banner" class="banner" hidden></div>
+<div class="app">
+  <aside class="side" id="side">
+    <h1>C6L 18650 케이스 <small>2조각(윗조각 뚜껑+벽 · 아랫조각) · 아랫조각 바닥에 18650 1구 홀더(드래그로 이동) · 자석 4개 · 뚜껑 전원 스위치 · 보조배터리·USB-C 단자 없음 · <a href="index2.html">보조배터리 2조각으로</a> · <a href="index4.html">리튬폴리머 설계로</a> · <a href="index.html">4조각 설계로</a></small></h1>
+    <div class="actions top">
+      <button id="btn-lock" type="button" aria-pressed="false">잠금</button>
+      <button id="btn-load" type="button">불러오기 (case.json)</button>
+      <input type="file" id="file-load" accept=".json,application/json" hidden>
+    </div>
+    <div id="controls"></div>
+    <div class="actions">
+      <button id="btn-reset" type="button">기본값</button>
+      <button id="btn-json" type="button" class="primary">case.json 저장 (Fusion)</button>
+    </div>
+    <div class="exports">
+      <button id="btn-stl-Top" type="button">STL · 윗조각</button>
+      <button id="btn-stl-Bottom" type="button">STL · 아랫조각</button>
+      <button id="btn-stl-Keys" type="button">STL · 버튼 캡</button>
+      <button id="btn-stl-Mount" type="button" hidden>STL · USB-C 받침</button>
+    </div>
+    <p class="note">처음 열면 보조배터리 2조각 설계에서 쓰던 값(C6L·PCB·스위치 위치 등)을 이어받고, 그 뒤로는 따로 저장됩니다(2조각 값은 바뀌지 않음). 안쪽 크기는 보조배터리 대신 '18650 홀더' 항목에서 직접 정합니다. 홀더가 C6L·PCB 밑에 겹치면 그 위로 쌓여 케이스가 높아지고, 옆에 두면 낮아집니다. STL 은 출력 자세(윗조각은 뒤집힘)로 저장되고, Fusion 스크립트는 <code>c6l-case-18650.json</code> 도 그대로 읽습니다.</p>
+  </aside>
+  <main class="main">
+    <div class="layers" role="group" aria-label="레이어">
+      <label><input type="checkbox" id="ly-top" checked> 윗조각</label>
+      <label><input type="checkbox" id="ly-bottom" checked> 아랫조각</label>
+      <label><input type="checkbox" id="ly-keys" checked> 버튼 캡</label>
+      <label hidden><input type="checkbox" id="ly-mount" checked> USB-C 받침</label>
+      <label><input type="checkbox" id="ly-ref" checked> 부품(18650·C6L·PCB·안테나·스위치)</label>
+      <label>분해 <input type="range" id="lift" min="0" max="60" step="1" value="0" aria-label="윗조각 띄우기"> <span id="lift-n">0</span> mm</label>
+      <span id="status" style="color:var(--mute)"></span>
+    </div>
+    <section class="views">
+      <div class="card wide"><h2>3D <small>드래그 회전 · 휠 확대 · 우클릭 이동</small></h2><div id="v-3d" class="v3d"></div></div>
+      <div class="card"><h2>평면 <small>x–y · 위에서 · 빨강 점선 = 구멍 · <b>18650 홀더·C6L·PCB·전원 스위치·옆 자석은 드래그로 이동</b></small></h2><div id="v-top"></div></div>
+      <div class="card"><h2>단면 <small>x–z · 윗조각(주황) / 아랫조각(초록) / 18650 홀더 / 스토퍼</small></h2><div id="v-sec"></div></div>
+    </section>
+    <section class="tables">
+      <div class="card"><h2>요약</h2><div id="t-summary"></div></div>
+      <div class="card"><h2>필요 부품 <small>자석·인서트·볼트</small></h2><div id="t-parts"></div></div>
+      <div class="card wide"><h2>경고</h2><div id="t-warn"></div></div>
+    </section>
+  </main>
+</div>
+<script type="module" src="app2.js"></script>
+</body>
+</html>
