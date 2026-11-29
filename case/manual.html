@@ -61,6 +61,7 @@
   @media print {
     @page { size: A4; margin: 12mm; }
     body { font-size: 11pt; } main { max-width: none; padding: 0; }
+    .steps, .two { grid-template-columns: 1fr 1fr; } .grid4 { grid-template-columns: repeat(4, 1fr); }   /* A4 폭(약 700px)이 휴대폰 규칙(760px)에 걸려 1열이 되던 것 */
     .steps { gap: 10px; } .step { padding: 10px; } h2 { margin-top: 24px; break-after: avoid; }
     .pagebreak { break-before: page; }
   }
@@ -178,7 +179,7 @@
       <ul class="plain">
         <li><b class="warn-b">안테나를 끼운 뒤 켠다.</b> 국내에서는 915~923MHz 안테나가 낫다.</li>
         <li>볼트는 손힘으로만 — 인서트·플라스틱 탭이 헛돈다.</li>
-        <li>Grove 빨간선(5V)은 쓰지 않는다. 자르고 절연한다.</li>
+        <li>PC USB 로 C6L 에 프로그램을 올릴 때는 <b class="warn-b">전원 스위치를 끈다</b> — PC 전원이 보조배터리 쪽으로 흐르지 않게.</li>
         <li>물·열(차 안 등) 피하기. PLA 는 50°C 넘으면 휜다.</li>
       </ul>
     </div>
@@ -203,22 +204,20 @@
   </g>
   <g stroke-width="4" fill="none" stroke-linecap="round">
     <path d="M140,62 H200" stroke="#151515" marker-end="url(#ar)"/>
-    <path d="M330,46 H390" stroke="#d0342c"/><path d="M480,35 H505 V70 H530" stroke="#d0342c"/>
-    <path d="M330,80 H505 V100 H530" stroke="#151515"/>
+    <path d="M330,46 H390" stroke="#d0342c"/><path d="M480,35 H512 V250 H530" stroke="#d0342c"/>
+    <path d="M330,80 H495 V220" stroke="#151515"/>
     <path d="M245,258 V160 H530" stroke="#bbb"/><path d="M245,258 V160 H530" stroke="#fff" stroke-width="2"/>
     <path d="M365,258 V190 H530" stroke="#e0b400"/>
     <path d="M262,290 H348 M305,292 V220 H530" stroke="#151515" stroke-width="3"/>
-    <path d="M470,250 H530" stroke="#d0342c" stroke-dasharray="6 5"/>
   </g>
   <g font-size="13">
     <text x="143" y="50" font-size="12">USB 케이블</text><text x="340" y="38" fill="#d0342c">5V</text><text x="340" y="98">GND</text>
-    <text x="510" y="128" text-anchor="end" font-size="12" fill="#6b6b6b">USB-C 전원 입력</text>
-    <text x="520" y="154" text-anchor="end">흰 G4 · 접점1</text><text x="520" y="184" text-anchor="end">노랑 G5 · 접점2</text>
-    <text x="520" y="214" text-anchor="end">검정 GND · 공통</text><text x="425" y="245" fill="#d0342c">빨강 5V ✂ 절연</text>
+    <text x="488" y="154" text-anchor="end">흰 G4 · 접점1</text><text x="488" y="184" text-anchor="end">노랑 G5 · 접점2</text>
+    <text x="488" y="214" text-anchor="end">검정 GND · 공통</text><text x="505" y="268" text-anchor="end" fill="#d0342c">빨강 5V · 전원 입력</text>
     <text x="540" y="300" font-size="12" fill="#6b6b6b">Grove 케이블</text>
   </g>
 </svg></template>
-<template id="wiring-txt">전원은 <b>5V(빨강) 한 가닥만</b> 스위치로 끊어 잇고 GND 는 그대로. 버튼 A(앞쪽) → 흰선 G4, B(뒤쪽) → 노란선 G5, 두 버튼 반대쪽은 검정 GND 로 묶는다. ST003 은 헤더 핀을 빼고 POWER LED 를 눕힌다. 선은 뚜껑을 들 여유를 두고 자른다.</template>
+<template id="wiring-txt">전원은 <b>Grove 빨간선(5V)으로 넣는다</b>: USB-C 커넥터 뒤 5V(VBUS) → 스위치 → 빨간선, 커넥터 GND → 검정선. C6L 의 USB-C 는 쓰지 않는다(PC 로 구울 때만). 버튼 A(앞쪽) → 흰선 G4, B(뒤쪽) → 노란선 G5, 두 버튼 반대쪽도 같은 검정선(GND)에 함께 묶는다. ST003 은 헤더 핀을 빼고 POWER LED 를 눕힌다. 선은 뚜껑을 들 여유를 두고 자른다.</template>
 <script type="module" src="manual.js"></script>
 </body>
 </html>
