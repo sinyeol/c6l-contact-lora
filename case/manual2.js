@@ -1,4 +1,4 @@
-// 2조각 케이스 조립·사용 설명서 — 설계툴(index2)과 같은 값(localStorage c6lcase2.params.v1)으로 core2.model 을 만들고, 단계마다 선 그림을 그린다.
+// 2조각 케이스 조립·사용 설명서 — 최종 설계값 c6l-case-2p.json(2026-12-03 사용자 확정)으로 core2.model 을 만들고, 단계마다 선 그림을 그린다.
 // 그리기(렌더러·선 합성·볼트/인서트/화살표)는 manual.js(4조각)와 같은 코드 — 단계·부품만 2조각용
 // 그림: 색 패스(흰 면 + 약한 음영) + 법선·깊이·부품 번호 패스 → 경계·주름·실루엣을 검은 선으로 합성
 import * as THREE from './vendor/three.module.min.js';
@@ -8,14 +8,12 @@ import { initCsg, meshOf } from './csg.js';
 const $ = id => document.getElementById(id);
 const n1 = v => (+v).toFixed(1).replace(/\.0$/, '');
 
-// ---- 값: 앱과 같은 저장값(없으면 기본값) ----
+// ---- 값: 최종 설계 파일(설계툴 [JSON] 저장과 같은 형식). 파일에 없는 항목은 기본값 ----
 const DEF = Object.fromEntries(DEFS.map(d => [d[1], d]));
-const P = defaults();
-let fromApp = false;
-try {
-  const s = JSON.parse(localStorage.getItem('c6lcase2.params.v1')) ?? {};
-  for (const k in P) if (Number.isFinite(s[k])) { P[k] = Math.min(DEF[k][4], Math.max(DEF[k][3], s[k])); fromApp = true; }
-} catch {}
+const P = defaults(), SRC = 'c6l-case-2p.json';
+const saved = await fetch(SRC, { cache: 'no-cache' }).then(r => r.json()).then(j => j.params)
+  .catch(e => { $('err').hidden = false; $('err').textContent = `${SRC} 를 읽지 못했습니다: ${e.message}`; throw e; });
+for (const k in P) if (DEF[k] && Number.isFinite(saved[k])) P[k] = Math.min(DEF[k][4], Math.max(DEF[k][3], saved[k]));
 const m = model(P), L = m.L, IH = L.IH, top = IH + P.LID_T;
 
 // ---- 렌더러 ----
@@ -182,49 +180,49 @@ const chip = (key, n) => { const h = hwOf(key); return h ? `<div class="chip"><b
 const pcbZ = IH - L.PCB_GAP - PCB.T, u = L.usbw, ZS = L.ZS;
 const stepsTop = () => [
   { t: '자석 붙이기', chips: [chip('mag')], tool: '순간접착제',
-    txt: `아랫조각 기둥 4곳에 자석을 접착해 넣는다. 그 위에 짝 자석을 하나씩 붙여 둔 채 윗면에 접착제를 조금 바르고, 윗조각을 덮어 눌렀다가 굳으면 든다 — <b>짝 자석이 윗조각에 옮겨 붙어 극이 저절로 맞는다.</b>`,
+    txt: `아랫조각 기둥 4곳에 자석을 접착합니다. 그 위에 짝 자석을 붙이고 윗면에 접착제를 바른 뒤, 윗조각을 덮어 굳힙니다. <b>짝 자석이 윗조각으로 옮겨 붙어 극이 맞습니다.</b>`,
     items: () => [part('Bottom'), ...L.mags.flatMap(([x, y]) => [magnet(x, y, ZS + 10), magnet(x, y, ZS + 10 + P.MAG_T + 1.5), arrow(V(x, y, ZS + 30), V(x, y, ZS + 2))]),
       part('Top', [0, 0, 42], OLD)] },
   { t: '윗조각에 인서트 넣기', chips: [chip(`i3-${P.INS3S_L}`, 4 + (u ? 4 : 0)), L.sld ? chip(`i2-${P.INS2_L}`, 2) : ''], tool: '인두',
-    txt: `윗조각을 뒤집는다. 버튼 PCB 기둥 4곳${u ? '·USB-C 받침 기둥 4곳' : ''}에 M3, ${L.sld ? '스위치 기둥 2곳에 M2 를 ' : ''}인두로 녹여 넣는다. <b>수직으로, 기둥 끝과 같은 높이까지.</b>`,
+    txt: `윗조각을 뒤집습니다. 버튼 PCB 기둥 4곳${u ? '·USB-C 받침 기둥 4곳' : ''}에 M3${L.sld ? ', 스위치 기둥 2곳에 M2' : ''} 인서트를 인두로 넣습니다. <b>수직으로, 기둥 끝 높이까지 넣습니다.</b>`,
     items: () => [part('Top'), ...L.stand.map(c => insert(V(c[0], c[1], IH - L.PCB_GAP), UP, P.INS3_HOLE, P.INS3S_L, 16)),
       ...(u ? u.screws.map(c => insert(V(c[0], c[1], IH - u.hp), UP, P.INS3_HOLE, P.INS3S_L, 16)) : []),
       ...(L.sld ? L.sld.holes.map(h => insert(V(h[0], h[1], IH - L.sld.h), UP, P.INS2_HOLE, P.INS2_L, 14)) : [])], flip: true },
   { t: '버튼 모듈 달기', chips: [chip(`b3-${L.bolts.pcb}`)], tool: '육각 렌치 2.5',
-    txt: `부속 캡을 끼운 채로 캡을 버튼 구멍에 맞춰 넣고 4곳을 조인다. <b>먼저 헤더 핀을 빼고 선을 납땜해 둔다(배선 단계).</b>`,
+    txt: `<b>헤더 핀을 빼고 선을 먼저 납땜합니다(배선 단계).</b> 캡을 끼운 채 버튼 구멍에 맞춰 넣고 4곳을 조입니다.`,
     items: () => [part('Top', [0, 0, 0], OLD), buttonPCB(-22),
       ...L.stand.map(c => bolt(V(c[0], c[1], pcbZ - 22), UP, 3, L.bolts.pcb, 12)),
       arrow(V(L.pcb[2] + 6, (L.pcb[1] + L.pcb[3]) / 2, pcbZ - 18), V(L.pcb[2] + 6, (L.pcb[1] + L.pcb[3]) / 2, pcbZ - 4))], flip: true },
   { t: 'C6L 달기', chips: [chip(`b3-${L.bolts.c6l}`), chip('w3')], tool: '육각 렌치 2.5',
-    txt: `SMA 두 개를 왼쪽 벽 구멍에 비스듬히(약 ${n1(L.tilt * 180 / Math.PI)}°) 꽂은 뒤, Grove 쪽을 눌러 C6L 뒷면 레고 구멍을 핀 2개에 끼운다. 와셔를 대고 볼트로 핀의 탭 구멍에 조인다. <b>세게 조이지 않는다(플라스틱 탭).</b>`,
+    txt: `SMA 2개를 왼쪽 벽 구멍에 비스듬히(약 ${n1(L.tilt * 180 / Math.PI)}°) 꽂고, Grove 쪽을 눌러 C6L 뒷면 레고 구멍을 핀 2개에 끼웁니다. 와셔를 대고 볼트로 조입니다. <b>세게 조이지 않습니다(플라스틱 탭).</b>`,
     items: () => { const z = IH - C6L.T - 20; return [part('Top', [0, 0, 0], OLD), buttonPCB(0, OLD), part('REF_C6L', [0, 0, -20], ELEC),
       ...L.pins.map(p => bolt(V(p[0], p[1], z - .5), UP, 3, L.bolts.c6l, 14, true)),
       arrow(V(L.c6l[2] + 5, L.c6l[3] - 3, z + 2), V(L.c6l[2] + 5, L.c6l[3] - 3, IH - C6L.T - 2))]; }, flip: true },
   ...(L.sld ? [{ t: '전원 스위치 달기', chips: [chip(`b2-${L.bolts.sld}`, 2)], tool: '육각 렌치 1.5',
-    txt: `손잡이를 윗면의 긴 구멍에 넣고 고정판을 기둥 2개에 조인다. 손잡이는 윗면 위로 약 ${n1(L.sld.proud)}mm 나온다.`,
+    txt: '손잡이를 윗면 긴 구멍에 넣고 고정판을 기둥 2개에 조입니다.',
     items: () => [part('Top', [0, 0, 0], OLD), buttonPCB(0, OLD), part('REF_C6L', [0, 0, 0], OLD), slideSwitch(-16),
       ...L.sld.holes.map(h => bolt(V(h[0], h[1], IH - L.sld.h - .45 - 16), UP, 2, L.bolts.sld, 10))], flip: true,
     focus: [P.SLD_X - 28, P.SLD_Y - 12, IH - 30, P.SLD_X + 28, P.SLD_Y + 24, top] }] : []),
   ...(u ? [{ t: 'USB-C 받침에 커넥터 달기', chips: [chip(`i2-${P.INS2_L}`, 2), chip(`b2-${L.bolts.usbc}`, 2)], tool: '인두 · 육각 렌치 1.5',
-    txt: '책상 위에서 한다. 받침 앞면 구멍 2곳에 M2 인서트를 녹여 넣고, 커넥터 몸통을 받침 홈에 넣어 플랜지를 2곳 조인다.',
+    txt: '책상 위에서 합니다. 받침 앞면 구멍 2곳에 M2 인서트를 넣고, 커넥터 몸통을 홈에 넣어 플랜지 2곳을 조입니다.',
     items: () => { const d = V(u.d[0], u.d[1], 0), ex = d.clone().multiplyScalar(18), b = d.clone().negate();
       return [part('Mount'), part('REF_usbc', [ex.x, ex.y, 0], ELEC), ...u.ins.map(([a]) => bolt(V(...a).addScaledVector(b, .9), b, 2, L.bolts.usbc, 26))]; },
     focus: [Math.min(u.foot[0], u.f[0] - 20) - 4, u.foot[1] - 4, u.z0 - 2, Math.max(u.foot[2], u.f[0] + 20) + 4, u.foot[3] + 30, u.top + 2] }] : []),
   ...(u ? [{ t: 'USB-C 받침 달기', chips: [chip(`b3-${L.bolts.mount}`, 4)], tool: '육각 렌치 2.5',
-    txt: `뒤집어 놓은 윗조각의 기둥 4곳에 받침 귀를 얹고 볼트 4개로 위에서 곧게 조인다. 커넥터는 ${['오른쪽(+X)', '왼쪽(−X)', '뒤(+Y)', '앞(−Y)'][P.USBW_DIR]}을 본다.`,
+    txt: `윗조각 기둥 4곳에 받침 귀를 얹고 볼트 4개로 조입니다. 커넥터는 ${['오른쪽', '왼쪽', '뒤쪽', '앞쪽'][P.USBW_DIR]}을 향합니다.`,
     items: () => [part('Top', [0, 0, 0], OLD), buttonPCB(0, OLD), part('REF_C6L', [0, 0, 0], OLD), ...(L.sld ? [slideSwitch()] : []),
       part('Mount', [0, 0, -18]), part('REF_usbc', [0, 0, -18], ELEC),
       ...u.screws.map(c => bolt(V(c[0], c[1], u.top - 3 - 18), UP, 3, L.bolts.mount, 14))], flip: true,
     focus: [u.foot[0] - 25, u.foot[1] - 25, u.z0 - 40, u.foot[2] + 25, u.foot[3] + 35, top] }] : []),
 ];
 const stepsBottom = () => [
-  { t: '보조배터리 넣기', txt: '아랫조각에 배터리를 위에서 내려놓는다. <b>출력 케이블은 USB-C 단자 쪽으로 빼 둔다.</b>',
+  { t: '보조배터리 넣기', txt: '아랫조각에 배터리를 넣습니다. <b>출력 케이블은 USB-C 단자 쪽으로 뺍니다.</b>',
     items: () => [part('Bottom', [0, 0, 0], OLD), part('REF_battery', [0, 0, 24], ELEC),
       arrow(V((L.bat[0] + L.bat[2]) / 2, L.bat[1] - 8, P.BAT_T + 34), V((L.bat[0] + L.bat[2]) / 2, L.bat[1] - 8, P.BAT_T + 6))] },
-  { t: '케이블 꽂고 덮기', txt: '배터리 케이블을 윗조각 안 USB-C 단자에 옆으로 꽂고, 윗조각을 덮는다. 아랫조각 턱이 윗조각 홈에 들어가고 자석이 붙는다. 선이 벽 사이에 끼지 않게.',
+  { t: '케이블 꽂고 덮기', txt: '배터리 케이블을 윗조각 안 USB-C 단자에 꽂고 윗조각을 덮습니다. <b>선이 벽 사이에 끼지 않게 합니다.</b>',
     items: () => [part('Bottom', [0, 0, 0], OLD), part('REF_battery', [0, 0, 0], OLD), topAssembly(36, WHITE),
       arrow(V(L.IX / 2, -14, top + 40), V(L.IX / 2, -14, top + 12))] },
-  { t: '안테나 끼우기', txt: `앞쪽 SMA = LoRa(${n1(P.ANT_LORA_L)}mm), 뒤쪽 = Wi-Fi(${n1(P.ANT_WIFI_L)}mm). 손으로 돌려 조이면 C6L 이 벽에 당겨져 고정된다. <b>안테나 없이 켜지 않는다.</b>`,
+  { t: '안테나 끼우기', txt: `앞쪽 SMA 에 LoRa(${n1(P.ANT_LORA_L)}mm), 뒤쪽에 Wi-Fi(${n1(P.ANT_WIFI_L)}mm) 안테나를 손으로 조입니다. <b>안테나 없이 켜지 않습니다.</b>`,
     items: () => [part('Bottom', [0, 0, 0], OLD), topAssembly(0, OLD), part('REF_antLoRa', [-22, 0, 0], WHITE), part('REF_antWiFi', [-22, 0, 0], WHITE),
       ...L.sma.map(([y, z]) => arrow(V(-24, y, z + 9), V(-6, y, z + 9)))] },
 ];
@@ -234,13 +232,11 @@ const card = (n, s, img) => `<section class="step"><div class="sn">${n}</div><di
   <div class="chips">${(s.chips ?? []).join('')}</div><img alt="${s.t}" src="${img}"><p>${s.txt}</p></section>`;
 
 async function main() {
-  // shortcut: 단계 그림·문장은 세운 USB-C(분리 받침)·전원 스위치·기성 캡 구성만 쓴다, 다른 구성을 실제로 만들 때 단계를 나눌 것
-  if (!(P.USB_MODE === 3 && P.BTN_CAP === 2 && P.SLD_L > 0)) $('cfg').hidden = false;
-  $('src').textContent = fromApp ? '설계툴에 저장된 값' : '기본값(설계툴 저장값 없음)';
+  $('src').textContent = SRC;
   $('bat').textContent = `${n1(P.BAT_L)}×${n1(P.BAT_W)}×${n1(P.BAT_T)}mm`;
   $('size').textContent = L.outer.map(n1).join(' × ');
-  $('charge').innerHTML = L.chg ? '옆면 충전 구멍 <span class="pin s">6</span>에 USB-C 충전기를 꽂는다. <b>스위치를 꺼 둔 채로도 충전된다.</b>'
-    : '앞쪽 손가락 홈으로 윗조각을 들어 열고(자석), 보조배터리 충전 포트에 충전기를 꽂는다. 다 되면 다시 덮는다.';
+  $('charge').innerHTML = L.chg ? '앞면 충전 구멍 <span class="pin s">6</span>에 USB-C 충전기를 꽂습니다. 스위치를 꺼도 충전됩니다.'
+    : '윗조각을 열고 보조배터리에 충전기를 꽂습니다.';
   $('hw').innerHTML = HW.map(h => `<tr><td class="id">${h.id}</td><td>${hwIcon(h)}</td><td>${h.name}${h.hole ? ` <small>구멍 Ø${n1(h.hole)}</small>` : ''}</td><td class="n">${h.n}</td><td class="mute">${h.where}</td></tr>`).join('');
   await initCsg();
   const meshes = { ...m.bodies, ...m.refs };
@@ -267,4 +263,4 @@ async function main() {
   $('use-key').innerHTML = names.map((t, i) => shown(i) ? `<li><span class="pin s">${i + 1}</span>${t}</li>` : '').join('');
   document.body.classList.add('ready');
 }
-main().catch(e => { $('err').hidden = false; $('err').textContent = '그림을 그리지 못했어요: ' + e.message; console.error(e); });
+main().catch(e => { $('err').hidden = false; $('err').textContent = '그림을 그리지 못했습니다: ' + e.message; console.error(e); });
