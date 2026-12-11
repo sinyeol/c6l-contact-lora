@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """3D-print case for the custom C6 LoRa PCB.
 
-Two printed parts:
-  Shell  - top + all four walls (printed upside down, top face on the bed)
-  Plate  - bottom plate with 4 standoffs (printed flat)
-The PCB drops into the shell face down. Four M2 screws go from under the plate,
-through the plate standoffs and the PCB holes, into bosses hanging from the lid,
-so the PCB is clamped between standoffs and bosses (stiff against key presses).
+Two printed parts that slip into each other at a seam (SEAM_Z):
+  Shell  - top + tall walls down to the seam, plus an inner-half tongue (LIP_T x LIP_H)
+           below it (printed upside down, top face on the bed)
+  Plate  - floor + short walls up to the seam, inner half rebated to take the tongue
+The PCB (with OLED and modules) is screwed to the top: four M2 self-tapping screws go
+from the PCB back side into bosses hanging from the lid. The battery lies on the floor.
 
 usage: python3 build_case.py [params.json] [outdir]
 """
@@ -24,6 +24,7 @@ g = P.get
 BW, BH, PT = g("BOARD_W"), g("BOARD_H"), g("PCB_T")
 W, C, RO = g("WALL"), g("CLR"), g("R_OUT")
 LT, PLT, FIT = g("LID_T"), g("PLATE_T"), g("FIT")
+SEAM, LH, LTK = g("SEAM_Z"), g("LIP_H"), g("LIP_T")
 
 # ---- Z stack (z=0 = underside of case) ----
 Z_PCB_BOT = PLT + g("BAT_T") + g("BAT_GAP") + g("BACK_H")   # back-side parts sit between battery and PCB
@@ -37,6 +38,11 @@ OX0, OY0, OX1, OY1 = IX0 - W, IY0 - W, IX1 + W, IY1 + W
 OW, OH = OX1 - OX0, OY1 - OY0
 CX, CY = (OX0 + OX1) / 2, (OY0 + OY1) / 2
 RI = max(RO - W, 0.5)
+
+
+def ring(d, z0, z1):
+    """solid rounded box = inner cavity grown outward by d (d=W gives the outer skin)"""
+    return rbox(IX0 - d, IY0 - d, IX1 + d, IY1 + d, z0, z1, RI + d)
 
 warn = []
 
@@ -62,13 +68,14 @@ def slot_y(cx, cz, w, h, y0, y1):
 
 
 # ================= SHELL =================
-shell = rbox(OX0, OY0, OX1, OY1, 0, Z_TOP, RO)
+shell = rbox(OX0, OY0, OX1, OY1, SEAM, Z_TOP, RO)
 try:
     top_edges = shell.edges().group_by(Axis.Z)[-1]
     shell = fillet(top_edges, g("TOP_R"))
 except Exception as e:
     warn.append(f"top fillet skipped: {e}")
-shell -= rbox(IX0, IY0, IX1, IY1, -1, Z_LID_IN, RI)
+shell += ring(LTK - FIT, SEAM - LH + 0.1, SEAM + 0.01)        # tongue (inner half of the wall)
+shell -= rbox(IX0, IY0, IX1, IY1, SEAM - LH - 1, Z_LID_IN, RI)
 
 # lid bosses (M2 self-tap pilot)
 for (hx, hy) in g("HOLES"):
@@ -127,11 +134,13 @@ if ad > 0:
         warn.append(f"antenna pocket {aw} mm longer than the straight part of the {aside} wall")
 
 # ================= PLATE =================
-plate = rbox(IX0 + FIT, IY0 + FIT, IX1 - FIT, IY1 - FIT, 0, PLT, max(RI - FIT, 0.3))
-for (hx, hy) in g("HOLES"):
-    plate += cyl(hx, hy, PLT - 0.01, Z_PCB_BOT, g("BOSS_D"))
-    plate -= cyl(hx, hy, -1, Z_PCB_BOT + 1, g("SCREW_D"))
-    plate -= cyl(hx, hy, -1, g("CB_H"), g("CB_D"))
+plate = rbox(OX0, OY0, OX1, OY1, 0, SEAM, RO)
+try:
+    plate = fillet(plate.edges().group_by(Axis.Z)[0], g("TOP_R"))
+except Exception as e:
+    warn.append(f"bottom fillet skipped: {e}")
+plate -= rbox(IX0, IY0, IX1, IY1, PLT, SEAM + 1, RI)
+plate -= ring(LTK, SEAM - LH, SEAM + 1)                         # rebate for the tongue
 # battery locating corners (2 mm high L-guides, 1 mm off the cell)
 bx0 = g("BAT_CX") - g("BAT_L") / 2 - 1
 bx1 = g("BAT_CX") + g("BAT_L") / 2 + 1
@@ -147,7 +156,7 @@ pcb = rbox(0, 0, BW, BH, Z_PCB_BOT, Z_PCB_TOP, 1)
 for (hx, hy) in g("HOLES"):
     pcb -= cyl(hx, hy, Z_PCB_BOT - 1, Z_PCB_TOP + 1, 2.2)
 ref["pcb"] = pcb
-ref["battery"] = Pos(g("BAT_CX"), g("BAT_CY"), Z_PCB_BOT - g("BAT_T") / 2) * Box(g("BAT_L"), g("BAT_W"), g("BAT_T"))
+ref["battery"] = Pos(g("BAT_CX"), g("BAT_CY"), PLT + g("BAT_T") / 2) * Box(g("BAT_L"), g("BAT_W"), g("BAT_T"))
 ot = g("OLED_T")
 ref["oled"] = Pos(g("OLED_CX"), g("OLED_CY"), Z_PCB_TOP + g("OLED_TOP") - ot / 2) * Box(g("OLED_MOD_W"), g("OLED_MOD_H"), ot)
 ref["back_parts"] = rbox(0.5, 0.5, BW - 0.5, BH - 0.5, Z_PCB_BOT - g("BACK_H") + 0.5, Z_PCB_BOT, 1)
@@ -165,8 +174,14 @@ if not (1.0 <= protr <= 1.5):
     warn.append(f"tact stem protrudes {protr:.2f} mm (want 1.0-1.5): change TACT_H or OLED_TOP")
 if g("OLED_TOP") - g("SLEEVE_L") < 3.5 + 0.3:  # 6x6 tact body is 3.5 high
     warn.append("key sleeve reaches the tact body: shorten SLEEVE_L")
-if not (PLT <= g("ANT_ZC") - g("ANT_POCKET")[1] / 2 and g("ANT_ZC") + g("ANT_POCKET")[1] / 2 <= Z_LID_IN):
-    warn.append("antenna pocket sticks out of the cavity height: change ANT_ZC")
+if not (SEAM - LH + 0.1 <= g("ANT_ZC") - g("ANT_POCKET")[1] / 2 and g("ANT_ZC") + g("ANT_POCKET")[1] / 2 <= Z_LID_IN):
+    warn.append("antenna pocket leaves the top part's inner wall: change ANT_ZC")
+if SEAM - LH < PLT:
+    warn.append("tongue reaches below the floor top: raise SEAM_Z or shorten LIP_H")
+if W - LTK < 1.0 or LTK - FIT < 0.8:
+    warn.append("seam wall halves thinner than 0.8-1.0 mm: change WALL/LIP_T")
+if min(uzc - g("USB_PLUG_H") / 2, wz - g("WIRE_D") / 2) < SEAM:
+    warn.append("USB-C or wire hole crosses the seam")
 if g("KEY_HOLE_D") - g("STEM_D") < 0.4:
     warn.append("key hole clearance < 0.2 mm per side")
 for (kx, ky) in g("TACTS"):
@@ -175,8 +190,6 @@ for (kx, ky) in g("TACTS"):
 if g("BAT_L") + 2 > BW or g("BAT_W") + 2 > BH:
     warn.append("battery bigger than board")
 for (hx, hy) in g("HOLES"):
-    if abs(hx - g("BAT_CX")) < g("BAT_L") / 2 + g("BOSS_D") / 2 - 0.5 and abs(hy - g("BAT_CY")) < g("BAT_W") / 2 + g("BOSS_D") / 2 - 0.5:
-        warn.append(f"standoff at ({hx},{hy}) hits the battery")
     if abs(hx - g("OLED_CX")) < g("OLED_MOD_W") / 2 + g("BOSS_D") / 2 and abs(hy - g("OLED_CY")) < g("OLED_MOD_H") / 2 + g("BOSS_D") / 2:
         warn.append(f"lid boss at ({hx},{hy}) hits the OLED module")
 for (kx, ky) in g("TACTS"):  # 6x6 tact body + 0.5 vs USB-C body 8.94 x 7.3 (pads/shell legs need the margin)
@@ -184,8 +197,8 @@ for (kx, ky) in g("TACTS"):  # 6x6 tact body + 0.5 vs USB-C body 8.94 x 7.3 (pad
         warn.append(f"tact at ({kx},{ky}) too close to USB-C")
     if abs(kx - g("OLED_CX")) < g("OLED_MOD_W") / 2 + g("SLEEVE_OD") / 2 and abs(ky - g("OLED_CY")) < g("OLED_MOD_H") / 2 + g("SLEEVE_OD") / 2:
         warn.append(f"tact/sleeve at ({kx},{ky}) runs into the OLED module board")
-screw_len = PLT - g("CB_H") + (Z_PCB_BOT - PLT) + PT + (Z_LID_IN - 0.6 - Z_PCB_TOP)
-std = [l for l in (12, 16, 20, 25) if l <= screw_len] or [16]
+screw_len = PT + (Z_LID_IN - 0.6 - Z_PCB_TOP)                  # from the PCB back into the lid boss
+std = [l for l in (4, 5, 6, 8) if l <= screw_len] or [4]
 
 # ================= export =================
 parts = {"Shell": shell, "Plate": plate}
@@ -201,10 +214,10 @@ for k, v in ref.items():
 
 summary = {
     "outer_mm": [round(OW, 2), round(OH, 2), round(Z_TOP, 2)],
-    "z": {"pcb_bottom": Z_PCB_BOT, "pcb_top": Z_PCB_TOP, "lid_inside": Z_LID_IN, "top": Z_TOP},
+    "z": {"seam": SEAM, "pcb_bottom": Z_PCB_BOT, "pcb_top": Z_PCB_TOP, "lid_inside": Z_LID_IN, "top": Z_TOP},
     "tact_protrusion_mm": round(protr, 2),
     "clip_y": g("TACTS")[0][1],
-    "screws": f"M2 self-tapping x4, max length {screw_len:.1f} mm -> use M2x{std[-1]}",
+    "screws": f"M2 self-tapping x4 from the PCB back into the lid bosses, max length {screw_len:.1f} mm -> use M2x{std[-1]}",
     "parts": info,
     "warnings": warn,
 }

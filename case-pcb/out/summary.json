@@ -1,10 +1,11 @@
 {
  "outer_mm": [
-  61.0,
-  71.0,
+  61.8,
+  71.8,
   24.55
  ],
  "z": {
+  "seam": 5.0,
   "pcb_bottom": 16.3,
   "pcb_top": 17.900000000000002,
   "lid_inside": 23.050000000000004,
@@ -12,14 +13,14 @@
  },
  "tact_protrusion_mm": 1.35,
  "clip_y": 24.0,
- "screws": "M2 self-tapping x4, max length 21.3 mm -> use M2x20",
+ "screws": "M2 self-tapping x4 from the PCB back into the lid bosses, max length 6.2 mm -> use M2x6",
  "parts": {
   "Shell": {
-   "volume_cm3": 16.56,
+   "volume_cm3": 16.85,
    "valid": true
   },
   "Plate": {
-   "volume_cm3": 8.26,
+   "volume_cm3": 9.76,
    "valid": true
   }
  },
