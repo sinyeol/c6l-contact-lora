@@ -5,8 +5,8 @@ Two printed parts that slip into each other at a seam (SEAM_Z):
   Shell  - top + tall walls down to the seam, plus an inner-half tongue (LIP_T x LIP_H)
            below it (printed upside down, top face on the bed)
   Plate  - floor + short walls up to the seam, inner half rebated to take the tongue
-Four M2 self-tapping screws go up from under the floor, through the plate standoffs and
-the PCB holes, into bosses hanging from the lid: one set of screws clamps the PCB between
+Four M2 machine screws go up from under the floor, through the plate standoffs and
+the PCB holes, into heat-set inserts in bosses hanging from the lid: one set of screws clamps the PCB between
 standoffs and bosses and holds both halves together. The battery lies on the floor.
 
 usage: python3 build_case.py [params.json] [outdir]
@@ -78,10 +78,15 @@ except Exception as e:
 shell += ring(LTK - FIT, SEAM - LH + 0.1, SEAM + 0.01)        # tongue (inner half of the wall)
 shell -= rbox(IX0, IY0, IX1, IY1, SEAM - LH - 1, Z_LID_IN, RI)
 
-# lid bosses (M2 self-tap pilot)
+# lid bosses with an M2 heat-set insert, open end down onto the PCB (up while printing,
+# so the insert is pressed in straight after the print). Each boss is tied into the corner walls.
+IL = g("INSERT_L")
 for (hx, hy) in g("HOLES"):
-    shell += cyl(hx, hy, Z_PCB_TOP, Z_LID_IN + 0.01, g("BOSS_D"))
-    shell -= cyl(hx, hy, Z_PCB_TOP - 1, Z_LID_IN - 0.6, g("PILOT_D"))
+    shell += cyl(hx, hy, Z_PCB_TOP, Z_LID_IN + 0.01, g("TOP_BOSS_D"))
+    cx_, cy_ = (IX0 if hx < BW / 2 else IX1), (IY0 if hy < BH / 2 else IY1)
+    shell += rbox(min(hx, cx_), min(hy, cy_), max(hx, cx_), max(hy, cy_), Z_PCB_TOP, Z_LID_IN + 0.01, 0)
+    shell -= cyl(hx, hy, Z_PCB_TOP - 1, Z_PCB_TOP + IL + 0.2, g("INSERT_HOLE"))
+    shell -= cyl(hx, hy, Z_PCB_TOP + IL, Z_PCB_TOP + IL + g("INSERT_RELIEF"), g("SCREW_D") - 0.2)   # screw tip room
 
 # key sleeves + holes
 for (kx, ky) in g("TACTS"):
@@ -197,18 +202,22 @@ if g("BAT_L") + 2 > BW or g("BAT_W") + 2 > BH:
 for (hx, hy) in g("HOLES"):
     if abs(hx - g("BAT_CX")) < g("BAT_L") / 2 + g("BOSS_D") / 2 + 2.2 and abs(hy - g("BAT_CY")) < g("BAT_W") / 2 + g("BOSS_D") / 2 + 2.2:
         warn.append(f"standoff at ({hx},{hy}) hits the battery or its guides")
-    if abs(hx - g("OLED_CX")) < g("OLED_MOD_W") / 2 + g("BOSS_D") / 2 and abs(hy - g("OLED_CY")) < g("OLED_MOD_H") / 2 + g("BOSS_D") / 2:
+    if abs(hx - g("OLED_CX")) < g("OLED_MOD_W") / 2 + g("TOP_BOSS_D") / 2 and abs(hy - g("OLED_CY")) < g("OLED_MOD_H") / 2 + g("TOP_BOSS_D") / 2:
         warn.append(f"lid boss at ({hx},{hy}) hits the OLED module")
 for (kx, ky) in g("TACTS"):  # 6x6 tact body + 0.5 vs USB-C body 8.94 x 7.3 (pads/shell legs need the margin)
     if abs(kx - g("USB_X")) < 8.94 / 2 + 3 + 0.5 and ky - 3 < 7.3 + 0.5:
         warn.append(f"tact at ({kx},{ky}) too close to USB-C")
     if abs(kx - g("OLED_CX")) < g("OLED_MOD_W") / 2 + g("SLEEVE_OD") / 2 and abs(ky - g("OLED_CY")) < g("OLED_MOD_H") / 2 + g("SLEEVE_OD") / 2:
         warn.append(f"tact/sleeve at ({kx},{ky}) runs into the OLED module board")
-screw_len = (Z_PCB_BOT - g("CB_H")) + PT + (Z_LID_IN - 0.6 - Z_PCB_TOP)   # head seat -> pilot bottom
-std = [l for l in (12, 16, 18, 20, 25) if l <= screw_len] or [12]
-bite = g("CB_H") + std[-1] - Z_PCB_TOP                          # thread length inside the lid boss
-if bite < 3:
-    warn.append(f"screw bites only {bite:.1f} mm into the lid boss")
+if Z_LID_IN - Z_PCB_TOP < IL + g("INSERT_RELIEF") + 0.6:
+    warn.append("lid boss too short for insert + screw-tip room + 0.6 roof")
+if (g("TOP_BOSS_D") - g("INSERT_OD")) / 2 < 1.2:
+    warn.append("insert boss wall < 1.2 mm")
+screw_len = Z_PCB_TOP + IL + g("INSERT_RELIEF") - g("CB_H")     # head seat -> bottom of the tip room
+std = [l for l in (12, 14, 16, 18, 20, 25) if l <= screw_len] or [12]
+bite = min(g("CB_H") + std[-1] - Z_PCB_TOP, IL)                 # thread length inside the insert
+if bite < 2.5:
+    warn.append(f"screw engages only {bite:.1f} mm of the insert")
 
 # ================= export =================
 parts = {"Shell": shell, "Plate": plate}
@@ -227,7 +236,7 @@ summary = {
     "z": {"seam": SEAM, "pcb_bottom": Z_PCB_BOT, "pcb_top": Z_PCB_TOP, "lid_inside": Z_LID_IN, "top": Z_TOP},
     "tact_protrusion_mm": round(protr, 2),
     "clip_y": g("TACTS")[0][1],
-    "screws": f"M2 self-tapping x4 from under the floor through standoff + PCB into the lid bosses, max length {screw_len:.1f} mm -> use M2x{std[-1]} (bite {bite:.1f} mm)",
+    "screws": f"M2 machine screw x4 from under the floor through standoff + PCB into M2xL{IL:g}xOD{g('INSERT_OD'):g} inserts in the lid bosses, max length {screw_len:.1f} mm -> use M2x{std[-1]} (engages {bite:.1f} mm)",
     "parts": info,
     "warnings": warn,
 }

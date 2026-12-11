@@ -13,10 +13,10 @@
  },
  "tact_protrusion_mm": 1.35,
  "clip_y": 24.0,
- "screws": "M2 self-tapping x4 from under the floor through standoff + PCB into the lid bosses, max length 21.3 mm -> use M2x20 (bite 3.3 mm)",
+ "screws": "M2 machine screw x4 from under the floor through standoff + PCB into M2xL3xOD3.2 inserts in the lid bosses, max length 20.7 mm -> use M2x20 (engages 3.0 mm)",
  "parts": {
   "Shell": {
-   "volume_cm3": 12.68,
+   "volume_cm3": 13.03,
    "valid": true
   },
   "Plate": {

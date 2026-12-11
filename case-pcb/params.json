@@ -98,7 +98,6 @@
  "ANT_WALL": "+X",
  "ANT_ZC": 16.23,
  "BOSS_D": 4.6,
- "PILOT_D": 1.7,
  "BACK_H": 3.3,
  "OLED_T": 2.65,
  "SEAM_Z": 12.3,
@@ -106,5 +105,10 @@
  "LIP_T": 1.2,
  "SCREW_D": 2.4,
  "CB_D": 4.2,
- "CB_H": 1.2
+ "CB_H": 1.2,
+ "TOP_BOSS_D": 6.4,
+ "INSERT_OD": 3.2,
+ "INSERT_L": 3.0,
+ "INSERT_HOLE": 2.9,
+ "INSERT_RELIEF": 1.0
 }
