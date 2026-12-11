@@ -30,7 +30,7 @@ SEAM, LH, LTK = g("SEAM_Z"), g("LIP_H"), g("LIP_T")
 # ---- Z stack (z=0 = underside of case) ----
 Z_PCB_BOT = PLT + g("BAT_T") + g("BAT_GAP") + g("BACK_H")   # back-side parts sit between battery and PCB
 Z_PCB_TOP = Z_PCB_BOT + PT
-Z_LID_IN = Z_PCB_TOP + g("OLED_TOP")          # lid underside rests on OLED glass
+Z_LID_IN = Z_PCB_TOP + g("OLED_TOP") + g("OLED_GAP")   # gap: header soldering tolerance must not load the glass
 Z_TOP = Z_LID_IN + LT
 
 # ---- XY ----

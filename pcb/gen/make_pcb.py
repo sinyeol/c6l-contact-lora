@@ -221,7 +221,7 @@ def text(s, x, y, layer, size=1.0, mirror=False):
     t = pcbnew.PCB_TEXT(board); t.SetText(s); t.SetPosition(K(x, y)); t.SetLayer(layer)
     t.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size))); t.SetTextThickness(MM(0.15)); t.SetMirrored(mirror)
     board.Add(t)
-text("C6L LoRa TX  rev A  2026-12", 28, 15.5, pcbnew.B_SilkS, 1.0, True)
+text("C6L LoRa TX  rev A  2026-12", 28, 56.5, pcbnew.B_SilkS, 1.0, True)
 x1, y1 = pad_xy(placed["J2"], "1")
 text("+ BAT", x1 - X0 - 3.5, Y0 + H - y1 + 2.5, pcbnew.B_SilkS, 0.9, True)
 text("C1 C2 G", 3.2, 37.5, pcbnew.F_SilkS, 0.7)

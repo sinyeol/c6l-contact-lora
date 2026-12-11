@@ -8,8 +8,8 @@
   "unconnected": 0,
   "schematic_parity": 0,
   "erc": 0,
-  "bom_lines": 26,
-  "placed_parts": 56
+  "bom_lines": 28,
+  "placed_parts": 68
  },
  "drc_warnings": [
   {
@@ -64,11 +64,27 @@
   },
   {
    "Comment": "100k",
-   "Designator": "R6,R7,R10,R11,R12,R13,R14",
+   "Designator": "R6,R7,R10,R11,R13,R14",
    "Footprint": "R_0603_1608Metric",
    "LCSC Part #": "C25803",
    "Side": "Bottom",
-   "Note": "VBUS sense, Q2 gate, latch, KILL pull-down, battery divider (Basic)"
+   "Note": "VBUS sense, Q2 gate, latch, battery divider (Basic)"
+  },
+  {
+   "Comment": "100nF",
+   "Designator": "C17,C3,C16,C6,C9,C11,C12,C13,C14",
+   "Footprint": "C_0603_1608Metric",
+   "LCSC Part #": "C14663",
+   "Side": "Bottom",
+   "Note": "X7R (Basic)"
+  },
+  {
+   "Comment": "10k",
+   "Designator": "R22,R15,R16,R23,R24,R17,R25,R26",
+   "Footprint": "R_0603_1608Metric",
+   "LCSC Part #": "C25804",
+   "Side": "Bottom",
+   "Note": "pull-ups: IO8 strap, OLED CS2, EN, chip selects, contacts; VBUS bleed (Basic)"
   },
   {
    "Comment": "TP4056-42-ESOP8",
@@ -76,15 +92,15 @@
    "Footprint": "SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm",
    "LCSC Part #": "C16581",
    "Side": "Bottom",
-   "Note": "RPROG 1.2k = 1A"
+   "Note": "RPROG 2.2k = about 0.5 A"
   },
   {
-   "Comment": "1.2k",
+   "Comment": "2.2k",
    "Designator": "R3",
    "Footprint": "R_0603_1608Metric",
-   "LCSC Part #": "C22765",
+   "LCSC Part #": "C4190",
    "Side": "Bottom",
-   "Note": "TP4056 RPROG (Basic)"
+   "Note": "TP4056 RPROG, about 0.5 A (Basic)"
   },
   {
    "Comment": "LED red (charging)",
@@ -104,11 +120,11 @@
   },
   {
    "Comment": "1k",
-   "Designator": "R4,R5,R9,R18,R19",
+   "Designator": "R4,R5,R9,R21,R18,R19",
    "Footprint": "R_0603_1608Metric",
    "LCSC Part #": "C21190",
    "Side": "Bottom",
-   "Note": "LEDs, contact series, DW01A CS (Basic)"
+   "Note": "LEDs, contact series, DW01A CS, VSW discharge (Basic)"
   },
   {
    "Comment": "PH2.0 2P side entry",
@@ -136,19 +152,11 @@
   },
   {
    "Comment": "100",
-   "Designator": "R8",
+   "Designator": "R8,R20",
    "Footprint": "R_0603_1608Metric",
    "LCSC Part #": "C22775",
    "Side": "Bottom",
-   "Note": "DW01A VCC filter (Basic)"
-  },
-  {
-   "Comment": "100nF",
-   "Designator": "C3,C6,C9,C11,C12,C13,C14",
-   "Footprint": "C_0603_1608Metric",
-   "LCSC Part #": "C14663",
-   "Side": "Bottom",
-   "Note": "X7R (Basic)"
+   "Note": "DW01A VCC filter, KILL series (Basic)"
   },
   {
    "Comment": "SS34",
@@ -168,19 +176,43 @@
   },
   {
    "Comment": "2N7002",
-   "Designator": "Q4,Q5",
+   "Designator": "Q4",
    "Footprint": "SOT-23",
    "LCSC Part #": "C8545",
    "Side": "Bottom",
    "Note": "latch hold + KILL (Basic)"
   },
   {
+   "Comment": "AO3400A",
+   "Designator": "Q5,Q6",
+   "Footprint": "SOT-23",
+   "LCSC Part #": "C20917",
+   "Side": "Bottom",
+   "Note": "KILL + VSW discharge (Basic)"
+  },
+  {
+   "Comment": "1M",
+   "Designator": "R12",
+   "Footprint": "R_0603_1608Metric",
+   "LCSC Part #": "C22935",
+   "Side": "Bottom",
+   "Note": "KILL hold (Basic)"
+  },
+  {
    "Comment": "BAT54C",
-   "Designator": "D6",
+   "Designator": "D7,D6",
    "Footprint": "SOT-23",
    "LCSC Part #": "C37704",
    "Side": "Bottom",
-   "Note": "power button OR"
+   "Note": "power button OR, KILL hold diode"
+  },
+  {
+   "Comment": "1uF",
+   "Designator": "C15,C7",
+   "Footprint": "C_0603_1608Metric",
+   "LCSC Part #": "C15849",
+   "Side": "Bottom",
+   "Note": "incl. EN RC (Basic)"
   },
   {
    "Comment": "TLV75733PDBV",
@@ -197,22 +229,6 @@
    "LCSC Part #": "C5736265",
    "Side": "Bottom",
    "Note": "4MB, on-module chip antenna; antenna end on the -X board edge (left strip outside the battery), copper keep-out under the antenna on both layers"
-  },
-  {
-   "Comment": "10k",
-   "Designator": "R15,R16,R17",
-   "Footprint": "R_0603_1608Metric",
-   "LCSC Part #": "C25804",
-   "Side": "Bottom",
-   "Note": "pull-ups: IO8 strap, OLED CS2, EN (Basic)"
-  },
-  {
-   "Comment": "1uF",
-   "Designator": "C7",
-   "Footprint": "C_0603_1608Metric",
-   "LCSC Part #": "C15849",
-   "Side": "Bottom",
-   "Note": "incl. EN RC (Basic)"
   },
   {
    "Comment": "E22-900M22S",
@@ -259,16 +275,16 @@
   "outer_mm": [
    61.8,
    71.8,
-   24.75
+   25.05
   ],
   "z": {
    "seam": 12.4,
    "pcb_bottom": 16.5,
    "pcb_top": 18.1,
-   "lid_inside": 23.25,
-   "top": 24.75
+   "lid_inside": 23.55,
+   "top": 25.05
   },
   "screws": "M2 machine screw x4 from under the floor through standoff + PCB into M2xL3xOD3.2 inserts in the lid bosses, max length 20.9 mm -> use M2x20 (engages 3.0 mm)",
-  "tact_protrusion_mm": 1.35
+  "tact_protrusion_mm": 1.05
  }
 }

@@ -1,6 +1,6 @@
 # 송신기 PCB (KiCad 10)
 
-rev A, 2026-12-11. 56×66 mm 2층 1.6 mm. 결정과 이유는 `../docs/부품구성안.md`, 케이스는 `../case-pcb/`.
+rev A, 2026-12-11 (2026-12-12 검토 수정 반영 — `../docs/부품구성안.md` "rev A 검토 수정"). 56×66 mm 2층 1.6 mm. 결정과 이유는 `../docs/부품구성안.md`, 케이스는 `../case-pcb/`.
 검토 페이지(3D·렌더·회로도·BOM): https://claude.ai/artifact/HHUDF9LqgXkC776DRaFQUP
 
 ## 파일
@@ -10,7 +10,7 @@ rev A, 2026-12-11. 56×66 mm 2층 1.6 mm. 결정과 이유는 `../docs/부품구
 | `gen/circuit.py` | **원본.** 부품·핀·넷·배치 좌표(케이스 좌표: 보드 왼쪽 아래 원점, y 위). 회로를 바꾸면 여기만 고친다 |
 | `c6l-tx.kicad_sch` / `.kicad_pcb` / `.kicad_pro` | 위에서 생성(손으로 고치면 다음 생성 때 덮어씀) |
 | `fab/c6l-tx-gerber.zip` | JLC 업로드용 거버 + 드릴 |
-| `fab/c6l-tx-bom-jlc.csv`, `fab/c6l-tx-cpl-jlc.csv` | JLC 조립 BOM·좌표(J3 구멍, OLED 는 빠짐) |
+| `fab/c6l-tx-bom-jlc.csv`, `fab/c6l-tx-cpl-jlc.csv` | JLC 조립 BOM·좌표(J3 구멍, 테스트 패드 TP1–5, OLED 는 빠짐) |
 | `fab/c6l-tx-schematic.pdf`, `fab/render-*.png`, `fab/summary.json`, `drc.json`, `erc.json` | 확인용 |
 | `bom.csv` | 구매용 전체 BOM(손납땜 포함, 메모) |
 | `lib/c6l.*` | 기본 라이브러리에 없는 부품(LCSC/EasyEDA 변환), `gen/models.json` 은 3D 모델 오프셋 |

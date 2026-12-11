@@ -43,6 +43,7 @@
  "OLED_AA_CX": 28.0,
  "OLED_AA_CY": 48.59,
  "OLED_TOP": 5.15,
+ "OLED_GAP": 0.3,
  "WIN_MARGIN": 1.0,
  "WIN_CHAMFER": 1.0,
  "TACTS": [

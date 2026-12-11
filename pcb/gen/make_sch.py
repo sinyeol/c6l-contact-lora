@@ -123,11 +123,11 @@ def place(lib_id, ref, value, fp, lcsc, at, pins_nets, hidden_ref=False):
 
 # ---- layout: groups in rows on an A2 sheet ----
 GROUPS = [
-    ("USB / charger / protection", ["J1", "R1", "R2", "U5", "C1", "R6", "R7", "U2", "R3", "C2", "D2", "D3", "R4", "R5",
+    ("USB / charger / protection", ["J1", "R1", "R2", "U5", "C1", "R6", "R7", "C17", "R22", "U2", "R3", "C2", "D2", "D3", "R4", "R5",
                                     "J2", "U3", "Q1", "R8", "C3", "R9"]),
-    ("Load sharing / latch / 3V3", ["D1", "Q2", "Q3", "R10", "Q4", "R11", "Q5", "R12", "D6", "U4", "C4", "C5", "R13", "R14", "C6"]),
-    ("MCU / LoRa / OLED", ["U1", "R15", "C7", "R16", "C8", "C9", "U6", "C10", "C11", "DS1", "R17", "C12"]),
-    ("Keys / contacts", ["SW1", "SW2", "SW3", "SW4", "J3", "D4", "D5", "R18", "R19", "C13", "C14"]),
+    ("Load sharing / latch / 3V3", ["D1", "Q2", "Q3", "R10", "C16", "Q4", "R11", "Q5", "R12", "R20", "D7", "C15", "Q6", "R21", "D6", "U4", "C4", "C5", "R13", "R14", "C6"]),
+    ("MCU / LoRa / OLED", ["U1", "R15", "C7", "R16", "C8", "C9", "R23", "R24", "U6", "C10", "C11", "DS1", "R17", "C12"]),
+    ("Keys / contacts", ["SW1", "SW2", "SW3", "SW4", "J3", "D4", "D5", "R18", "R19", "C13", "C14", "R25", "R26", "TP1", "TP2", "TP3", "TP4", "TP5"]),
 ]
 by_ref = {p["ref"]: p for p in CI.PARTS}
 assert sum(len(g[1]) for g in GROUPS) == len(CI.PARTS), "every part must be in a group"

@@ -9,7 +9,7 @@ FAB = os.path.join(PCB_DIR, "fab")
 PCB = os.path.join(PCB_DIR, "c6l-tx.kicad_pcb")
 SCH = os.path.join(PCB_DIR, "c6l-tx.kicad_sch")
 ENV = dict(os.environ, KICAD10_3DMODEL_DIR=os.path.expanduser("~/.local/share/kicad-3dmodels"))
-NOT_JLC = {"J3", "DS1"}   # bare solder holes / hand-soldered OLED module
+NOT_JLC = {"DS1"} | {p["ref"] for p in CI.PARTS if not p["lcsc"]}   # hand-soldered OLED module / solder holes, test pads
 
 
 def kc(*args):
@@ -51,10 +51,13 @@ if os.path.exists(bom_path):
     for r in csv.DictReader(open(bom_path)):
         if r.get("LCSC Part #") and r.get("Note"):
             old_notes.setdefault(r["LCSC Part #"], r["Note"])
-EXTRA_NOTES = {"C22775": "DW01A VCC filter (Basic)", "C492408": "1x9 header for the OLED module, hand solder",
-               "C25804": "pull-ups: IO8 strap, OLED CS2, EN (Basic)",
-               "C25803": "VBUS sense, Q2 gate, latch, KILL pull-down, battery divider (Basic)",
-               "C21190": "LEDs, contact series, DW01A CS (Basic)", "C19702": "X5R 10V bulk (Basic)",
+EXTRA_NOTES = {"C16581": "RPROG 2.2k = about 0.5 A", "C492408": "1x9 header for the OLED module, hand solder",
+               "C25804": "pull-ups: IO8 strap, OLED CS2, EN, chip selects, contacts; VBUS bleed (Basic)",
+               "C25803": "VBUS sense, Q2 gate, latch, battery divider (Basic)",
+               "C21190": "LEDs, contact series, DW01A CS, VSW discharge (Basic)",
+               "C4190": "TP4056 RPROG, about 0.5 A (Basic)", "C22935": "KILL hold (Basic)",
+               "C20917": "KILL + VSW discharge (Basic)", "C37704": "power button OR, KILL hold diode",
+               "C22775": "DW01A VCC filter, KILL series (Basic)", "C19702": "X5R 10V bulk (Basic)",
                "C5139767": "hand solder on J4 (1x9 header)"}
 allg = collections.OrderedDict()
 for p in CI.PARTS:
