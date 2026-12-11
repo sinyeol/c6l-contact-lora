@@ -1,0 +1,28 @@
+Comment,Designator,Footprint,LCSC Part #,Side,Note
+ESP32-C6-MINI-1U-H4,U1,ESP32-C6-MINI-1U,C20627095,Bottom,"4MB 105C; N4 has 0 JLC stock; Wi-Fi antenna connector MHF III (W.FL) - antenna TBD"
+E22-900M22S,U6,E22-900M22S (1.27mm stamp),C411293,Bottom,"SX1262 850-930MHz, TCXO 1.8V; IPEX at module corner -> place in the side strip outside the battery"
+TP4056-42-ESOP8,U2,ESOP-8,C16581,Bottom,RPROG 1.2k = 1A
+DW01A,U3,SOT-23-6,C351410,Bottom,battery protection (cell also protected)
+FS8205A,Q1,SOT-23-6,C2830320,Bottom,"TECH PUBLIC; replaces C32254 (0 stock)"
+AO3401A,"Q2,Q3",SOT-23,C15127,Bottom,load sharing + power latch (Basic)
+2N7002,"Q4,Q5",SOT-23,C8545,Bottom,latch hold + KILL (Basic)
+SS34,D1,SMA,C8678,Bottom,load sharing (Basic)
+BAT54C,D6,SOT-23,C37704,Bottom,power button OR
+TLV75733PDBVR,U4,SOT-23-5,C485517,Bottom,"3.3V 1A LDO; replaces ME6211 (500mA, too much dropout at Wi-Fi peaks)"
+USBLC6-2SC6,U5,SOT-23-6,C2687116,Bottom,"UMW; replaces ST C7519 (1,270 stock)"
+CESD5V0D3,"D4,D5",SOD-323,C22643,Bottom,ESD on contact inputs
+LED red,D2,0603,C2286,Top,charging (Basic)
+LED green,D3,0805,C2297,Top,"charged (Basic 0805; 0603 green C12624 is Extended)"
+TYPE-C-31-M-12,J1,USB-C 16P SMD,C165948,Top,"shell front sticks out 0.49 mm past the footprint edge line -> place flush with the board edge"
+WAFER-PH2.0-2PWB,J2,PH2.0 2P SMD side entry,C3029440,Bottom,"XUNPU 8.0x7.59x5.6; replaces JST C295747 (0 stock); in the side strip outside the battery"
+SH-6X6X8H-TP,"SW1,SW2,SW3,SW4",6x6 SMD,C42416258,Top,"8.0 mm total, body 3.5, stem 3.5, 250 gf"
+5.1k,"R1,R2",0603,C23186,Bottom,USB-C CC (Basic)
+1.2k,R3,0603,C22765,Bottom,TP4056 RPROG (Basic)
+1k,"R4,R5,R6,R7",0603,C21190,Bottom,LEDs + contact series (Basic)
+10k,"R8,R9,R10,R11",0603,C25804,Bottom,"pull-ups: IO8, OLED CS2, EN, CHRG (Basic)"
+100k,"R12,R13,R14,R15,R16,R17,R18",0603,C25803,Bottom,"divider, gates, latch, KILL pull-down (Basic)"
+10uF,"C1,C2,C3,C4",0603,C19702,Bottom,X5R 10V (Basic)
+1uF,"C5,C6,C7",0603,C15849,Bottom,"incl. EN RC (Basic)"
+100nF,"C8,C9,C10,C11,C12,C13,C14",0603,C14663,Bottom,X7R (Basic)
+Pin header 1x9 2.54,J4,PinHeader_1x09_P2.54_Vertical,C492408,Top,"hand solder with the OLED module"
+HS154L01W4S01 1.54in OLED,DS1,module 42.4x38,C5139767,Top,"hand solder on J4; not in JLC assembly"

@@ -2,25 +2,25 @@
  "outer_mm": [
   61.8,
   71.8,
-  24.55
+  24.75
  ],
  "z": {
-  "seam": 12.3,
-  "pcb_bottom": 16.3,
-  "pcb_top": 17.900000000000002,
-  "lid_inside": 23.050000000000004,
-  "top": 24.550000000000004
+  "seam": 12.4,
+  "pcb_bottom": 16.5,
+  "pcb_top": 18.1,
+  "lid_inside": 23.25,
+  "top": 24.75
  },
  "tact_protrusion_mm": 1.35,
  "clip_y": 24.0,
- "screws": "M2 machine screw x4 from under the floor through standoff + PCB into M2xL3xOD3.2 inserts in the lid bosses, max length 20.7 mm -> use M2x20 (engages 3.0 mm)",
+ "screws": "M2 machine screw x4 from under the floor through standoff + PCB into M2xL3xOD3.2 inserts in the lid bosses, max length 20.9 mm -> use M2x20 (engages 3.0 mm)",
  "parts": {
   "Shell": {
-   "volume_cm3": 13.03,
+   "volume_cm3": 13.09,
    "valid": true
   },
   "Plate": {
-   "volume_cm3": 14.8,
+   "volume_cm3": 14.87,
    "valid": true
   }
  },
