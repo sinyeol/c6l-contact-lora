@@ -16,7 +16,7 @@ const G={};for(const n of names)G[n]=await load(n);
 const S=await (await fetch(OUT+'summary.json')).json();
 document.getElementById('title').textContent=`C6 LoRa PCB 케이스 — 외곽 ${S.outer_mm.join(' × ')} mm, 버튼 스템 돌출 +${S.tact_protrusion_mm} mm`;
 const views=[
- {t:'조립 상태 (앞 = USB-C 쪽)',parts:{Shell:[0,0,0,1],Plate:[0,0,0,1]},cam:[-70,-150,120]},
+ {t:'조립 상태 (가까운 벽 = 아래쪽 벽, USB-C)',parts:{Shell:[0,0,0,1],Plate:[0,0,0,1]},cam:[-70,-150,120]},
  {t:'분해도: 바닥판 / PCB·배터리·OLED·택트 / 통',parts:{Plate:[0,0,-28,1],ref_pcb:[0,0,0,1],ref_battery:[0,0,0,1],ref_oled:[0,0,0,1],ref_tacts:[0,0,0,1],ref_usbc:[0,0,0,1],ref_back_parts:[0,0,0,1],Shell:[0,0,38,0.35]},cam:[-110,-170,70]},
  {t:'통 안쪽 (뒤집어 본 모습: 기둥, 버튼 슬리브, 안테나 자리)',parts:{Shell:[0,0,0,1]},cam:[-60,-120,-150],up:[0,0,-1]},
  {t:'단면 (택트 줄 Y 기준, 내부 부품 포함)',parts:{Shell:[0,0,0,1],Plate:[0,0,0,1],ref_pcb:[0,0,0,1],ref_battery:[0,0,0,1],ref_oled:[0,0,0,1],ref_tacts:[0,0,0,1],ref_usbc:[0,0,0,1]},cam:[-60,-160,40],clipY:S.clip_y}

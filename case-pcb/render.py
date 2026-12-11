@@ -50,7 +50,7 @@ def draw(ax, parts, elev, azim, title, light=(0.4, -0.6, 0.8)):
 refs = ["ref_pcb", "ref_battery", "ref_oled", "ref_tacts", "ref_usbc", "ref_back_parts"]
 fig = plt.figure(figsize=(14, 10), dpi=110)
 ax1 = fig.add_subplot(2, 2, 1, projection="3d")
-draw(ax1, [("Shell", load("Shell")), ("Plate", load("Plate"))], 28, -62, "assembled (USB-C side front)")
+draw(ax1, [("Shell", load("Shell")), ("Plate", load("Plate"))], 28, -62, "assembled (near wall = bottom wall with USB-C)")
 ax2 = fig.add_subplot(2, 2, 2, projection="3d")
 draw(ax2, [("Plate", load("Plate", -22))] + [(r, load(r)) for r in refs] + [("Shell", load("Shell", 30))],
      18, -60, "exploded: plate / PCB+battery+OLED+tacts / shell")
