@@ -1,0 +1,290 @@
+{
+ "summary": {
+  "drc_errors": 0,
+  "drc_warnings": [
+   "lib_footprint_mismatch",
+   "silk_edge_clearance"
+  ],
+  "unconnected": 0,
+  "schematic_parity": 0,
+  "erc": 0,
+  "bom_lines": 28,
+  "placed_parts": 68
+ },
+ "drc_warnings": [
+  {
+   "type": "lib_footprint_mismatch",
+   "text": "Footprint DS1"
+  },
+  {
+   "type": "lib_footprint_mismatch",
+   "text": "Footprint U1"
+  },
+  {
+   "type": "silk_edge_clearance",
+   "text": "Segment on Edge.Cuts / Segment of J1 on F.Silkscreen"
+  },
+  {
+   "type": "silk_edge_clearance",
+   "text": "Segment on Edge.Cuts / Segment of J1 on F.Silkscreen"
+  }
+ ],
+ "bom": [
+  {
+   "Comment": "TYPE-C-31-M-12",
+   "Designator": "J1",
+   "Footprint": "USB_C_Receptacle_HRO_TYPE-C-31-M-12",
+   "LCSC Part #": "C165948",
+   "Side": "Top",
+   "Note": "shell front sticks out 0.49 mm past the footprint edge line -> place flush with the board edge"
+  },
+  {
+   "Comment": "5.1k",
+   "Designator": "R1,R2",
+   "Footprint": "R_0603_1608Metric",
+   "LCSC Part #": "C23186",
+   "Side": "Bottom",
+   "Note": "USB-C CC (Basic)"
+  },
+  {
+   "Comment": "USBLC6-2SC6",
+   "Designator": "U5",
+   "Footprint": "SOT-23-6",
+   "LCSC Part #": "C2687116",
+   "Side": "Bottom",
+   "Note": "UMW; replaces ST C7519 (1,270 stock)"
+  },
+  {
+   "Comment": "10uF",
+   "Designator": "C1,C2,C4,C5,C8,C10",
+   "Footprint": "C_0603_1608Metric",
+   "LCSC Part #": "C19702",
+   "Side": "Bottom",
+   "Note": "X5R 10V bulk (Basic)"
+  },
+  {
+   "Comment": "100k",
+   "Designator": "R6,R7,R10,R11,R13,R14",
+   "Footprint": "R_0603_1608Metric",
+   "LCSC Part #": "C25803",
+   "Side": "Bottom",
+   "Note": "VBUS sense, Q2 gate, latch, battery divider (Basic)"
+  },
+  {
+   "Comment": "100nF",
+   "Designator": "C17,C3,C16,C6,C9,C11,C12,C13,C14",
+   "Footprint": "C_0603_1608Metric",
+   "LCSC Part #": "C14663",
+   "Side": "Bottom",
+   "Note": "X7R (Basic)"
+  },
+  {
+   "Comment": "10k",
+   "Designator": "R22,R15,R16,R23,R24,R17,R25,R26",
+   "Footprint": "R_0603_1608Metric",
+   "LCSC Part #": "C25804",
+   "Side": "Bottom",
+   "Note": "pull-ups: IO8 strap, OLED CS2, EN, chip selects, contacts; VBUS bleed (Basic)"
+  },
+  {
+   "Comment": "TP4056-42-ESOP8",
+   "Designator": "U2",
+   "Footprint": "SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm",
+   "LCSC Part #": "C16581",
+   "Side": "Bottom",
+   "Note": "RPROG 2.2k = about 0.5 A"
+  },
+  {
+   "Comment": "2.2k",
+   "Designator": "R3",
+   "Footprint": "R_0603_1608Metric",
+   "LCSC Part #": "C4190",
+   "Side": "Bottom",
+   "Note": "TP4056 RPROG, about 0.5 A (Basic)"
+  },
+  {
+   "Comment": "LED red (charging)",
+   "Designator": "D2",
+   "Footprint": "LED_0603_1608Metric",
+   "LCSC Part #": "C2286",
+   "Side": "Top",
+   "Note": "charging (Basic)"
+  },
+  {
+   "Comment": "LED green (charged)",
+   "Designator": "D3",
+   "Footprint": "LED_0805_2012Metric",
+   "LCSC Part #": "C2297",
+   "Side": "Top",
+   "Note": "charged (Basic 0805; 0603 green C12624 is Extended)"
+  },
+  {
+   "Comment": "1k",
+   "Designator": "R4,R5,R9,R21,R18,R19",
+   "Footprint": "R_0603_1608Metric",
+   "LCSC Part #": "C21190",
+   "Side": "Bottom",
+   "Note": "LEDs, contact series, DW01A CS, VSW discharge (Basic)"
+  },
+  {
+   "Comment": "PH2.0 2P side entry",
+   "Designator": "J2",
+   "Footprint": "CONN-SMD_2P-P2.00_XUNPU_WAFER-PH2.0-2PWB",
+   "LCSC Part #": "C3029440",
+   "Side": "Bottom",
+   "Note": "XUNPU 8.0x7.59x5.6; replaces JST C295747 (0 stock); in the side strip outside the battery"
+  },
+  {
+   "Comment": "DW01A",
+   "Designator": "U3",
+   "Footprint": "SOT-23-6",
+   "LCSC Part #": "C351410",
+   "Side": "Bottom",
+   "Note": "battery protection (cell also protected)"
+  },
+  {
+   "Comment": "FS8205A",
+   "Designator": "Q1",
+   "Footprint": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+   "LCSC Part #": "C2830320",
+   "Side": "Bottom",
+   "Note": "TECH PUBLIC; replaces C32254 (0 stock)"
+  },
+  {
+   "Comment": "100",
+   "Designator": "R8,R20",
+   "Footprint": "R_0603_1608Metric",
+   "LCSC Part #": "C22775",
+   "Side": "Bottom",
+   "Note": "DW01A VCC filter, KILL series (Basic)"
+  },
+  {
+   "Comment": "SS34",
+   "Designator": "D1",
+   "Footprint": "D_SMA",
+   "LCSC Part #": "C8678",
+   "Side": "Bottom",
+   "Note": "load sharing (Basic)"
+  },
+  {
+   "Comment": "AO3401A",
+   "Designator": "Q2,Q3",
+   "Footprint": "SOT-23",
+   "LCSC Part #": "C15127",
+   "Side": "Bottom",
+   "Note": "load sharing + power latch (Basic)"
+  },
+  {
+   "Comment": "2N7002",
+   "Designator": "Q4",
+   "Footprint": "SOT-23",
+   "LCSC Part #": "C8545",
+   "Side": "Bottom",
+   "Note": "latch hold + KILL (Basic)"
+  },
+  {
+   "Comment": "AO3400A",
+   "Designator": "Q5,Q6",
+   "Footprint": "SOT-23",
+   "LCSC Part #": "C20917",
+   "Side": "Bottom",
+   "Note": "KILL + VSW discharge (Basic)"
+  },
+  {
+   "Comment": "1M",
+   "Designator": "R12",
+   "Footprint": "R_0603_1608Metric",
+   "LCSC Part #": "C22935",
+   "Side": "Bottom",
+   "Note": "KILL hold (Basic)"
+  },
+  {
+   "Comment": "BAT54C",
+   "Designator": "D7,D6",
+   "Footprint": "SOT-23",
+   "LCSC Part #": "C37704",
+   "Side": "Bottom",
+   "Note": "power button OR, KILL hold diode"
+  },
+  {
+   "Comment": "1uF",
+   "Designator": "C15,C7",
+   "Footprint": "C_0603_1608Metric",
+   "LCSC Part #": "C15849",
+   "Side": "Bottom",
+   "Note": "incl. EN RC (Basic)"
+  },
+  {
+   "Comment": "TLV75733PDBV",
+   "Designator": "U4",
+   "Footprint": "SOT-23-5",
+   "LCSC Part #": "C485517",
+   "Side": "Bottom",
+   "Note": "3.3V 1A LDO; replaces ME6211 (500mA, too much dropout at Wi-Fi peaks)"
+  },
+  {
+   "Comment": "ESP32-C6-MINI-1-N4",
+   "Designator": "U1",
+   "Footprint": "ESP32-C6-MINI-1",
+   "LCSC Part #": "C5736265",
+   "Side": "Bottom",
+   "Note": "4MB, on-module chip antenna; antenna end on the -X board edge (left strip outside the battery), copper keep-out under the antenna on both layers"
+  },
+  {
+   "Comment": "E22-900M22S",
+   "Designator": "U6",
+   "Footprint": "WIRELM-SMD_E22-900M22S",
+   "LCSC Part #": "C411293",
+   "Side": "Bottom",
+   "Note": "SX1262 850-930MHz, TCXO 1.8V; IPEX at module corner -> place in the side strip outside the battery"
+  },
+  {
+   "Comment": "HS154L01W4S01 1.54in OLED",
+   "Designator": "DS1",
+   "Footprint": "OLED-TH_HS154L01W4S01",
+   "LCSC Part #": "C5139767",
+   "Side": "Top",
+   "Note": "hand solder on J4 (1x9 header); not in JLC assembly"
+  },
+  {
+   "Comment": "SH-6X6X8H-TP",
+   "Designator": "SW1,SW2,SW3,SW4",
+   "Footprint": "SW-SMD_4P-L6.0-W6.0-P4.50-LS8.8-H8.0",
+   "LCSC Part #": "C42416258",
+   "Side": "Top",
+   "Note": "8.0 mm total, body 3.5, stem 3.5, 250 gf"
+  },
+  {
+   "Comment": "CESD5V0D3",
+   "Designator": "D4,D5",
+   "Footprint": "SOD-323_L1.8-W1.3-LS2.5-RD",
+   "LCSC Part #": "C22643",
+   "Side": "Bottom",
+   "Note": "ESD on contact inputs"
+  },
+  {
+   "Comment": "Pin header 1x9 2.54",
+   "Designator": "J4",
+   "Footprint": "PinHeader_1x09_P2.54_Vertical",
+   "LCSC Part #": "C492408",
+   "Side": "Top",
+   "Note": "1x9 header for the OLED module, hand solder"
+  }
+ ],
+ "case": {
+  "outer_mm": [
+   61.8,
+   71.8,
+   25.05
+  ],
+  "z": {
+   "seam": 12.4,
+   "pcb_bottom": 16.5,
+   "pcb_top": 18.1,
+   "lid_inside": 23.55,
+   "top": 25.05
+  },
+  "screws": "M2 machine screw x4 from under the floor through standoff + PCB into M2xL3xOD3.2 inserts in the lid bosses, max length 20.9 mm -> use M2x20 (engages 3.0 mm)",
+  "tact_protrusion_mm": 1.05
+ }
+}

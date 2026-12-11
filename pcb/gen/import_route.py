@@ -1,0 +1,39 @@
+"""Import the Freerouting session into the board, fill zones, save. Run with the system python (pcbnew)."""
+import os, sys
+import pcbnew
+HERE = os.path.dirname(os.path.abspath(__file__))
+PCB = os.path.join(HERE, "..", "c6l-tx.kicad_pcb")
+SES = os.path.join(HERE, "..", "route", "c6l-tx.ses")
+b = pcbnew.LoadBoard(PCB)
+assert pcbnew.ImportSpecctraSES(b, SES), "SES import failed"
+pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+
+# GND stitching vias on a 4 mm grid wherever both GND pours have room for a via (ties islands to the planes)
+gnd = [z for z in b.Zones() if not z.GetIsRuleArea() and z.GetNetname() == "GND"]
+net = gnd[0].GetNet()
+MM, P = pcbnew.FromMM, pcbnew.VECTOR2I
+pads = [(pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y), max(pcbnew.ToMM(p.GetSize(pcbnew.F_Cu).x), pcbnew.ToMM(p.GetSize(pcbnew.F_Cu).y)) / 2)
+        for fp in b.GetFootprints() for p in fp.Pads()]
+def room(x, y):
+    if any((x - px) ** 2 + (y - py) ** 2 < (r + 0.8) ** 2 for px, py, r in pads):   # keep off pads (solid-connected ones too)
+        return False
+    for z in gnd:
+        lay = z.GetLayer()
+        for dx, dy in ((0, 0), (0.75, 0), (-0.75, 0), (0, 0.75), (0, -0.75), (0.53, 0.53), (-0.53, -0.53), (0.53, -0.53), (-0.53, 0.53)):
+            if not z.HitTestFilledArea(lay, P(MM(x + dx), MM(y + dy)), 0):
+                return False
+    return True
+n = 0
+x = 102.0
+while x < 154.5:
+    y = 102.0
+    while y < 164.5:
+        if room(x, y):
+            v = pcbnew.PCB_VIA(b); v.SetPosition(P(MM(x), MM(y))); v.SetWidth(MM(0.6)); v.SetDrill(MM(0.3)); v.SetNet(net)
+            b.Add(v); n += 1
+        y += 4.0
+    x += 4.0
+pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+print("stitching vias", n)
+pcbnew.SaveBoard(PCB, b)
+print("tracks", sum(1 for t in b.GetTracks() if t.GetClass() == "PCB_TRACK"), "vias", sum(1 for t in b.GetTracks() if t.GetClass() == "PCB_VIA"))

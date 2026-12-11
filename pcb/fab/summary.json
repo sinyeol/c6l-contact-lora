@@ -1,0 +1,12 @@
+{
+ "drc_errors": 0,
+ "drc_warnings": [
+  "lib_footprint_mismatch",
+  "silk_edge_clearance"
+ ],
+ "unconnected": 0,
+ "schematic_parity": 0,
+ "erc": 0,
+ "bom_lines": 28,
+ "placed_parts": 68
+}

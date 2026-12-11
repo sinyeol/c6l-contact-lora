@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#f4f5f7;font:14px sans-serif}#grid{display:grid;grid-template-columns:1fr 1fr;width:1400px}
+.cell{position:relative;height:560px}.cell span{position:absolute;left:14px;top:10px;color:#333}
+h1{font-size:18px;margin:10px 14px;color:#222}</style></head><body>
+<h1 id="title"></h1><div id="grid"></div>
+<script type="module">
+import * as THREE from '../../case/vendor/three.module.min.js';
+const OUT='../out/';
+function parseSTL(buf){const dv=new DataView(buf);const n=dv.getUint32(80,true);const pos=new Float32Array(n*9);let o=84;
+ for(let i=0;i<n;i++){o+=12;for(let k=0;k<9;k++){pos[i*9+k]=dv.getFloat32(o,true);o+=4}o+=2}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.computeVertexNormals();return g}
+async function load(n){return parseSTL(await (await fetch(OUT+n+'.stl')).arrayBuffer())}
+const COL={Shell:0x4a7fc1,Plate:0x7fb0e8,ref_pcb:0x1f7a3a,ref_battery:0xb8bcc4,ref_oled:0x16181c,ref_tacts:0xd98c26,ref_usbc:0xaaaaaa,ref_back_parts:0xc84c4c};
+const names=['Shell','Plate','ref_pcb','ref_battery','ref_oled','ref_tacts','ref_usbc','ref_back_parts'];
+const G={};for(const n of names)G[n]=await load(n);
+const S=await (await fetch(OUT+'summary.json')).json();
+document.getElementById('title').textContent=`C6 LoRa PCB 케이스 — 외곽 ${S.outer_mm.join(' × ')} mm, 버튼 스템 돌출 +${S.tact_protrusion_mm} mm`;
+const views=[
+ {t:'조립 상태 (가까운 벽 = 아래쪽 벽, USB-C)',parts:{Shell:[0,0,0,1],Plate:[0,0,0,1]},cam:[-70,-150,120]},
+ {t:'분해도: 바닥판 / PCB·배터리·OLED·택트 / 통',parts:{Plate:[0,0,-28,1],ref_pcb:[0,0,0,1],ref_battery:[0,0,0,1],ref_oled:[0,0,0,1],ref_tacts:[0,0,0,1],ref_usbc:[0,0,0,1],ref_back_parts:[0,0,0,1],Shell:[0,0,38,0.35]},cam:[-110,-170,70]},
+ {t:'통 안쪽 (뒤집어 본 모습: 기둥, 버튼 슬리브, 안테나 자리)',parts:{Shell:[0,0,0,1]},cam:[-60,-120,-150],up:[0,0,-1]},
+ {t:'단면 (택트 줄 Y 기준, 내부 부품 포함)',parts:{Shell:[0,0,0,1],Plate:[0,0,0,1],ref_pcb:[0,0,0,1],ref_battery:[0,0,0,1],ref_oled:[0,0,0,1],ref_tacts:[0,0,0,1],ref_usbc:[0,0,0,1]},cam:[-60,-160,40],clipY:S.clip_y}
+];
+const grid=document.getElementById('grid');
+for(const v of views){
+ const cell=document.createElement('div');cell.className='cell';const sp=document.createElement('span');sp.textContent=v.t;
+ const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(700,560);r.setClearColor(0xf4f5f7);r.localClippingEnabled=true;
+ cell.appendChild(r.domElement);cell.appendChild(sp);grid.appendChild(cell);
+ const sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,0.55));const d=new THREE.DirectionalLight(0xffffff,1.6);d.position.set(-1,-2,3);sc.add(d);
+ const d2=new THREE.DirectionalLight(0xffffff,0.5);d2.position.set(2,1,-1);sc.add(d2);
+ const clip=v.clipY!==undefined?[new THREE.Plane(new THREE.Vector3(0,1,0),-v.clipY)]:[];
+ const box=new THREE.Box3();
+ for(const [n,[x,y,z,op]] of Object.entries(v.parts)){
+  const m=new THREE.Mesh(G[n],new THREE.MeshStandardMaterial({color:COL[n],roughness:0.65,metalness:0.05,transparent:op<1,opacity:op,depthWrite:op>=1,side:THREE.DoubleSide,clippingPlanes:clip}));
+  m.position.set(x,y,z);sc.add(m);box.expandByObject(m)}
+ const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3()).length();
+ const cam=new THREE.PerspectiveCamera(30,700/560,1,2000);const dir=new THREE.Vector3(...v.cam).normalize();
+ cam.position.copy(c).addScaledVector(dir,sz*1.75);cam.up.set(...(v.up||[0,0,1]));cam.lookAt(c);r.render(sc,cam)}
+window.DONE=true;
+</script></body></html>
