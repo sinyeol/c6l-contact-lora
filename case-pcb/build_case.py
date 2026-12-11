@@ -182,6 +182,8 @@ for (hx, hy) in g("HOLES"):
 for (kx, ky) in g("TACTS"):  # 6x6 tact body + 0.5 vs USB-C body 8.94 x 7.3 (pads/shell legs need the margin)
     if abs(kx - g("USB_X")) < 8.94 / 2 + 3 + 0.5 and ky - 3 < 7.3 + 0.5:
         warn.append(f"tact at ({kx},{ky}) too close to USB-C")
+    if abs(kx - g("OLED_CX")) < g("OLED_MOD_W") / 2 + g("SLEEVE_OD") / 2 and abs(ky - g("OLED_CY")) < g("OLED_MOD_H") / 2 + g("SLEEVE_OD") / 2:
+        warn.append(f"tact/sleeve at ({kx},{ky}) runs into the OLED module board")
 screw_len = PLT - g("CB_H") + (Z_PCB_BOT - PLT) + PT + (Z_LID_IN - 0.6 - Z_PCB_TOP)
 std = [l for l in (12, 16, 20, 25) if l <= screw_len] or [16]
 

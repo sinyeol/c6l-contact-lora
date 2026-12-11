@@ -11,7 +11,7 @@
   "top": 24.550000000000004
  },
  "tact_protrusion_mm": 1.35,
- "clip_y": 12.5,
+ "clip_y": 24.0,
  "screws": "M2 self-tapping x4, max length 21.3 mm -> use M2x20",
  "parts": {
   "Shell": {
