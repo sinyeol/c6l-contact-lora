@@ -32,7 +32,7 @@
  "BAT_W": 60.0,
  "BAT_T": 10.0,
  "BAT_GAP": 1.0,
- "BAT_CX": 28.0,
+ "BAT_CX": 27.0,
  "BAT_CY": 32.0,
  "OLED_MOD_W": 42.4,
  "OLED_MOD_H": 38.0,
@@ -110,5 +110,6 @@
  "INSERT_OD": 3.2,
  "INSERT_L": 3.0,
  "INSERT_HOLE": 2.9,
- "INSERT_RELIEF": 1.0
+ "INSERT_RELIEF": 1.0,
+ "BAT_GUIDE_GAP": 0.4
 }

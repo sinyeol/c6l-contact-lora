@@ -151,11 +151,11 @@ for (hx, hy) in g("HOLES"):                                     # standoffs in l
     plate += cyl(hx, hy, PLT - 0.01, Z_PCB_BOT, g("BOSS_D"))
     plate -= cyl(hx, hy, -1, Z_PCB_BOT + 1, g("SCREW_D"))
     plate -= cyl(hx, hy, -1, g("CB_H"), g("CB_D"))
-# battery locating corners (2 mm high L-guides, 1 mm off the cell)
-bx0 = g("BAT_CX") - g("BAT_L") / 2 - 1
-bx1 = g("BAT_CX") + g("BAT_L") / 2 + 1
-by0 = g("BAT_CY") - g("BAT_W") / 2 - 1
-by1 = g("BAT_CY") + g("BAT_W") / 2 + 1
+# battery locating corners (2 mm high L-guides, BAT_GUIDE_GAP off the cell)
+bx0 = g("BAT_CX") - g("BAT_L") / 2 - g("BAT_GUIDE_GAP")
+bx1 = g("BAT_CX") + g("BAT_L") / 2 + g("BAT_GUIDE_GAP")
+by0 = g("BAT_CY") - g("BAT_W") / 2 - g("BAT_GUIDE_GAP")
+by1 = g("BAT_CY") + g("BAT_W") / 2 + g("BAT_GUIDE_GAP")
 for (x, y, sx, sy) in ((bx0, by0, -1, -1), (bx1, by0, 1, -1), (bx0, by1, -1, 1), (bx1, by1, 1, 1)):
     plate += Pos(x + sx * 0.6, y - sy * 3, PLT + 1) * Box(1.2, 6, 2)
     plate += Pos(x - sx * 3, y + sy * 0.6, PLT + 1) * Box(6, 1.2, 2)
@@ -200,7 +200,7 @@ for (kx, ky) in g("TACTS"):
 if g("BAT_L") + 2 > BW or g("BAT_W") + 2 > BH:
     warn.append("battery bigger than board")
 for (hx, hy) in g("HOLES"):
-    if abs(hx - g("BAT_CX")) < g("BAT_L") / 2 + g("BOSS_D") / 2 + 2.2 and abs(hy - g("BAT_CY")) < g("BAT_W") / 2 + g("BOSS_D") / 2 + 2.2:
+    if abs(hx - g("BAT_CX")) < g("BAT_L") / 2 + g("BOSS_D") / 2 + g("BAT_GUIDE_GAP") + 1.2 and abs(hy - g("BAT_CY")) < g("BAT_W") / 2 + g("BOSS_D") / 2 + g("BAT_GUIDE_GAP") + 1.2:
         warn.append(f"standoff at ({hx},{hy}) hits the battery or its guides")
     if abs(hx - g("OLED_CX")) < g("OLED_MOD_W") / 2 + g("TOP_BOSS_D") / 2 and abs(hy - g("OLED_CY")) < g("OLED_MOD_H") / 2 + g("TOP_BOSS_D") / 2:
         warn.append(f"lid boss at ({hx},{hy}) hits the OLED module")

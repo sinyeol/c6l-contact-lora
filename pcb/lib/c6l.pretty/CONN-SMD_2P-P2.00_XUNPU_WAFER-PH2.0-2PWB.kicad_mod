@@ -39,8 +39,8 @@
 	(fp_line (start 4.00 -3.11) (end 4.00 -1.66) (layer F.CrtYd) (width 0.05))
 	(fp_line (start 4.00 -1.66) (end 4.00 4.47) (layer F.CrtYd) (width 0.05))
 	(fp_line (start 4.00 4.47) (end -4.00 4.47) (layer F.CrtYd) (width 0.05))
-	(model "${KIPRJMOD}/lib/c6l.3dshapes/CONN-SMD_2P-P2.00_XUNPU_WAFER-PH2.0-2PWB.wrl"
-		(offset (xyz 0.000 0.000 0.000))
+	(model "${KIPRJMOD}/lib/c6l.3dshapes/CONN-SMD_2P-P2.00_XUNPU_WAFER-PH2.0-2PWB.step"
+		(offset (xyz 0.000 0.000 2.8))
 		(scale (xyz 1 1 1))
 		(rotate (xyz 0 0 0))
 	)

@@ -1,28 +1,29 @@
 Comment,Designator,Footprint,LCSC Part #,Side,Note
-ESP32-C6-MINI-1-N4,U1,ESP32-C6-MINI-1,C5736265,Bottom,"4MB, on-module chip antenna; antenna end on the -X board edge (left strip outside the battery), copper keep-out under the antenna on both layers"
-E22-900M22S,U6,E22-900M22S (1.27mm stamp),C411293,Bottom,"SX1262 850-930MHz, TCXO 1.8V; IPEX at module corner -> place in the side strip outside the battery"
-TP4056-42-ESOP8,U2,ESOP-8,C16581,Bottom,RPROG 1.2k = 1A
+TYPE-C-31-M-12,J1,USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,Top,shell front sticks out 0.49 mm past the footprint edge line -> place flush with the board edge
+5.1k,"R1,R2",R_0603_1608Metric,C23186,Bottom,USB-C CC (Basic)
+USBLC6-2SC6,U5,SOT-23-6,C2687116,Bottom,"UMW; replaces ST C7519 (1,270 stock)"
+10uF,"C1,C2,C4,C5,C8,C10",C_0603_1608Metric,C19702,Bottom,X5R 10V bulk (Basic)
+100k,"R6,R7,R10,R11,R12,R13,R14",R_0603_1608Metric,C25803,Bottom,"VBUS sense, Q2 gate, latch, KILL pull-down, battery divider (Basic)"
+TP4056-42-ESOP8,U2,SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm,C16581,Bottom,RPROG 1.2k = 1A
+1.2k,R3,R_0603_1608Metric,C22765,Bottom,TP4056 RPROG (Basic)
+LED red (charging),D2,LED_0603_1608Metric,C2286,Top,charging (Basic)
+LED green (charged),D3,LED_0805_2012Metric,C2297,Top,charged (Basic 0805; 0603 green C12624 is Extended)
+1k,"R4,R5,R9,R18,R19",R_0603_1608Metric,C21190,Bottom,"LEDs, contact series, DW01A CS (Basic)"
+PH2.0 2P side entry,J2,CONN-SMD_2P-P2.00_XUNPU_WAFER-PH2.0-2PWB,C3029440,Bottom,XUNPU 8.0x7.59x5.6; replaces JST C295747 (0 stock); in the side strip outside the battery
 DW01A,U3,SOT-23-6,C351410,Bottom,battery protection (cell also protected)
-FS8205A,Q1,SOT-23-6,C2830320,Bottom,"TECH PUBLIC; replaces C32254 (0 stock)"
+FS8205A,Q1,SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR,C2830320,Bottom,TECH PUBLIC; replaces C32254 (0 stock)
+100,R8,R_0603_1608Metric,C22775,Bottom,DW01A VCC filter (Basic)
+100nF,"C3,C6,C9,C11,C12,C13,C14",C_0603_1608Metric,C14663,Bottom,X7R (Basic)
+SS34,D1,D_SMA,C8678,Bottom,load sharing (Basic)
 AO3401A,"Q2,Q3",SOT-23,C15127,Bottom,load sharing + power latch (Basic)
 2N7002,"Q4,Q5",SOT-23,C8545,Bottom,latch hold + KILL (Basic)
-SS34,D1,SMA,C8678,Bottom,load sharing (Basic)
 BAT54C,D6,SOT-23,C37704,Bottom,power button OR
-TLV75733PDBVR,U4,SOT-23-5,C485517,Bottom,"3.3V 1A LDO; replaces ME6211 (500mA, too much dropout at Wi-Fi peaks)"
-USBLC6-2SC6,U5,SOT-23-6,C2687116,Bottom,"UMW; replaces ST C7519 (1,270 stock)"
-CESD5V0D3,"D4,D5",SOD-323,C22643,Bottom,ESD on contact inputs
-LED red,D2,0603,C2286,Top,charging (Basic)
-LED green,D3,0805,C2297,Top,"charged (Basic 0805; 0603 green C12624 is Extended)"
-TYPE-C-31-M-12,J1,USB-C 16P SMD,C165948,Top,"shell front sticks out 0.49 mm past the footprint edge line -> place flush with the board edge"
-WAFER-PH2.0-2PWB,J2,PH2.0 2P SMD side entry,C3029440,Bottom,"XUNPU 8.0x7.59x5.6; replaces JST C295747 (0 stock); in the side strip outside the battery"
-SH-6X6X8H-TP,"SW1,SW2,SW3,SW4",6x6 SMD,C42416258,Top,"8.0 mm total, body 3.5, stem 3.5, 250 gf"
-5.1k,"R1,R2",0603,C23186,Bottom,USB-C CC (Basic)
-1.2k,R3,0603,C22765,Bottom,TP4056 RPROG (Basic)
-1k,"R4,R5,R6,R7",0603,C21190,Bottom,LEDs + contact series (Basic)
-10k,"R8,R9,R10,R11",0603,C25804,Bottom,"pull-ups: IO8, OLED CS2, EN, CHRG (Basic)"
-100k,"R12,R13,R14,R15,R16,R17,R18",0603,C25803,Bottom,"divider, gates, latch, KILL pull-down (Basic)"
-10uF,"C1,C2,C3,C4",0603,C19702,Bottom,X5R 10V (Basic)
-1uF,"C5,C6,C7",0603,C15849,Bottom,"incl. EN RC (Basic)"
-100nF,"C8,C9,C10,C11,C12,C13,C14",0603,C14663,Bottom,X7R (Basic)
-Pin header 1x9 2.54,J4,PinHeader_1x09_P2.54_Vertical,C492408,Top,"hand solder with the OLED module"
-HS154L01W4S01 1.54in OLED,DS1,module 42.4x38,C5139767,Top,"hand solder on J4; not in JLC assembly"
+TLV75733PDBV,U4,SOT-23-5,C485517,Bottom,"3.3V 1A LDO; replaces ME6211 (500mA, too much dropout at Wi-Fi peaks)"
+ESP32-C6-MINI-1-N4,U1,ESP32-C6-MINI-1,C5736265,Bottom,"4MB, on-module chip antenna; antenna end on the -X board edge (left strip outside the battery), copper keep-out under the antenna on both layers"
+10k,"R15,R16,R17",R_0603_1608Metric,C25804,Bottom,"pull-ups: IO8 strap, OLED CS2, EN (Basic)"
+1uF,C7,C_0603_1608Metric,C15849,Bottom,incl. EN RC (Basic)
+E22-900M22S,U6,WIRELM-SMD_E22-900M22S,C411293,Bottom,"SX1262 850-930MHz, TCXO 1.8V; IPEX at module corner -> place in the side strip outside the battery"
+HS154L01W4S01 1.54in OLED,DS1,OLED-TH_HS154L01W4S01,C5139767,Top,hand solder on J4 (1x9 header); not in JLC assembly
+SH-6X6X8H-TP,"SW1,SW2,SW3,SW4",SW-SMD_4P-L6.0-W6.0-P4.50-LS8.8-H8.0,C42416258,Top,"8.0 mm total, body 3.5, stem 3.5, 250 gf"
+CESD5V0D3,"D4,D5",SOD-323_L1.8-W1.3-LS2.5-RD,C22643,Bottom,ESD on contact inputs
+Pin header 1x9 2.54,J4,PinHeader_1x09_P2.54_Vertical,C492408,Top,"1x9 header for the OLED module, hand solder"

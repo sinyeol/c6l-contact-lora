@@ -27,8 +27,8 @@
 	(pad "" thru_hole circle (at -18.70 33.79) (size 3.00 3.00) (drill 3.00) (layers *.Cu *.Mask))
 	(pad "" thru_hole circle (at 18.70 0.79) (size 3.00 3.00) (drill 3.00) (layers *.Cu *.Mask))
 	(pad "" thru_hole circle (at -18.70 0.79) (size 3.00 3.00) (drill 3.00) (layers *.Cu *.Mask))
-	(model "${KIPRJMOD}/lib/c6l.3dshapes/OLED-TH_HS154L01W4S01.wrl"
-		(offset (xyz 0.000 0.000 0.000))
+	(model "${KIPRJMOD}/lib/c6l.3dshapes/OLED-TH_HS154L01W4S01.step"
+		(offset (xyz 0 -17.29 0))
 		(scale (xyz 1 1 1))
 		(rotate (xyz 0 0 0))
 	)
