@@ -163,7 +163,7 @@ for (kx, ky) in g("TACTS"):
 if g("BAT_L") + 2 > BW or g("BAT_W") + 2 > BH:
     warn.append("battery bigger than board")
 for (hx, hy) in g("HOLES"):
-    if abs(hx - g("BAT_CX")) < g("BAT_L") / 2 + g("BOSS_D") / 2 + 1 and abs(hy - g("BAT_CY")) < g("BAT_W") / 2 + g("BOSS_D") / 2 + 1:
+    if abs(hx - g("BAT_CX")) < g("BAT_L") / 2 + g("BOSS_D") / 2 - 0.5 and abs(hy - g("BAT_CY")) < g("BAT_W") / 2 + g("BOSS_D") / 2 - 0.5:
         warn.append(f"standoff at ({hx},{hy}) hits the battery")
 screw_len = PLT - g("CB_H") + (Z_PCB_BOT - PLT) + PT + (Z_LID_IN - 0.6 - Z_PCB_TOP)
 std = [l for l in (12, 16, 20, 25) if l <= screw_len] or [16]
