@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "c6l")(type "KiCad")(uri "${KIPRJMOD}/lib/c6l.kicad_sym")(options "")(descr "C6L LoRa TX: parts converted from LCSC/EasyEDA (easyeda2kicad)"))
+)
