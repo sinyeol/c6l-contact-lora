@@ -14,7 +14,7 @@ S = json.load(open(os.path.join(OUT, "summary.json")))
 
 COL = {"Shell": (0.30, 0.55, 0.85), "Plate": (0.45, 0.70, 0.95), "ref_pcb": (0.15, 0.55, 0.25),
        "ref_battery": (0.75, 0.75, 0.78), "ref_oled": (0.10, 0.10, 0.12), "ref_tacts": (0.85, 0.55, 0.15),
-       "ref_usbc": (0.70, 0.70, 0.70)}
+       "ref_usbc": (0.70, 0.70, 0.70), "ref_back_parts": (0.80, 0.30, 0.30)}
 
 
 def load(name, dz=0.0):
@@ -47,7 +47,7 @@ def draw(ax, parts, elev, azim, title, light=(0.4, -0.6, 0.8)):
     ax.set_title(title, fontsize=11)
 
 
-refs = ["ref_pcb", "ref_battery", "ref_oled", "ref_tacts", "ref_usbc"]
+refs = ["ref_pcb", "ref_battery", "ref_oled", "ref_tacts", "ref_usbc", "ref_back_parts"]
 fig = plt.figure(figsize=(14, 10), dpi=110)
 ax1 = fig.add_subplot(2, 2, 1, projection="3d")
 draw(ax1, [("Shell", load("Shell")), ("Plate", load("Plate"))], 28, -62, "assembled (USB-C side front)")

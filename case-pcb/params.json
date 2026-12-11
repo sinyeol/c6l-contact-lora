@@ -1,5 +1,5 @@
 {
- "_note": "mm. Portrait board (2026-12-11): origin = PCB bottom-left seen from the top, USB-C on the y=0 (bottom) edge, battery 40(x) x 60(y) on the back. Values marked GUESS in README wait for the final layout.",
+ "_note": "mm. Portrait board (2026-12-11): origin = PCB bottom-left seen from the top, USB-C on the y=0 (bottom) edge. Top side: OLED module (soldered on a 1x9 pin header), tacts, USB-C, LEDs. Back side: all other parts (BACK_H layer), then the battery 40(x) x 60(y). Values marked GUESS in README wait for the final layout.",
  "BOARD_W": 56.0,
  "BOARD_H": 66.0,
  "PCB_T": 1.6,
@@ -34,15 +34,15 @@
  "BAT_GAP": 1.0,
  "BAT_CX": 28.0,
  "BAT_CY": 32.0,
- "OLED_MOD_W": 44.0,
- "OLED_MOD_H": 37.0,
+ "OLED_MOD_W": 42.4,
+ "OLED_MOD_H": 38.0,
  "OLED_CX": 28.0,
- "OLED_CY": 35.0,
+ "OLED_CY": 35.3,
  "OLED_AA_W": 35.05,
  "OLED_AA_H": 17.52,
  "OLED_AA_CX": 28.0,
- "OLED_AA_CY": 37.0,
- "OLED_TOP": 11.3,
+ "OLED_AA_CY": 37.39,
+ "OLED_TOP": 5.15,
  "WIN_MARGIN": 1.0,
  "WIN_CHAMFER": 1.0,
  "TACTS": [
@@ -63,11 +63,11 @@
    12.5
   ]
  ],
- "TACT_H": 14.0,
+ "TACT_H": 8.0,
  "STEM_D": 3.5,
  "KEY_HOLE_D": 4.1,
  "SLEEVE_OD": 6.6,
- "SLEEVE_L": 3.0,
+ "SLEEVE_L": 1.2,
  "USB_X": 28.0,
  "USB_ZC": 1.63,
  "USB_HOLE_W": 9.6,
@@ -77,7 +77,7 @@
  "USB_PLUG_DEPTH": 1.0,
  "WIRE_SIDE": "-X",
  "WIRE_POS": 33.0,
- "WIRE_ZC": 3.5,
+ "WIRE_ZC": 2.5,
  "WIRE_D": 4.0,
  "LEDS": [
   [
@@ -96,10 +96,12 @@
   0.3
  ],
  "ANT_WALL": "+X",
- "ANT_ZC": 13.0,
+ "ANT_ZC": 12.5,
  "BOSS_D": 4.6,
  "PILOT_D": 1.7,
  "SCREW_D": 2.4,
  "CB_D": 4.2,
- "CB_H": 1.2
+ "CB_H": 1.2,
+ "BACK_H": 3.3,
+ "OLED_T": 2.65
 }

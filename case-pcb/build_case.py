@@ -26,7 +26,7 @@ W, C, RO = g("WALL"), g("CLR"), g("R_OUT")
 LT, PLT, FIT = g("LID_T"), g("PLATE_T"), g("FIT")
 
 # ---- Z stack (z=0 = underside of case) ----
-Z_PCB_BOT = PLT + g("BAT_T") + g("BAT_GAP")
+Z_PCB_BOT = PLT + g("BAT_T") + g("BAT_GAP") + g("BACK_H")   # back-side parts sit between battery and PCB
 Z_PCB_TOP = Z_PCB_BOT + PT
 Z_LID_IN = Z_PCB_TOP + g("OLED_TOP")          # lid underside rests on OLED glass
 Z_TOP = Z_LID_IN + LT
@@ -148,8 +148,9 @@ for (hx, hy) in g("HOLES"):
     pcb -= cyl(hx, hy, Z_PCB_BOT - 1, Z_PCB_TOP + 1, 2.2)
 ref["pcb"] = pcb
 ref["battery"] = Pos(g("BAT_CX"), g("BAT_CY"), Z_PCB_BOT - g("BAT_T") / 2) * Box(g("BAT_L"), g("BAT_W"), g("BAT_T"))
-mod_z = Z_PCB_TOP + g("OLED_TOP") - 3.2
-ref["oled"] = Pos(g("OLED_CX"), g("OLED_CY"), mod_z + 1.6) * Box(g("OLED_MOD_W"), g("OLED_MOD_H"), 3.2)
+ot = g("OLED_T")
+ref["oled"] = Pos(g("OLED_CX"), g("OLED_CY"), Z_PCB_TOP + g("OLED_TOP") - ot / 2) * Box(g("OLED_MOD_W"), g("OLED_MOD_H"), ot)
+ref["back_parts"] = rbox(0.5, 0.5, BW - 0.5, BH - 0.5, Z_PCB_BOT - g("BACK_H") + 0.5, Z_PCB_BOT, 1)
 tacts = None
 for (kx, ky) in g("TACTS"):
     t = Pos(kx, ky, Z_PCB_TOP + 1.75) * Box(6, 6, 3.5)
@@ -162,6 +163,10 @@ ref["usbc"] = Pos(g("USB_X"), 3.6, uzc) * Box(8.94, 7.3, 3.26)
 protr = Z_PCB_TOP + g("TACT_H") - Z_TOP
 if not (1.0 <= protr <= 1.5):
     warn.append(f"tact stem protrudes {protr:.2f} mm (want 1.0-1.5): change TACT_H or OLED_TOP")
+if g("OLED_TOP") - g("SLEEVE_L") < 3.5 + 0.3:  # 6x6 tact body is 3.5 high
+    warn.append("key sleeve reaches the tact body: shorten SLEEVE_L")
+if not (PLT <= g("ANT_ZC") - g("ANT_POCKET")[1] / 2 and g("ANT_ZC") + g("ANT_POCKET")[1] / 2 <= Z_LID_IN):
+    warn.append("antenna pocket sticks out of the cavity height: change ANT_ZC")
 if g("KEY_HOLE_D") - g("STEM_D") < 0.4:
     warn.append("key hole clearance < 0.2 mm per side")
 for (kx, ky) in g("TACTS"):
