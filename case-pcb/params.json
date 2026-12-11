@@ -1,7 +1,7 @@
 {
- "_note": "mm. Board origin = PCB bottom-left corner seen from the top, USB-C on the y=0 edge. Values marked GUESS in README wait for the final layout.",
- "BOARD_W": 70.0,
- "BOARD_H": 50.0,
+ "_note": "mm. Portrait board (2026-12-11): origin = PCB bottom-left seen from the top, USB-C on the y=0 (bottom) edge, battery 40(x) x 60(y) on the back. Values marked GUESS in README wait for the final layout.",
+ "BOARD_W": 56.0,
+ "BOARD_H": 66.0,
  "PCB_T": 1.6,
  "HOLES": [
   [
@@ -9,16 +9,16 @@
    3
   ],
   [
-   67,
+   53.0,
    3
   ],
   [
    3,
-   47
+   63.0
   ],
   [
-   67,
-   47
+   53.0,
+   63.0
   ]
  ],
  "WALL": 2.0,
@@ -28,39 +28,39 @@
  "LID_T": 1.5,
  "PLATE_T": 2.0,
  "FIT": 0.2,
- "BAT_L": 60.0,
- "BAT_W": 40.0,
+ "BAT_L": 40.0,
+ "BAT_W": 60.0,
  "BAT_T": 10.0,
  "BAT_GAP": 1.0,
- "BAT_CX": 35.0,
- "BAT_CY": 25.0,
+ "BAT_CX": 28.0,
+ "BAT_CY": 32.0,
  "OLED_MOD_W": 44.0,
  "OLED_MOD_H": 37.0,
- "OLED_CX": 35.0,
- "OLED_CY": 31.0,
+ "OLED_CX": 28.0,
+ "OLED_CY": 35.0,
  "OLED_AA_W": 35.05,
  "OLED_AA_H": 17.52,
- "OLED_AA_CX": 35.0,
- "OLED_AA_CY": 33.0,
+ "OLED_AA_CX": 28.0,
+ "OLED_AA_CY": 37.0,
  "OLED_TOP": 11.3,
  "WIN_MARGIN": 1.0,
  "WIN_CHAMFER": 1.0,
  "TACTS": [
   [
-   12.5,
-   8.0
+   8.5,
+   12.5
   ],
   [
-   27.5,
-   8.0
+   21.5,
+   12.5
   ],
   [
-   42.5,
-   8.0
+   34.5,
+   12.5
   ],
   [
-   57.5,
-   8.0
+   47.5,
+   12.5
   ]
  ],
  "TACT_H": 14.0,
@@ -68,7 +68,7 @@
  "KEY_HOLE_D": 4.1,
  "SLEEVE_OD": 6.6,
  "SLEEVE_L": 3.0,
- "USB_X": 35.0,
+ "USB_X": 28.0,
  "USB_ZC": 1.63,
  "USB_HOLE_W": 9.6,
  "USB_HOLE_H": 3.9,
@@ -76,26 +76,26 @@
  "USB_PLUG_H": 7.0,
  "USB_PLUG_DEPTH": 1.0,
  "WIRE_SIDE": "-X",
- "WIRE_POS": 40.0,
+ "WIRE_POS": 33.0,
  "WIRE_ZC": 3.5,
  "WIRE_D": 4.0,
  "LEDS": [
   [
-   20.0,
+   18.0,
    3.0
   ],
   [
-   50.0,
+   38.0,
    3.0
   ]
  ],
  "LED_HOLE_D": 1.8,
  "ANT_POCKET": [
-  67.0,
+  63.0,
   20.5,
   0.3
  ],
- "ANT_WALL": "+Y",
+ "ANT_WALL": "+X",
  "ANT_ZC": 13.0,
  "BOSS_D": 4.6,
  "PILOT_D": 1.7,

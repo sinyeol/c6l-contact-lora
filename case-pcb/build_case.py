@@ -114,10 +114,17 @@ else:
 aw, ah, ad = g("ANT_POCKET")
 if ad > 0:
     az = g("ANT_ZC")
-    if g("ANT_WALL") == "+Y":
+    aside = g("ANT_WALL")
+    if aside == "+Y":
         shell -= Pos(BW / 2, IY1 + ad / 2 - 0.01, az) * Box(aw, ad + 0.02, ah)
-    else:
+    elif aside == "-Y":
         shell -= Pos(BW / 2, IY0 - ad / 2 + 0.01, az) * Box(aw, ad + 0.02, ah)
+    elif aside == "+X":
+        shell -= Pos(IX1 + ad / 2 - 0.01, BH / 2, az) * Box(ad + 0.02, aw, ah)
+    else:
+        shell -= Pos(IX0 - ad / 2 + 0.01, BH / 2, az) * Box(ad + 0.02, aw, ah)
+    if aw > (BH if aside in ("+X", "-X") else BW) + 2 * C - 2 * RI:
+        warn.append(f"antenna pocket {aw} mm longer than the straight part of the {aside} wall")
 
 # ================= PLATE =================
 plate = rbox(IX0 + FIT, IY0 + FIT, IX1 - FIT, IY1 - FIT, 0, PLT, max(RI - FIT, 0.3))
@@ -165,6 +172,11 @@ if g("BAT_L") + 2 > BW or g("BAT_W") + 2 > BH:
 for (hx, hy) in g("HOLES"):
     if abs(hx - g("BAT_CX")) < g("BAT_L") / 2 + g("BOSS_D") / 2 - 0.5 and abs(hy - g("BAT_CY")) < g("BAT_W") / 2 + g("BOSS_D") / 2 - 0.5:
         warn.append(f"standoff at ({hx},{hy}) hits the battery")
+    if abs(hx - g("OLED_CX")) < g("OLED_MOD_W") / 2 + g("BOSS_D") / 2 and abs(hy - g("OLED_CY")) < g("OLED_MOD_H") / 2 + g("BOSS_D") / 2:
+        warn.append(f"lid boss at ({hx},{hy}) hits the OLED module")
+for (kx, ky) in g("TACTS"):  # 6x6 tact body + 0.5 vs USB-C body 8.94 x 7.3 (pads/shell legs need the margin)
+    if abs(kx - g("USB_X")) < 8.94 / 2 + 3 + 0.5 and ky - 3 < 7.3 + 0.5:
+        warn.append(f"tact at ({kx},{ky}) too close to USB-C")
 screw_len = PLT - g("CB_H") + (Z_PCB_BOT - PLT) + PT + (Z_LID_IN - 0.6 - Z_PCB_TOP)
 std = [l for l in (12, 16, 20, 25) if l <= screw_len] or [16]
 
