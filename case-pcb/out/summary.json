@@ -1,0 +1,27 @@
+{
+ "outer_mm": [
+  87.0,
+  59.0,
+  27.4
+ ],
+ "z": {
+  "pcb_bottom": 13.0,
+  "pcb_top": 14.6,
+  "lid_inside": 25.9,
+  "top": 27.4
+ },
+ "tact_protrusion_mm": 1.2,
+ "clip_y": 10.0,
+ "screws": "M2 self-tapping x4, max length 24.1 mm -> use M2x20",
+ "parts": {
+  "Shell": {
+   "volume_cm3": 21.42,
+   "valid": true
+  },
+  "Plate": {
+   "volume_cm3": 9.89,
+   "valid": true
+  }
+ },
+ "warnings": []
+}

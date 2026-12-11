@@ -1,0 +1,68 @@
+{
+  "_note": "mm. Board origin = PCB bottom-left corner seen from the top, USB-C on the y=0 edge. Values marked GUESS in README wait for the final layout.",
+
+  "BOARD_W": 82.0,
+  "BOARD_H": 54.0,
+  "PCB_T": 1.6,
+  "HOLES": [[3.5, 3.5], [78.5, 3.5], [3.5, 50.5], [78.5, 50.5]],
+
+  "WALL": 2.0,
+  "CLR": 0.5,
+  "R_OUT": 4.0,
+  "TOP_R": 1.5,
+  "LID_T": 1.5,
+  "PLATE_T": 2.0,
+  "FIT": 0.2,
+
+  "BAT_L": 60.0,
+  "BAT_W": 40.0,
+  "BAT_T": 10.0,
+  "BAT_GAP": 1.0,
+  "BAT_CX": 41.0,
+  "BAT_CY": 27.0,
+
+  "OLED_MOD_W": 44.0,
+  "OLED_MOD_H": 37.0,
+  "OLED_CX": 41.0,
+  "OLED_CY": 35.0,
+  "OLED_AA_W": 35.05,
+  "OLED_AA_H": 17.52,
+  "OLED_AA_CX": 41.0,
+  "OLED_AA_CY": 37.0,
+  "OLED_TOP": 11.3,
+  "WIN_MARGIN": 1.0,
+  "WIN_CHAMFER": 1.0,
+
+  "TACTS": [[18.5, 10.0], [33.5, 10.0], [48.5, 10.0], [63.5, 10.0]],
+  "TACT_H": 14.0,
+  "STEM_D": 3.5,
+  "KEY_HOLE_D": 4.1,
+  "SLEEVE_OD": 6.6,
+  "SLEEVE_L": 3.0,
+
+  "USB_X": 41.0,
+  "USB_ZC": 1.63,
+  "USB_HOLE_W": 9.6,
+  "USB_HOLE_H": 3.9,
+  "USB_PLUG_W": 12.6,
+  "USB_PLUG_H": 7.0,
+  "USB_PLUG_DEPTH": 1.0,
+
+  "WIRE_SIDE": "-X",
+  "WIRE_POS": 42.0,
+  "WIRE_ZC": 3.5,
+  "WIRE_D": 4.0,
+
+  "LEDS": [[30.0, 4.0], [52.0, 4.0]],
+  "LED_HOLE_D": 1.8,
+
+  "ANT_POCKET": [69.5, 20.5, 0.3],
+  "ANT_WALL": "+Y",
+  "ANT_ZC": 13.0,
+
+  "BOSS_D": 5.5,
+  "PILOT_D": 1.7,
+  "SCREW_D": 2.4,
+  "CB_D": 4.2,
+  "CB_H": 1.2
+}

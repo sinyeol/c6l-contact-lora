@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""3D-print case for the custom C6 LoRa PCB.
+
+Two printed parts:
+  Shell  - top + all four walls (printed upside down, top face on the bed)
+  Plate  - bottom plate with 4 standoffs (printed flat)
+The PCB drops into the shell face down. Four M2 screws go from under the plate,
+through the plate standoffs and the PCB holes, into bosses hanging from the lid,
+so the PCB is clamped between standoffs and bosses (stiff against key presses).
+
+usage: python3 build_case.py [params.json] [outdir]
+"""
+import json, math, sys, os
+from build123d import (Box, Cylinder, Location, Pos, Rot, Axis, Plane, Rectangle,
+                       RectangleRounded, loft, extrude, Sketch, Part, Compound,
+                       export_stl, export_step, fillet, Edge, Select, GeomType)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+P = json.load(open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "params.json")))
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "out")
+os.makedirs(OUT, exist_ok=True)
+g = P.get
+
+BW, BH, PT = g("BOARD_W"), g("BOARD_H"), g("PCB_T")
+W, C, RO = g("WALL"), g("CLR"), g("R_OUT")
+LT, PLT, FIT = g("LID_T"), g("PLATE_T"), g("FIT")
+
+# ---- Z stack (z=0 = underside of case) ----
+Z_PCB_BOT = PLT + g("BAT_T") + g("BAT_GAP")
+Z_PCB_TOP = Z_PCB_BOT + PT
+Z_LID_IN = Z_PCB_TOP + g("OLED_TOP")          # lid underside rests on OLED glass
+Z_TOP = Z_LID_IN + LT
+
+# ---- XY ----
+IX0, IY0, IX1, IY1 = -C, -C, BW + C, BH + C   # inner cavity
+OX0, OY0, OX1, OY1 = IX0 - W, IY0 - W, IX1 + W, IY1 + W
+OW, OH = OX1 - OX0, OY1 - OY0
+CX, CY = (OX0 + OX1) / 2, (OY0 + OY1) / 2
+RI = max(RO - W, 0.5)
+
+warn = []
+
+
+def rbox(x0, y0, x1, y1, z0, z1, r):
+    """box with vertical corner radius r"""
+    sk = RectangleRounded(x1 - x0, y1 - y0, r) if r > 0 else Rectangle(x1 - x0, y1 - y0)
+    return Pos((x0 + x1) / 2, (y0 + y1) / 2, z0) * extrude(sk, z1 - z0)
+
+
+def cyl(x, y, z0, z1, d):
+    return Pos(x, y, (z0 + z1) / 2) * Cylinder(d / 2, z1 - z0)
+
+
+def slot_y(cx, cz, w, h, y0, y1):
+    """stadium hole in a wall normal to Y (long axis X)"""
+    r = min(w, h) / 2
+    L = y1 - y0
+    part = Pos(cx, (y0 + y1) / 2, cz) * Box(max(w - 2 * r, 0.01), L, h)
+    for s in (-1, 1):
+        part += Pos(cx + s * (w / 2 - r), (y0 + y1) / 2, cz) * (Rot(90, 0, 0) * Cylinder(r, L))
+    return part
+
+
+# ================= SHELL =================
+shell = rbox(OX0, OY0, OX1, OY1, 0, Z_TOP, RO)
+try:
+    top_edges = shell.edges().group_by(Axis.Z)[-1]
+    shell = fillet(top_edges, g("TOP_R"))
+except Exception as e:
+    warn.append(f"top fillet skipped: {e}")
+shell -= rbox(IX0, IY0, IX1, IY1, -1, Z_LID_IN, RI)
+
+# lid bosses (M2 self-tap pilot)
+for (hx, hy) in g("HOLES"):
+    shell += cyl(hx, hy, Z_PCB_TOP, Z_LID_IN + 0.01, g("BOSS_D"))
+    shell -= cyl(hx, hy, Z_PCB_TOP - 1, Z_LID_IN - 0.6, g("PILOT_D"))
+
+# key sleeves + holes
+for (kx, ky) in g("TACTS"):
+    shell += cyl(kx, ky, Z_LID_IN - g("SLEEVE_L"), Z_LID_IN + 0.01, g("SLEEVE_OD"))
+    shell -= cyl(kx, ky, Z_LID_IN - g("SLEEVE_L") - 1, Z_TOP + 1, g("KEY_HOLE_D"))
+
+# OLED window with top chamfer
+ww = g("OLED_AA_W") + 2 * g("WIN_MARGIN")
+wh = g("OLED_AA_H") + 2 * g("WIN_MARGIN")
+ax, ay = g("OLED_AA_CX"), g("OLED_AA_CY")
+ch = min(g("WIN_CHAMFER"), LT - 0.4)
+zc0 = Z_TOP - ch - 0.001
+shell -= Pos(ax, ay, (Z_LID_IN - 1 + zc0 + 0.01) / 2) * Box(ww, wh, zc0 + 0.01 - (Z_LID_IN - 1))
+win_top = loft([Plane.XY.offset(zc0) * Pos(ax, ay) * Rectangle(ww, wh),
+                Plane.XY.offset(Z_TOP + 0.3) * Pos(ax, ay) * Rectangle(ww + 2 * (ch + 0.3), wh + 2 * (ch + 0.3))])
+shell -= win_top
+
+# LED light holes
+for (lx, ly) in g("LEDS"):
+    shell -= cyl(lx, ly, Z_LID_IN - 1, Z_TOP + 1, g("LED_HOLE_D"))
+
+# USB-C hole in -Y wall (+ plug overmold recess outside)
+uzc = Z_PCB_TOP + g("USB_ZC")
+shell -= slot_y(g("USB_X"), uzc, g("USB_HOLE_W"), g("USB_HOLE_H"), OY0 - 1, IY0 + 1)
+shell -= slot_y(g("USB_X"), uzc, g("USB_PLUG_W"), g("USB_PLUG_H"), OY0 - 1, OY0 + g("USB_PLUG_DEPTH"))
+
+# external contact wire exit
+wd, wz = g("WIRE_D"), Z_PCB_TOP + g("WIRE_ZC")
+side = g("WIRE_SIDE")
+if side in ("-X", "+X"):
+    x0 = OX0 - 1 if side == "-X" else IX1 - 1
+    shell -= Pos(x0 + (W + 2) / 2, g("WIRE_POS"), wz) * (Rot(0, 90, 0) * Cylinder(wd / 2, W + 2))
+else:
+    y0 = OY0 - 1 if side == "-Y" else IY1 - 1
+    shell -= Pos(g("WIRE_POS"), y0 + (W + 2) / 2, wz) * (Rot(90, 0, 0) * Cylinder(wd / 2, W + 2))
+
+# antenna alignment pocket on the inner wall
+aw, ah, ad = g("ANT_POCKET")
+if ad > 0:
+    az = g("ANT_ZC")
+    if g("ANT_WALL") == "+Y":
+        shell -= Pos(BW / 2, IY1 + ad / 2 - 0.01, az) * Box(aw, ad + 0.02, ah)
+    else:
+        shell -= Pos(BW / 2, IY0 - ad / 2 + 0.01, az) * Box(aw, ad + 0.02, ah)
+
+# ================= PLATE =================
+plate = rbox(IX0 + FIT, IY0 + FIT, IX1 - FIT, IY1 - FIT, 0, PLT, max(RI - FIT, 0.3))
+for (hx, hy) in g("HOLES"):
+    plate += cyl(hx, hy, PLT - 0.01, Z_PCB_BOT, g("BOSS_D"))
+    plate -= cyl(hx, hy, -1, Z_PCB_BOT + 1, g("SCREW_D"))
+    plate -= cyl(hx, hy, -1, g("CB_H"), g("CB_D"))
+# battery locating corners (2 mm high L-guides, 1 mm off the cell)
+bx0 = g("BAT_CX") - g("BAT_L") / 2 - 1
+bx1 = g("BAT_CX") + g("BAT_L") / 2 + 1
+by0 = g("BAT_CY") - g("BAT_W") / 2 - 1
+by1 = g("BAT_CY") + g("BAT_W") / 2 + 1
+for (x, y, sx, sy) in ((bx0, by0, -1, -1), (bx1, by0, 1, -1), (bx0, by1, -1, 1), (bx1, by1, 1, 1)):
+    plate += Pos(x + sx * 0.6, y - sy * 3, PLT + 1) * Box(1.2, 6, 2)
+    plate += Pos(x - sx * 3, y + sy * 0.6, PLT + 1) * Box(6, 1.2, 2)
+
+# ================= reference parts (not printed) =================
+ref = {}
+pcb = rbox(0, 0, BW, BH, Z_PCB_BOT, Z_PCB_TOP, 1)
+for (hx, hy) in g("HOLES"):
+    pcb -= cyl(hx, hy, Z_PCB_BOT - 1, Z_PCB_TOP + 1, 2.2)
+ref["pcb"] = pcb
+ref["battery"] = Pos(g("BAT_CX"), g("BAT_CY"), Z_PCB_BOT - g("BAT_T") / 2) * Box(g("BAT_L"), g("BAT_W"), g("BAT_T"))
+mod_z = Z_PCB_TOP + g("OLED_TOP") - 3.2
+ref["oled"] = Pos(g("OLED_CX"), g("OLED_CY"), mod_z + 1.6) * Box(g("OLED_MOD_W"), g("OLED_MOD_H"), 3.2)
+tacts = None
+for (kx, ky) in g("TACTS"):
+    t = Pos(kx, ky, Z_PCB_TOP + 1.75) * Box(6, 6, 3.5)
+    t += cyl(kx, ky, Z_PCB_TOP + 3.5, Z_PCB_TOP + g("TACT_H"), g("STEM_D"))
+    tacts = t if tacts is None else tacts + t
+ref["tacts"] = tacts
+ref["usbc"] = Pos(g("USB_X"), 3.6, uzc) * Box(8.94, 7.3, 3.26)
+
+# ================= checks =================
+protr = Z_PCB_TOP + g("TACT_H") - Z_TOP
+if not (1.0 <= protr <= 1.5):
+    warn.append(f"tact stem protrudes {protr:.2f} mm (want 1.0-1.5): change TACT_H or OLED_TOP")
+if g("KEY_HOLE_D") - g("STEM_D") < 0.4:
+    warn.append("key hole clearance < 0.2 mm per side")
+for (kx, ky) in g("TACTS"):
+    if abs(kx - ax) < ww / 2 + g("SLEEVE_OD") / 2 and abs(ky - ay) < wh / 2 + g("SLEEVE_OD") / 2:
+        warn.append(f"key at ({kx},{ky}) overlaps the OLED window")
+if g("BAT_L") + 2 > BW or g("BAT_W") + 2 > BH:
+    warn.append("battery bigger than board")
+for (hx, hy) in g("HOLES"):
+    if abs(hx - g("BAT_CX")) < g("BAT_L") / 2 + g("BOSS_D") / 2 + 1 and abs(hy - g("BAT_CY")) < g("BAT_W") / 2 + g("BOSS_D") / 2 + 1:
+        warn.append(f"standoff at ({hx},{hy}) hits the battery")
+screw_len = PLT - g("CB_H") + (Z_PCB_BOT - PLT) + PT + (Z_LID_IN - 0.6 - Z_PCB_TOP)
+std = [l for l in (12, 16, 20, 25) if l <= screw_len] or [16]
+
+# ================= export =================
+parts = {"Shell": shell, "Plate": plate}
+info = {}
+for name, prt in parts.items():
+    export_stl(prt, os.path.join(OUT, f"{name}.stl"))
+    export_step(prt, os.path.join(OUT, f"{name}.step"))
+    info[name] = {"volume_cm3": round(prt.volume / 1000, 2), "valid": bool(prt.is_valid)}
+asm = Compound(children=[shell, plate] + list(ref.values()))
+export_step(asm, os.path.join(OUT, "Assembly_with_refs.step"))
+for k, v in ref.items():
+    export_stl(v, os.path.join(OUT, f"ref_{k}.stl"))
+
+summary = {
+    "outer_mm": [round(OW, 2), round(OH, 2), round(Z_TOP, 2)],
+    "z": {"pcb_bottom": Z_PCB_BOT, "pcb_top": Z_PCB_TOP, "lid_inside": Z_LID_IN, "top": Z_TOP},
+    "tact_protrusion_mm": round(protr, 2),
+    "clip_y": g("TACTS")[0][1],
+    "screws": f"M2 self-tapping x4, max length {screw_len:.1f} mm -> use M2x{std[-1]}",
+    "parts": info,
+    "warnings": warn,
+}
+json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1, ensure_ascii=False)
+print(json.dumps(summary, indent=1, ensure_ascii=False))
