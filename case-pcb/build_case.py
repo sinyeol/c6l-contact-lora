@@ -5,8 +5,9 @@ Two printed parts that slip into each other at a seam (SEAM_Z):
   Shell  - top + tall walls down to the seam, plus an inner-half tongue (LIP_T x LIP_H)
            below it (printed upside down, top face on the bed)
   Plate  - floor + short walls up to the seam, inner half rebated to take the tongue
-The PCB (with OLED and modules) is screwed to the top: four M2 self-tapping screws go
-from the PCB back side into bosses hanging from the lid. The battery lies on the floor.
+Four M2 self-tapping screws go up from under the floor, through the plate standoffs and
+the PCB holes, into bosses hanging from the lid: one set of screws clamps the PCB between
+standoffs and bosses and holds both halves together. The battery lies on the floor.
 
 usage: python3 build_case.py [params.json] [outdir]
 """
@@ -141,6 +142,10 @@ except Exception as e:
     warn.append(f"bottom fillet skipped: {e}")
 plate -= rbox(IX0, IY0, IX1, IY1, PLT, SEAM + 1, RI)
 plate -= ring(LTK, SEAM - LH, SEAM + 1)                         # rebate for the tongue
+for (hx, hy) in g("HOLES"):                                     # standoffs in line with the PCB holes
+    plate += cyl(hx, hy, PLT - 0.01, Z_PCB_BOT, g("BOSS_D"))
+    plate -= cyl(hx, hy, -1, Z_PCB_BOT + 1, g("SCREW_D"))
+    plate -= cyl(hx, hy, -1, g("CB_H"), g("CB_D"))
 # battery locating corners (2 mm high L-guides, 1 mm off the cell)
 bx0 = g("BAT_CX") - g("BAT_L") / 2 - 1
 bx1 = g("BAT_CX") + g("BAT_L") / 2 + 1
@@ -190,6 +195,8 @@ for (kx, ky) in g("TACTS"):
 if g("BAT_L") + 2 > BW or g("BAT_W") + 2 > BH:
     warn.append("battery bigger than board")
 for (hx, hy) in g("HOLES"):
+    if abs(hx - g("BAT_CX")) < g("BAT_L") / 2 + g("BOSS_D") / 2 + 2.2 and abs(hy - g("BAT_CY")) < g("BAT_W") / 2 + g("BOSS_D") / 2 + 2.2:
+        warn.append(f"standoff at ({hx},{hy}) hits the battery or its guides")
     if abs(hx - g("OLED_CX")) < g("OLED_MOD_W") / 2 + g("BOSS_D") / 2 and abs(hy - g("OLED_CY")) < g("OLED_MOD_H") / 2 + g("BOSS_D") / 2:
         warn.append(f"lid boss at ({hx},{hy}) hits the OLED module")
 for (kx, ky) in g("TACTS"):  # 6x6 tact body + 0.5 vs USB-C body 8.94 x 7.3 (pads/shell legs need the margin)
@@ -197,8 +204,11 @@ for (kx, ky) in g("TACTS"):  # 6x6 tact body + 0.5 vs USB-C body 8.94 x 7.3 (pad
         warn.append(f"tact at ({kx},{ky}) too close to USB-C")
     if abs(kx - g("OLED_CX")) < g("OLED_MOD_W") / 2 + g("SLEEVE_OD") / 2 and abs(ky - g("OLED_CY")) < g("OLED_MOD_H") / 2 + g("SLEEVE_OD") / 2:
         warn.append(f"tact/sleeve at ({kx},{ky}) runs into the OLED module board")
-screw_len = PT + (Z_LID_IN - 0.6 - Z_PCB_TOP)                  # from the PCB back into the lid boss
-std = [l for l in (4, 5, 6, 8) if l <= screw_len] or [4]
+screw_len = (Z_PCB_BOT - g("CB_H")) + PT + (Z_LID_IN - 0.6 - Z_PCB_TOP)   # head seat -> pilot bottom
+std = [l for l in (12, 16, 18, 20, 25) if l <= screw_len] or [12]
+bite = g("CB_H") + std[-1] - Z_PCB_TOP                          # thread length inside the lid boss
+if bite < 3:
+    warn.append(f"screw bites only {bite:.1f} mm into the lid boss")
 
 # ================= export =================
 parts = {"Shell": shell, "Plate": plate}
@@ -217,7 +227,7 @@ summary = {
     "z": {"seam": SEAM, "pcb_bottom": Z_PCB_BOT, "pcb_top": Z_PCB_TOP, "lid_inside": Z_LID_IN, "top": Z_TOP},
     "tact_protrusion_mm": round(protr, 2),
     "clip_y": g("TACTS")[0][1],
-    "screws": f"M2 self-tapping x4 from the PCB back into the lid bosses, max length {screw_len:.1f} mm -> use M2x{std[-1]}",
+    "screws": f"M2 self-tapping x4 from under the floor through standoff + PCB into the lid bosses, max length {screw_len:.1f} mm -> use M2x{std[-1]} (bite {bite:.1f} mm)",
     "parts": info,
     "warnings": warn,
 }

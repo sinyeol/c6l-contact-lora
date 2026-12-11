@@ -91,17 +91,20 @@
  ],
  "LED_HOLE_D": 1.8,
  "ANT_POCKET": [
-  63.0,
-  20.5,
+  38.5,
+  10.5,
   0.3
  ],
  "ANT_WALL": "+X",
- "ANT_ZC": 12.5,
+ "ANT_ZC": 16.23,
  "BOSS_D": 4.6,
  "PILOT_D": 1.7,
  "BACK_H": 3.3,
  "OLED_T": 2.65,
- "SEAM_Z": 5.0,
+ "SEAM_Z": 12.3,
  "LIP_H": 3.0,
- "LIP_T": 1.2
+ "LIP_T": 1.2,
+ "SCREW_D": 2.4,
+ "CB_D": 4.2,
+ "CB_H": 1.2
 }
