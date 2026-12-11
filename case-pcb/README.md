@@ -1,6 +1,6 @@
 # 새 C6 LoRa PCB 케이스 (3D 프린트)
 
-커스텀 PCB(Stamp C6LoRa, 1.54" OLED, 택트 4개, USB-C, 뒷면 LiPo 104060)용 케이스. `params.json` 숫자만 바꾸고 다시 돌리면 STL·STEP·미리보기가 새로 나온다.
+커스텀 PCB(ESP32-C6-MINI-1U + E22-900M22S, 1.54" OLED, 택트 4개, USB-C, 뒷면 LiPo 104060)용 케이스. `params.json` 숫자만 바꾸고 다시 돌리면 STL·STEP·미리보기가 새로 나온다.
 
 ```bash
 pip install build123d numpy-stl      # 한 번만
