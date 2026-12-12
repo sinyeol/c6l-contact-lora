@@ -52,3 +52,16 @@ pcbnew.ZONE_FILLER(b).Fill(b.Zones())
 print("stitching vias", n)
 pcbnew.SaveBoard(PCB, b)
 print("tracks", sum(1 for t in b.GetTracks() if t.GetClass() == "PCB_TRACK"), "vias", sum(1 for t in b.GetTracks() if t.GetClass() == "PCB_VIA"))
+
+# black board, white print (pcbnew's Python has no stackup API: write the block into the file; order option at the fab too)
+cu = lambda n: f'(layer "{n}" (type "copper") (thickness 0.035))'
+di = lambda n, t, th: f'(layer "dielectric {n}" (type "{t}") (thickness {th}) (material "FR4") (epsilon_r 4.5) (loss_tangent 0.02))'
+STACKUP = "(stackup " + " ".join([
+    '(layer "F.SilkS" (type "Top Silk Screen") (color "White"))', '(layer "F.Paste" (type "Top Solder Paste"))',
+    '(layer "F.Mask" (type "Top Solder Mask") (color "#0B0B0BF0") (thickness 0.01))',
+    cu("F.Cu"), di(1, "prepreg", 0.1), cu("In1.Cu"), di(2, "core", 1.24), cu("In2.Cu"), di(3, "prepreg", 0.1), cu("B.Cu"),
+    '(layer "B.Mask" (type "Bottom Solder Mask") (color "#0B0B0BF0") (thickness 0.01))', '(layer "B.Paste" (type "Bottom Solder Paste"))',
+    '(layer "B.SilkS" (type "Bottom Silk Screen") (color "White"))', '(copper_finish "None")', '(dielectric_constraints no)']) + ")"
+txt = open(PCB, encoding="utf-8").read()
+assert "(stackup" not in txt and "(setup" in txt
+open(PCB, "w", encoding="utf-8").write(txt.replace("(setup", "(setup\n\t\t" + STACKUP, 1))

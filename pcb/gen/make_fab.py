@@ -91,7 +91,7 @@ kc("pcb", "export", "glb", "--subst-models", "-o", os.path.join(FAB, "c6l-tx.glb
 for side, rot in (("top", None), ("bottom", None), ("top", "-55,0,25")):
     name = f"render-{side}{'-iso' if rot else ''}.png"
     kc("pcb", "render", "--side", side, *(["--rotate", rot] if rot else []), "--width", "1600", "--height", "1300",
-       "--quality", "high", "--background", "opaque", "--zoom", "1.05", "-o", os.path.join(FAB, name), PCB)
+       "--quality", "high", "--use-board-stackup-colors", "--background", "opaque", "--zoom", "1.05", "-o", os.path.join(FAB, name), PCB)
 kc("sch", "export", "pdf", "-o", os.path.join(FAB, "c6l-tx-schematic.pdf"), SCH)
 kc("sch", "export", "svg", "-o", FAB + "/", SCH)
 kc("pcb", "drc", "--schematic-parity", "--refill-zones", "--format", "json", "-o", os.path.join(FAB, "drc.json"), PCB)

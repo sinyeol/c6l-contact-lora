@@ -7,6 +7,7 @@ pip install build123d numpy-stl      # 한 번만
 python3 case-pcb/build_case.py       # out/Shell|Plate .stl .step, Assembly_with_refs.step, summary.json
 node case-pcb/preview/shot.mjs       # out/preview.png (Playwright + three.js, case/vendor 재사용)
 python3 case-pcb/render.py           # Playwright 가 없으면: matplotlib 로 out/preview.png
+~/.venvs/build123d/bin/python case-pcb/check_fit.py   # 실제 보드 STEP(pcb/fab)을 케이스에 넣어 겹침·0.3mm 미만 틈 검사
 ```
 
 ## 구조
