@@ -59,6 +59,7 @@ sed -i 's#(model "pcb/lib/c6l.3dshapes/#(model "${KIPRJMOD}/lib/c6l.3dshapes/#' 
 2. OLED 납땜: 헤더 짧은 다리를 주 PCB 로, 모듈 위로 나온 핀을 PCB 윗면 위 5.15mm 이하로 자른다(`../case-pcb/README.md`).
 3. 전류 제한 전원(4.0V, 100mA)을 J2 에 — **1번 핀이 +**(실크 `+ BAT`). 꽂는 순간 켜진다(C16). TP4 ≈ 4.0V, TP1 = 3.3V.
 4. USB 를 꽂고 굽는다. 포트가 안 보이면 SW1(IO9)을 누른 채 전원을 다시 넣는다(SW3 은 누르지 않는다 — IO8 은 1 이어야 함). 리셋 버튼은 없고 EN 은 TP5.
-5. 빈 칩·옛 펌웨어는 KILL 을 못 하므로 끌 때는 전원을 뽑는다. 지금 `.ino` 는 이 보드용이 아니다(IO 확장칩·SSD1306·TCXO 3.0V) — `../docs/부품구성안.md` "펌웨어 변경점"을 반영한 시험 펌웨어가 먼저 필요하고, IO16 은 UART TX 로 쓰지 않는다.
+5. 시험 펌웨어 `../fw-test-pcb/` 를 굽는다: `arduino-cli compile --fqbn esp32:esp32:esp32c6:CDCOnBoot=cdc fw-test-pcb && arduino-cli upload --fqbn esp32:esp32:esp32c6:CDCOnBoot=cdc -p <포트> fw-test-pcb`. 화면(테두리 + 4줄)과 USB 시리얼에 VSW·USB 전압, 버튼 1–4, 접점 1–2, `LoRa 0`(0 = 초기화 성공)이 나온다. SW2 = 시험 송신 1회(안테나를 꽂고), SW4 2초 뒤 떼면 꺼진다. 화면이 뒤집혀 있으면 `U8G2_R0` 을 `U8G2_R2` 로.
+   빈 칩·옛 펌웨어는 KILL 을 못 하므로 끌 때는 전원을 뽑는다. 지금 `.ino` 는 이 보드용이 아니다(IO 확장칩·SSD1306·TCXO 3.0V) — `../docs/부품구성안.md` "펌웨어 변경점"을 반영한 시험 펌웨어가 먼저 필요하고, IO16 은 UART TX 로 쓰지 않는다.
 6. 실제 셀은 극성을 재고 꽂는다(역접속 보호 없음). DW01A 가 차단 상태로 시작하면 USB 를 한 번 꽂아 푼다.
 7. 측정: 배터리 삽입 켜짐, SW4 켜기, KILL(버튼을 뗀 뒤) 끄기와 재래치 없음, USB 탈착 때 3V3 처짐, 꺼진 상태에서 USB 를 꽂았을 때 IO0·3V3·VSW 전압, 꺼진 상태 USB 삽입으로 켜지는지(배터리 전압에 따라 다름 — 펌웨어가 기대지 않는다), 충전 + OTA 때 U4·U2 온도.
