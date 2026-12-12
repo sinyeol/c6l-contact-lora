@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-12T02:58:38",
+    "date": "2026-12-12T10:25:24",
     "ignored_checks": [
         {
             "description": "Footprint has no courtyard defined",
@@ -42,7 +42,7 @@
                         "x": 128.0,
                         "y": 102.21
                     },
-                    "uuid": "27c686b0-0a35-4b59-9a83-55e2fa6a5c89"
+                    "uuid": "a49d08cc-13d1-4a89-9511-8a13c6bf6f2f"
                 }
             ],
             "severity": "warning",
@@ -57,7 +57,7 @@
                         "x": 111.7,
                         "y": 119.0
                     },
-                    "uuid": "53927546-0368-42ae-b04d-5aaf9486ddb4"
+                    "uuid": "3af18852-b934-4132-9e8d-bfac1dda80f8"
                 }
             ],
             "severity": "warning",
@@ -72,7 +72,7 @@
                         "x": 101.0,
                         "y": 166.0
                     },
-                    "uuid": "a1b994d2-3ffe-4da0-b32f-070343a07ce3"
+                    "uuid": "b72e06ba-3432-4ddf-859b-e7b81d97b9c8"
                 },
                 {
                     "description": "Segment of J1 on F.Silkscreen",
@@ -80,7 +80,7 @@
                         "x": 123.3,
                         "y": 164.3
                     },
-                    "uuid": "2160fa13-5816-4b66-b2e2-a3912a49d8ac"
+                    "uuid": "8bcb1a88-f252-4399-9508-5a4a6d6bdd5b"
                 }
             ],
             "severity": "warning",
@@ -95,7 +95,7 @@
                         "x": 101.0,
                         "y": 166.0
                     },
-                    "uuid": "a1b994d2-3ffe-4da0-b32f-070343a07ce3"
+                    "uuid": "b72e06ba-3432-4ddf-859b-e7b81d97b9c8"
                 },
                 {
                     "description": "Segment of J1 on F.Silkscreen",
@@ -103,7 +103,7 @@
                         "x": 132.7,
                         "y": 164.3
                     },
-                    "uuid": "22823cc5-1b95-4f43-8ceb-6848c0878a1e"
+                    "uuid": "380c9ea1-bcbd-43dc-98e9-ee04a1aa57ea"
                 }
             ],
             "severity": "warning",

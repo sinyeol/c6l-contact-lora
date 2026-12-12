@@ -7354,7 +7354,7 @@
 				(path "/fab48d8c-ca0a-57f0-b6ab-01a9fb6200ca"
 					(reference "C16")
 					(unit 1)))))
-	(global_label "VSYS"
+	(global_label "LATCH_G"
 		(shape passive)
 		(at 203.2 135.89 90)
 		(fields_autoplaced yes)
@@ -7369,7 +7369,7 @@
 				(font
 					(size 1.0 1.0))
 				(hide yes))))
-	(global_label "LATCH_G"
+	(global_label "GND"
 		(shape passive)
 		(at 203.2 143.51 270)
 		(fields_autoplaced yes)

@@ -60,7 +60,7 @@ R("R5", "1k", "VBUS", "LEDG_A", (38, 6.5))
 
 # ---------------- battery connector + protection (cell- side) ----------------
 part("J2", "c6l:WAFER-PH2.0-2PWB", "c6l:CONN-SMD_2P-P2.00_XUNPU_WAFER-PH2.0-2PWB", "PH2.0 2P side entry", "C3029440", "B",
-     (51.4, 47.8), {"1": "VBAT", "2": "BATN", "3": NC, "4": NC}, note="pin 1 = +, mark polarity on silk")
+     (51.4, 45.8), {"1": "VBAT", "2": "BATN", "3": NC, "4": NC}, note="pin 1 = +, mark polarity on silk")
 part("U3", "Battery_Management:DW01A", "Package_TO_SOT_SMD:SOT-23-6", "DW01A", "C351410", "B", (42.5, 48),
      {"1": "OD", "2": "DW_CS", "3": "OC", "4": NC, "5": "DW_VCC", "6": "BATN"})
 part("Q1", "c6l:FS8205A_C2830320", "c6l:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR", "FS8205A", "C2830320", "B", (42.5, 52.5),
@@ -78,7 +78,7 @@ part("Q2", "Transistor_FET:AO3401A", "Package_TO_SOT_SMD:SOT-23", "AO3401A", "C1
 part("Q3", "Transistor_FET:AO3401A", "Package_TO_SOT_SMD:SOT-23", "AO3401A", "C15127", "B", (31, 19.5),
      {"1": "LATCH_G", "2": "VSYS", "3": "VSW"})
 R("R10", "100k", "VSYS", "LATCH_G", (35, 19.5), rot=90)
-C("C16", "100nF", "VSYS", "LATCH_G", (31, 15.5))              # gate follows the source when the battery is plugged in
+C("C16", "100nF", "LATCH_G", "GND", (31, 15.5))               # gate lags the source: plugging the battery in always boots, firmware then stays on or KILLs
 part("Q4", "Transistor_FET:2N7002", "Package_TO_SOT_SMD:SOT-23", "2N7002", "C8545", "B", (31, 24),
      {"1": "HOLD_G", "2": "GND", "3": "LATCH_G"})
 R("R11", "100k", "VSW", "HOLD_G", (35, 24), rot=90)
