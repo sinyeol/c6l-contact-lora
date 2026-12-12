@@ -1,0 +1,334 @@
+<meta charset="utf-8">
+<title>C6L 송신기 PCB rev A</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* layout: one reading column; the 3D board is the hero, evidence (renders, schematic, checks, BOM) follows */
+:root {
+  --bg: #f3f5f4; --panel: #ffffff; --fg: #17201c; --muted: #5a6a62; --line: #d6dfda;
+  --mask: #1d6b46; --pad: #b8861a; --ok: #1d6b46; --warn: #a35f00; --viewer: #e7ece9;
+  --sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1412; --panel: #151d1a; --fg: #e4ede8; --muted: #93a49b; --line: #27342e;
+  --mask: #4bb985; --pad: #e2b452; --ok: #4bb985; --warn: #f0a540; --viewer: #1a2420; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1412; --panel: #151d1a; --fg: #e4ede8; --muted: #93a49b; --line: #27342e;
+  --mask: #4bb985; --pad: #e2b452; --ok: #4bb985; --warn: #f0a540; --viewer: #1a2420; color-scheme: dark }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 40px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.25; }
+h1 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.25rem; font-weight: 700; }
+h3 { font-size: 1rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font: 500 0.75rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mono, code { font-family: var(--mono); font-size: 0.88em; }
+code { background: color-mix(in srgb, var(--line) 55%, transparent); padding: 0.05em 0.35em; border-radius: 4px; }
+header { display: grid; gap: 14px; }
+.spec { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-family: var(--mono); font-size: 0.85rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel);
+  border-radius: 999px; padding: 5px 12px; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.chip b { font-family: var(--mono); font-weight: 500; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+.dot.warn { background: var(--warn); }
+section { display: grid; gap: 14px; min-width: 0; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+/* viewer */
+.viewer { position: relative; background: var(--viewer); border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+  aspect-ratio: 16 / 10; max-height: 72vh; width: 100%; max-width: 100%; }
+.viewer canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-family: var(--mono); font-size: 0.9rem; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg button { font: 500 0.85rem var(--sans); color: var(--fg); background: transparent; border: 0; padding: 7px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--mask); color: var(--panel); }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.88rem; }
+.toggles label, .range { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.range input { width: 140px; accent-color: var(--mask); }
+input[type="checkbox"] { accent-color: var(--mask); }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--pad); outline-offset: 2px; }
+.hint { color: var(--muted); font-size: 0.85rem; }
+/* renders */
+.renders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.renders figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+.renders img { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: var(--viewer); }
+figcaption { font-size: 0.85rem; color: var(--muted); }
+/* schematic */
+.sch { overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; max-height: 70vh; }
+.sch img { max-width: none; display: block; }
+/* lists and tables */
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; min-width: 0; }
+ol.check { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+ol.check li::marker { color: var(--pad); font-family: var(--mono); }
+dl.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 0.92rem; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.78rem; letter-spacing: 0.04em; position: sticky; top: 0; background: var(--panel); }
+tr:last-child td { border-bottom: 0; }
+td.ref { font-family: var(--mono); font-size: 0.8rem; max-width: 22ch; }
+td.lcsc { font-family: var(--mono); white-space: nowrap; }
+.side { display: inline-block; font: 500 0.72rem var(--mono); padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); }
+.side.top { color: var(--pad); border-color: color-mix(in srgb, var(--pad) 50%, var(--line)); }
+.side.bottom { color: var(--mask); border-color: color-mix(in srgb, var(--mask) 50%, var(--line)); }
+ul.files { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
+@media (max-width: 760px) {
+  .renders, .grid2 { grid-template-columns: 1fr; }
+  .viewer { aspect-ratio: 4 / 5; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+<script type="importmap">{ "imports": { "three": "./three.module.min.js" } }</script>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">C6L contact LoRa · 송신기 · 발주 전 검토</div>
+    <h1>C6L 송신기 PCB rev A</h1>
+    <div class="spec">
+      <span>56 × 66 mm · 2층 · 1.6 mm</span><span>ESP32-C6-MINI-1 + E22-900M22S</span><span>922.1 MHz (A–G 채널)</span><span>KiCad 10.0.8</span>
+    </div>
+    <div class="chips" id="chips"></div>
+    <p>회로도와 PCB 는 <code>pcb/gen/circuit.py</code> 한 파일에서 만들었고, 배선은 Freerouting 으로 자동 배선했습니다. 아래 3D 는 실제 출력할 케이스(상판·아래판)에 이 보드와 배터리를 넣은 모습입니다.</p>
+  </header>
+
+  <section>
+    <div class="section-head"><h2>3D 조립</h2><span class="hint">끌어서 돌리기 · 두 손가락이나 휠로 확대 · 오른쪽 버튼으로 이동</span></div>
+    <div class="viewer" id="viewer"><div class="loading" id="loading">3D 모델 받는 중…</div></div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="보는 방향">
+        <button type="button" id="v-iso" aria-pressed="true">비스듬히</button>
+        <button type="button" id="v-top" aria-pressed="false">윗면</button>
+        <button type="button" id="v-bottom" aria-pressed="false">뒷면</button>
+        <button type="button" id="v-front" aria-pressed="false">아래쪽 벽</button>
+      </div>
+      <div class="toggles">
+        <label><input type="checkbox" id="t-Shell" checked> 상판</label>
+        <label><input type="checkbox" id="t-Plate" checked> 아래판</label>
+        <label><input type="checkbox" id="t-Battery" checked> 배터리</label>
+        <label><input type="checkbox" id="t-PCB" checked> 보드</label>
+      </div>
+      <label class="range">분해 <input type="range" id="explode" min="0" max="40" value="18"></label>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>보드 렌더 (KiCad)</h2><span class="hint">배선과 GND 면은 여기서 봅니다</span></div>
+    <div class="renders">
+      <figure><a href="render-top.png" target="_blank" rel="noopener"><img src="render-top.png" alt="윗면 렌더: OLED, 버튼 4개, USB-C, LED 2개" loading="lazy"></a><figcaption>윗면 · OLED·버튼·USB-C·LED</figcaption></figure>
+      <figure><a href="render-bottom.png" target="_blank" rel="noopener"><img src="render-bottom.png" alt="뒷면 렌더(좌우 반전): E22, ESP32-C6-MINI-1, 충전·전원 회로" loading="lazy"></a><figcaption>뒷면 · 아래에서 본 모습이라 좌우가 바뀜</figcaption></figure>
+      <figure><a href="render-top-iso.png" target="_blank" rel="noopener"><img src="render-top-iso.png" alt="비스듬히 본 윗면 렌더" loading="lazy"></a><figcaption>비스듬히 · OLED 는 핀헤더 2.5 mm 위</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>주문 전에 확인할 것</h2></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>JLCPCB 주문 화면에서</h3>
+        <ol class="check">
+          <li><b>부품 회전 미리보기</b>: KiCad 좌표(CPL)를 그대로 넣었습니다. ESP32-C6-MINI-1, E22, USB-C, TP4056, SOT-23 류는 JLC 라이브러리와 기준 방향이 다를 수 있어 미리보기에서 1번 핀 위치를 맞춥니다.</li>
+          <li><b>양면 조립</b>이 필요합니다. 윗면은 USB-C·택트 4·LED 2, 나머지는 뒷면입니다.</li>
+          <li><b>손납땜</b>: OLED 모듈(1×9 헤더)과 접점 구멍 3개(J3)는 조립 목록에서 뺐습니다.</li>
+          <li>재고는 2026-12-11 기준입니다. 210대 + 예비 분량을 다시 봅니다.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>실물로 확인할 것</h3>
+        <ol class="check">
+          <li><b>배터리 극성</b>: J2 1번이 + 입니다(뒷면 실크 “+ BAT”). 셀 케이블은 제품마다 반대일 수 있습니다.</li>
+          <li><b>E22 안테나 커넥터</b>: U.FL(1세대)로 보고 Molex 211140-0100 을 골랐습니다. 실물로 맞는지 봅니다.</li>
+          <li><b>Wi-Fi 칩 안테나</b>는 케이스 벽·배터리와 가까워 거리가 짧을 수 있어, 업데이트는 수신기 가까이에서 합니다.</li>
+          <li><b>충전 발열</b>: 1 A(R3 1.2k). 닫힌 케이스에서 뜨거우면 R3 를 2.4k(0.5 A)로 바꿉니다.</li>
+          <li><b>케이스</b>: 인서트 구멍 Ø2.9, 상판·아래판 끼움 틈 0.15 mm 는 시험 출력으로 맞춥니다.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>설계 요약</h2></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>전원</h3>
+        <dl class="kv">
+          <dt>충전</dt><dd>USB-C → TP4056 1 A → LiPo 104060 2,500 mAh (PH2.0, J2)</dd>
+          <dt>보호</dt><dd>DW01A + FS8205A (셀 보호회로와 이중)</dd>
+          <dt>부하 공유</dt><dd>USB 있으면 SS34 로 VBUS, 없으면 AO3401A 로 배터리</dd>
+          <dt>전원 버튼</dt><dd>SW4 길게 누름 → 자기유지 래치(Q3·Q4), 끄기는 IO14 KILL(Q5)</dd>
+          <dt>3.3 V</dt><dd>TLV75733P 1 A LDO, 배터리 약 3.45 V 까지 유지</dd>
+          <dt>감지</dt><dd>IO2 배터리 분압 ½, IO0 USB 연결 감지</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h3>무선·입출력</h3>
+        <dl class="kv">
+          <dt>LoRa</dt><dd>E22-900M22S, SPI 20/21/22, NSS 23, BUSY 19, DIO1 7, NRST 3, RXEN 16, TXEN ← DIO2</dd>
+          <dt>Wi-Fi</dt><dd>ESP32-C6-MINI-1 칩 안테나, 왼쪽 끝 · 밑에 구리 금지</dd>
+          <dt>OLED</dt><dd>SSD1309 SPI: CS 6, DC 18, RES 15 · CS2(글꼴 칩) 꺼 둠</dd>
+          <dt>버튼</dt><dd>SW1 IO9(BOOT), SW2 IO17, SW3 IO8(10k 풀업), SW4 IO1 + 래치</dd>
+          <dt>접점</dt><dd>J3 구멍 IO4·IO5·GND, 1k 직렬 + 100 nF + ESD</dd>
+          <dt>케이스</dt><dd id="case-line">—</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>회로도</h2>
+      <div class="seg" role="group" aria-label="회로도 크기">
+        <button type="button" data-w="100%" aria-pressed="false">맞춤</button>
+        <button type="button" data-w="1800px" aria-pressed="true">확대</button>
+        <button type="button" data-w="3000px" aria-pressed="false">크게</button>
+      </div>
+    </div>
+    <div class="sch" id="sch"><img src="schematic.svg" alt="송신기 회로도 (KiCad, A2 한 장)" id="sch-img" style="width:1800px" loading="lazy"></div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>부품 목록</h2><span class="hint" id="bom-count"></span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>부품</th><th>참조</th><th>면</th><th>LCSC</th><th>메모</th></tr></thead>
+      <tbody id="bom"></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>검사 결과와 파일</h2></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>KiCad 검사</h3>
+        <dl class="kv" id="checks"></dl>
+        <p class="hint" id="warn-list"></p>
+      </div>
+      <div class="card">
+        <h3>저장소 안 파일 (브랜치 <code>claude/project-thread-cxozks</code>)</h3>
+        <ul class="files mono">
+          <li>pcb/fab/c6l-tx-gerber.zip — 거버 + 드릴</li>
+          <li>pcb/fab/c6l-tx-bom-jlc.csv · c6l-tx-cpl-jlc.csv</li>
+          <li>pcb/fab/c6l-tx.step · c6l-tx-schematic.pdf</li>
+          <li>pcb/c6l-tx.kicad_pro · .kicad_sch · .kicad_pcb</li>
+          <li>case-pcb/out/Shell.stl · Plate.stl</li>
+        </ul>
+        <p class="hint">다시 만들기: <code>pcb/gen/route.sh</code> → <code>make_fab.py</code> → <code>make_review.py</code></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './OrbitControls.js';
+import { GLTFLoader } from './jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from './jsm/environments/RoomEnvironment.js';
+
+// ---------- data: chips, checks, BOM ----------
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+fetch('data.json').then(r => r.json()).then(d => {
+  const s = d.summary;
+  const chip = (ok, label, val) => `<span class="chip"><span class="dot${ok ? '' : ' warn'}"></span>${label} <b>${val}</b></span>`;
+  document.getElementById('chips').innerHTML =
+    chip(s.drc_errors === 0, 'DRC 오류', s.drc_errors) + chip(s.erc === 0, 'ERC', s.erc) +
+    chip(s.schematic_parity === 0, '회로도–PCB 불일치', s.schematic_parity) + chip(s.unconnected === 0, '미배선', s.unconnected) +
+    chip(true, 'JLC 조립', `${s.placed_parts}개 · ${s.bom_lines}종`);
+  document.getElementById('checks').innerHTML =
+    `<dt>DRC 오류</dt><dd>${s.drc_errors}</dd><dt>DRC 경고</dt><dd>${d.drc_warnings.length}</dd>` +
+    `<dt>ERC</dt><dd>${s.erc}</dd><dt>회로도 일치</dt><dd>${s.schematic_parity === 0 ? '일치' : s.schematic_parity + '건'}</dd>` +
+    `<dt>미배선</dt><dd>${s.unconnected}</dd>`;
+  const names = { lib_footprint_mismatch: '라이브러리와 다른 풋프린트(MINI-1 경계선·OLED 고정 구멍을 일부러 고침)', silk_edge_clearance: 'USB-C 실크가 보드 끝에 닿음(제조 영향 없음)' };
+  const kinds = [...new Set(d.drc_warnings.map(w => w.type))];
+  document.getElementById('warn-list').textContent = '경고: ' + kinds.map(k => names[k] || k).join(' · ');
+  const c = d.case;
+  document.getElementById('case-line').textContent = `외곽 ${c.outer_mm.join(' × ')} mm, 이음선 ${c.z.seam} mm, 버튼 ${c.tact_protrusion_mm} mm 돌출, M2×20 + 인서트 4개`;
+  document.getElementById('bom').innerHTML = d.bom.map(r => {
+    const side = r.Side === 'Top' ? '<span class="side top">윗면</span>' : '<span class="side bottom">뒷면</span>';
+    return `<tr><td>${esc(r.Comment)}</td><td class="ref">${esc(r.Designator).replace(/,/g, ', ')}</td><td>${side}</td><td class="lcsc">${esc(r['LCSC Part #'])}</td><td>${esc(r.Note)}</td></tr>`;
+  }).join('');
+  const n = d.bom.reduce((a, r) => a + r.Designator.split(',').length, 0);
+  document.getElementById('bom-count').textContent = `${d.bom.length}줄 · ${n}개 (손납땜 포함)`;
+}).catch(() => { document.getElementById('chips').textContent = '검사 데이터(data.json)를 읽지 못했습니다.'; });
+
+// schematic zoom
+document.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => {
+  document.getElementById('sch-img').style.width = b.dataset.w;
+  document.querySelectorAll('[data-w]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+}));
+
+// ---------- 3D viewer ----------
+const host = document.getElementById('viewer'), loading = document.getElementById('loading');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+host.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const cam = new THREE.PerspectiveCamera(32, 1, 1, 2000);
+const controls = new OrbitControls(cam, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445048, 0.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(60, 120, 90); scene.add(sun);
+
+function themeBg() {
+  scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--viewer').trim() || '#e7ece9');
+}
+themeBg();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeBg);
+new MutationObserver(themeBg).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+function resize() {
+  const w = host.clientWidth, h = host.clientHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(host); resize();
+
+const parts = {}; const base = {}; let center = new THREE.Vector3(28, 15, -33);
+const caseMat = (color, opacity) => new THREE.MeshStandardMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, roughness: 0.55, metalness: 0, flatShading: true });
+
+new GLTFLoader().load('assembly.gltf.json', g => {
+  const root = g.scene; scene.add(root);
+  for (const name of ['Shell', 'Plate', 'Battery', 'PCB']) {
+    const o = root.getObjectByName(name); if (!o) continue;
+    parts[name] = o; base[name] = o.position.clone();
+  }
+  const mats = { Shell: caseMat(0x6f9ccc, 0.26), Plate: caseMat(0x8fb3d4, 0.42), Battery: caseMat(0x8b919c, 0.85) };
+  for (const [n, m] of Object.entries(mats)) parts[n]?.traverse(o => { if (o.isMesh) { o.geometry.computeVertexNormals(); o.material = m; o.renderOrder = 2; } });
+  const box = new THREE.Box3().setFromObject(parts.PCB || root); box.getCenter(center);
+  loading.hidden = true; applyExplode(); setView('iso');
+}, x => {
+  loading.textContent = x.total ? `3D 모델 받는 중… ${Math.round(x.loaded / x.total * 100)}%` : `3D 모델 받는 중… ${(x.loaded / 1e6).toFixed(1)} MB`;
+}, () => { loading.textContent = '3D 모델을 불러오지 못했습니다. 페이지를 새로 고쳐 보세요.'; });
+
+function applyExplode() {
+  const e = +document.getElementById('explode').value;
+  if (parts.Shell) parts.Shell.position.y = base.Shell.y + e;
+  if (parts.Plate) parts.Plate.position.y = base.Plate.y - e * 0.8;
+  if (parts.Battery) parts.Battery.position.y = base.Battery.y - e * 0.8;
+}
+document.getElementById('explode').addEventListener('input', applyExplode);
+for (const n of ['Shell', 'Plate', 'Battery', 'PCB'])
+  document.getElementById('t-' + n).addEventListener('change', ev => { if (parts[n]) parts[n].visible = ev.target.checked; });
+
+const VIEWS = { iso: [-0.75, 0.9, 1.05], top: [0, 1, 0.0001], bottom: [0, -1, 0.0001], front: [0, 0.25, 1] };
+function setView(v) {
+  const d = new THREE.Vector3(...VIEWS[v]).normalize();
+  cam.up.set(0, 1, 0);
+  if (v === 'top') cam.up.set(0, 0, -1);
+  if (v === 'bottom') cam.up.set(0, 0, -1);
+  cam.position.copy(center).addScaledVector(d, 215);
+  controls.target.copy(center); controls.update();
+  for (const k of Object.keys(VIEWS)) document.getElementById('v-' + k).setAttribute('aria-pressed', String(k === v));
+}
+for (const k of Object.keys(VIEWS)) document.getElementById('v-' + k).addEventListener('click', () => setView(k));
+
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, cam); });
+</script>
