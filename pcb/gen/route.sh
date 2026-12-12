@@ -13,7 +13,7 @@ python3 - <<'PY'
 import re
 s = open('route/c6l-tx.dsn').read()
 s = re.sub(r'\n\s*\(plane GND \(polygon [^)]*\)\s*\)', '', s)   # let Freerouting connect every GND pad itself
-s = re.sub(r'(\(net USB_D[PN]\))\(type route\)', r'\1(type protect)', s)       # the pre-routed pair stays where it is
+s = re.sub(r'(\(net USB_D[PN]\w*\))\(type route\)', r'\1(type protect)', s)       # the pre-routed pair stays where it is
 open('route/c6l-tx.dsn', 'w').write(s)
 PY
 "$J/bin/java" -jar ~/.local/share/freerouting/freerouting.jar -de route/c6l-tx.dsn -do route/c6l-tx.ses -mp 60 --gui.enabled=false > route/fr.log 2>&1

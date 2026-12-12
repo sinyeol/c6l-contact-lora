@@ -9,7 +9,7 @@ BOARD_W, BOARD_H, BOARD_R = 56.0, 66.0, 1.0
 HOLES = [(3, 3), (53, 3), (3, 63), (53, 63)]          # M2, in line with the case standoffs/bosses
 
 LCSC = {
-    "5.1k": "C23186", "2.2k": "C4190", "1M": "C22935", "1k": "C21190", "10k": "C25804", "100k": "C25803", "100": "C22775",
+    "5.1k": "C23186", "2.2k": "C4190", "1M": "C22935", "1k": "C21190", "10k": "C25804", "100k": "C25803", "100": "C22775", "22": "C23345",
     "10uF": "C19702", "1uF": "C15849", "100nF": "C14663",
 }
 R_FP, C_FP = "Resistor_SMD:R_0603_1608Metric", "Capacitor_SMD:C_0603_1608Metric"
@@ -98,8 +98,8 @@ part("D6", "Diode:BAT54C", "Package_TO_SOT_SMD:SOT-23", "BAT54C", "C37704", "B",
      {"1": "LATCH_G", "2": "PWR_RD", "3": "BTN_PWR"})         # common cathode = button
 
 # ---------------- 3.3 V LDO + battery ADC ----------------
-part("U4", "Regulator_Linear:TLV75733PDBV", "Package_TO_SOT_SMD:SOT-23-5", "TLV75733PDBV", "C485517", "B", (22, 19.5),
-     {"1": "VSW", "2": "GND", "3": "VSW", "4": NC, "5": "3V3"})
+part("U4", "Regulator_Linear:TLV75733PDRV", "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm", "TLV75733PDRV", "C2868428", "B", (22, 19.5),
+     {"1": "3V3", "2": NC, "3": "GND", "4": "VSW", "5": NC, "6": "VSW", "7": "GND"})   # thermal-pad package (0.42 W on USB); no vias in the pad
 C("C4", "10uF", "VSW", "GND", (26.5, 19.5), rot=90)
 C("C5", "10uF", "3V3", "GND", (18, 19.5), rot=90)
 R("R13", "100k", "VSW", "BAT_ADC", (16, 24), rot=90)
@@ -110,11 +110,13 @@ C("C6", "100nF", "BAT_ADC", "GND", (19, 27.5), rot=90)
 part("U1", "RF_Module:ESP32-C6-MINI-1", "RF_Module:ESP32-C6-MINI-1", "ESP32-C6-MINI-1-N4", "C5736265", "B", (9, 47),
      {"1": "GND", "2": "GND", "11": "GND", "14": "GND", **{str(i): "GND" for i in range(36, 54)},
       "3": "3V3", "8": "EN", "12": "VBUS_SENSE", "13": "PWR_RD", "5": "BAT_ADC", "6": "LORA_NRST",
-      "9": "IN1", "10": "IN2", "15": "OLED_CS", "16": "LORA_DIO1", "17": "USB_DN", "18": "USB_DP",
+      "9": "IN1", "10": "IN2", "15": "OLED_CS", "16": "LORA_DIO1", "17": "USB_DN_M", "18": "USB_DP_M",
       "19": "KILL", "20": "OLED_RES", "22": "BTN3", "23": "BTN1", "24": "OLED_DC", "25": "LORA_BUSY",
       "26": "SCK", "27": "MOSI", "28": "MISO", "29": "LORA_NSS", "30": "BTN2", "31": "LORA_RXEN",
       "4": NC, "7": NC, "21": NC, "32": NC, "33": NC, "34": NC, "35": NC},
      note="antenna end on the -X board edge, copper keep-out under it")
+R("R27", "22", "USB_DN", "USB_DN_M", (19.7, 48.3))              # series pads next to the MCU (J1 -> U5 -> R -> U1), value tunable
+R("R28", "22", "USB_DP", "USB_DP_M", (19.7, 46.5))
 R("R15", "10k", "3V3", "EN", (21, 44), rot=90)
 C("C7", "1uF", "EN", "GND", (24, 44), rot=90)
 R("R16", "10k", "3V3", "BTN3", (21, 40.5), rot=90)            # IO8 strap must be high for download mode

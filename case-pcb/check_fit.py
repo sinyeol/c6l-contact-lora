@@ -17,6 +17,8 @@ lid = (case["Shell"] & case["Plate"])
 if lid is not None and lid.volume > 0.01:
     bad.append(f"Shell x Plate overlap {lid.volume:.2f} mm3")
 solids = board.solids()
+# OLED header pins after trimming (not in the board STEP): 9 pins, 2.54 pitch, row y 63.79, top = glass height. Untrimmed C492408 pins reach 8.6 mm.
+solids += [Pos(17.84 + 2.54 * i, 63.79, S["z"]["pcb_top"] + P["OLED_TOP"] / 2) * Box(0.64, 0.64, P["OLED_TOP"]) for i in range(9)]
 pcb_body = max(solids, key=lambda s: s.bounding_box().size.X * s.bounding_box().size.Y)   # clamped by standoffs + bosses on purpose
 for s in solids:
     bb = s.bounding_box(); c = bb.center()

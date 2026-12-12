@@ -22,8 +22,9 @@ AO3400A,"Q5,Q6",SOT-23,C20917,Bottom,KILL + VSW discharge (Basic)
 1M,R12,R_0603_1608Metric,C22935,Bottom,KILL hold (Basic)
 BAT54C,"D7,D6",SOT-23,C37704,Bottom,"power button OR, KILL hold diode"
 1uF,"C15,C7",C_0603_1608Metric,C15849,Bottom,incl. EN RC (Basic)
-TLV75733PDBV,U4,SOT-23-5,C485517,Bottom,"3.3V 1A LDO; replaces ME6211 (500mA, too much dropout at Wi-Fi peaks)"
+TLV75733PDRV,U4,WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm,C2868428,Bottom,
 ESP32-C6-MINI-1-N4,U1,ESP32-C6-MINI-1,C5736265,Bottom,"4MB, on-module chip antenna; antenna end on the -X board edge (left strip outside the battery), copper keep-out under the antenna on both layers"
+22,"R27,R28",R_0603_1608Metric,C23345,Bottom,
 E22-900M22S,U6,WIRELM-SMD_E22-900M22S,C411293,Bottom,"SX1262 850-930MHz, TCXO 1.8V; IPEX at module corner -> place in the side strip outside the battery"
 HS154L01W4S01 1.54in OLED,DS1,OLED-TH_HS154L01W4S01,C5139767,Top,hand solder on J4 (1x9 header); not in JLC assembly
 SH-6X6X8H-TP,"SW1,SW2,SW3,SW4",SW-SMD_4P-L6.0-W6.0-P4.50-LS8.8-H8.0,C42416258,Top,"8.0 mm total, body 3.5, stem 3.5, 250 gf"

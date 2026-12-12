@@ -8,8 +8,8 @@
   "unconnected": 0,
   "schematic_parity": 0,
   "erc": 0,
-  "bom_lines": 28,
-  "placed_parts": 68
+  "bom_lines": 29,
+  "placed_parts": 70
  },
  "drc_warnings": [
   {
@@ -215,12 +215,12 @@
    "Note": "incl. EN RC (Basic)"
   },
   {
-   "Comment": "TLV75733PDBV",
+   "Comment": "TLV75733PDRV",
    "Designator": "U4",
-   "Footprint": "SOT-23-5",
-   "LCSC Part #": "C485517",
+   "Footprint": "WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm",
+   "LCSC Part #": "C2868428",
    "Side": "Bottom",
-   "Note": "3.3V 1A LDO; replaces ME6211 (500mA, too much dropout at Wi-Fi peaks)"
+   "Note": ""
   },
   {
    "Comment": "ESP32-C6-MINI-1-N4",
@@ -229,6 +229,14 @@
    "LCSC Part #": "C5736265",
    "Side": "Bottom",
    "Note": "4MB, on-module chip antenna; antenna end on the -X board edge (left strip outside the battery), copper keep-out under the antenna on both layers"
+  },
+  {
+   "Comment": "22",
+   "Designator": "R27,R28",
+   "Footprint": "R_0603_1608Metric",
+   "LCSC Part #": "C23345",
+   "Side": "Bottom",
+   "Note": ""
   },
   {
    "Comment": "E22-900M22S",

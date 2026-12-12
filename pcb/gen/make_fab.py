@@ -19,6 +19,17 @@ def kc(*args):
     return r
 
 
+# ---- no copper on any layer under the Wi-Fi chip antenna (DRC does not see a missing keep-out layer) ----
+import pcbnew
+_b = pcbnew.LoadBoard(PCB)
+_ko = next(z for z in _b.Zones() if z.GetIsRuleArea() and z.GetZoneName() == "WiFi antenna keep-out")
+_c = _ko.GetBoundingBox().Centre()
+for _z in _b.Zones():
+    if not _z.GetIsRuleArea():
+        for _l in _z.GetLayerSet().Seq():
+            assert not _z.GetFilledPolysList(_l).Contains(_c), f"copper under the antenna on {_b.GetLayerName(_l)}"
+assert len(list(_ko.GetLayerSet().Seq())) == _b.GetCopperLayerCount(), "antenna keep-out does not cover every copper layer"
+
 shutil.rmtree(FAB, ignore_errors=True)
 os.makedirs(os.path.join(FAB, "gerber"))
 

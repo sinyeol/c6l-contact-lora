@@ -5,7 +5,7 @@ import pcbnew
 HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = os.path.join(HERE, "..", "c6l-tx.kicad_pcb")
 TMP = os.path.join(HERE, "..", "route", "usb.kicad_pcb")
-USB = ("USB_DP", "USB_DN")
+USB = ("USB_DP", "USB_DN", "USB_DP_M", "USB_DN_M")
 if sys.argv[1] == "export":
     b = pcbnew.LoadBoard(PCB)
     for fp in b.GetFootprints():
