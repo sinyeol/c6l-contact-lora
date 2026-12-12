@@ -16,7 +16,7 @@
  "screws": "M2 machine screw x4 from under the floor through standoff + PCB into M2xL3xOD3.2 inserts in the lid bosses, max length 20.9 mm -> use M2x20 (engages 3.0 mm)",
  "parts": {
   "Shell": {
-   "volume_cm3": 13.31,
+   "volume_cm3": 13.28,
    "valid": true
   },
   "Plate": {
