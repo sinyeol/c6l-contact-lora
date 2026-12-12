@@ -5,7 +5,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = os.path.join(HERE, "..", "c6l-tx.kicad_pcb")
 SES = os.path.join(HERE, "..", "route", "c6l-tx.ses")
 b = pcbnew.LoadBoard(PCB)
+USB = ("USB_DP", "USB_DN")
+pre = [t.Duplicate() for t in b.GetTracks() if t.GetNetname() in USB]      # routed first by usb_first.py
 assert pcbnew.ImportSpecctraSES(b, SES), "SES import failed"
+if not any(t.GetNetname() in USB for t in b.GetTracks()):                   # the session left the protected wires out
+    for t in pre:
+        b.Add(t)
+
+# 4 layers: the two inner layers are unbroken GND planes (routing stays on the outer layers)
+b.SetCopperLayerCount(4)
+src = next(z for z in b.Zones() if not z.GetIsRuleArea() and z.GetNetname() == "GND")
+for layer in (pcbnew.In1_Cu, pcbnew.In2_Cu):
+    z = src.Duplicate(False); z.SetLayer(layer); b.Add(z)
 for t in b.GetTracks():                                  # Freerouting sometimes leaves 0.125 mm stubs
     if t.GetClass() == "PCB_TRACK" and t.GetWidth() < pcbnew.FromMM(0.15):
         t.SetWidth(pcbnew.FromMM(0.15))

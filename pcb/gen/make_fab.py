@@ -24,7 +24,7 @@ os.makedirs(os.path.join(FAB, "gerber"))
 
 # ---- Gerbers + drill -> zip ----
 g = os.path.join(FAB, "gerber")
-kc("pcb", "export", "gerbers", "--layers", "F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts",
+kc("pcb", "export", "gerbers", "--layers", "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts",
    "--subtract-soldermask", "-o", g + "/", PCB)
 kc("pcb", "export", "drill", "--format", "excellon", "--excellon-units", "mm", "--excellon-separate-th",
    "--generate-map", "--map-format", "gerberx2", "-o", g + "/", PCB)

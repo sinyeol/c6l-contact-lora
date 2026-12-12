@@ -1,6 +1,6 @@
 # 송신기 PCB (KiCad 10)
 
-rev A, 2026-12-11 (2026-12-12 검토 수정 반영 — `../docs/부품구성안.md` "rev A 검토 수정"). 56×66 mm 2층 1.6 mm. 결정과 이유는 `../docs/부품구성안.md`, 케이스는 `../case-pcb/`.
+rev A, 2026-12-11 (2026-12-12 검토 수정 반영 — `../docs/부품구성안.md` "rev A 검토 수정"). 56×66 mm 4층 1.6 mm(안쪽 두 층 = 접지면, `gen/import_route.py` 가 넣음. USB 두 선은 `gen/usb_first.py` 가 먼저 배선). 결정과 이유는 `../docs/부품구성안.md`, 케이스는 `../case-pcb/`.
 검토 페이지(3D·렌더·회로도·BOM): https://claude.ai/artifact/HHUDF9LqgXkC776DRaFQUP
 
 ## 파일
