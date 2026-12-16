@@ -1,13 +1,12 @@
 {
- "_note": "mm. 수신기(라즈베리 파이 + RAK5146 + LESOWN 8.8\" 터치) 케이스. 좌표: X = 폭(앞에서 볼 때 왼→오), Y = 깊이(앞→뒤), Z = 높이. 몸통(Shell)은 옆모습(Y-Z) 한 장을 X 로 민 관이라 X1C 에 세워서(옆면이 베드) 출력한다. GUESS 는 실물로 확인할 값.",
  "BED_H": 256,
  "BED": 256,
- "T": 2.5,
+ "T": 3.0,
  "W_IN": 240,
  "THETA": 60,
  "KICK_Y": 14,
  "KICK_ANG": 30,
- "FACE_L": 112,
+ "FACE_L": 122,
  "TOP_L": 69,
  "TOP_ANG": 30,
  "MON_W": 232,
@@ -32,19 +31,10 @@
   70
  ],
  "GRILLE_X_M": 22,
- "BOSS_D": 8.0,
  "INSERT_HOLE": 4.2,
- "CHEEK_T": 12,
- "CHEEK_LIP": 2.0,
  "SCREW_CLR": 3.4,
  "CBORE_D": 6.5,
  "CBORE_DEPTH": 4.0,
- "TRAY_T": 3.0,
- "TRAY_FIT": 0.4,
- "TRAY_X0": 0.5,
- "TRAY_X1": 239.5,
- "TRAY_RAIL_LIP": 3.0,
- "TRAY_RAIL_GAP": 1.0,
  "SO_D": 6.0,
  "SO_H": 5.0,
  "SO_HOLE": 2.2,
@@ -74,7 +64,7 @@
  "RAK_W": 60,
  "RAK_D": 40,
  "RAK_H_ABOVE": 12,
- "RAK_X": 40,
+ "RAK_X": 58,
  "RAK_HOLES_GUESS": [
   [
    4,
@@ -99,13 +89,89 @@
  ],
  "USBC_SCREW_PITCH_GUESS": 20.0,
  "USBC_SCREW_D": 3.2,
- "USBC_X": 16,
- "USBC_Z": 20,
+ "USBC_X": 30,
+ "USBC_Z": 24,
  "SMA_D": 6.6,
- "SMA_X": 70,
+ "SMA_X": 205,
  "SMA_Z": 52,
- "REAR_BOSS_Z": 40,
  "MON_BACK_CLR": 15,
- "_note2": "모니터 케이블은 모니터 뒷덮개를 열고 드라이버 보드에 뒤에서 꽂는다(2026-12-17 사용자). 그래서 옆 플러그 자리는 없고, 모니터 뒤 MON_BACK_CLR 안에 다른 부품이 없어야 한다.",
- "STOP_FIT": 0.3
+ "STOP_FIT": 0.3,
+ "_note": "mm. 수신기 케이스(2026-12-17 개정): 양옆 프레임 2개 + 판 4개(바닥·앞(발끝 포함)·위·뒤)를 M3 볼트로 조립. 좌표: X=폭(앞에서 볼 때 왼→오), Y=깊이(앞→뒤), Z=높이. 모니터 화면은 가운데(사용자 확인). GUESS 는 실측 전 추천값.",
+ "_note2": "모니터 케이블은 모니터 뒷덮개를 열고 드라이버 보드에 뒤에서 꽂는다. 모니터 뒤 MON_BACK_CLR 안에는 다른 부품이 없어야 한다.",
+ "FRAME_T": 10,
+ "FRAME_LIP": 2.0,
+ "GROOVE": 2.0,
+ "GROOVE_FIT": 0.2,
+ "TAB_L": 12,
+ "TAB_H": 10,
+ "TAB_T": 5,
+ "TABS_W": {
+  "bottom": [
+   0.15,
+   0.85
+  ],
+  "rear": [
+   0.2,
+   0.8
+  ],
+  "top": [
+   0.2,
+   0.8
+  ],
+  "front_s": [
+   22,
+   109
+  ]
+ },
+ "RIB_T": 2.0,
+ "RIB_H": 6.0,
+ "RIB_PITCH": 60,
+ "RIB_END_M": 8,
+ "RIB_KEEP": 2.0,
+ "RIBS_W": {
+  "bottom": [
+   10
+  ],
+  "rear": [
+   12,
+   40
+  ],
+  "top": [
+   0.33,
+   0.66
+  ],
+  "front_s": [
+   8.5,
+   28.5,
+   112
+  ]
+ },
+ "SO_BASE_Z": 0,
+ "BUCK_W": 40,
+ "BUCK_D": 25,
+ "BUCK_H_ABOVE": 14,
+ "BUCK_X": 8,
+ "BUCK_HOLES_GUESS": [
+  [
+   3,
+   3
+  ],
+  [
+   37,
+   3
+  ],
+  [
+   3,
+   22
+  ],
+  [
+   37,
+   22
+  ]
+ ],
+ "DC_D": 8.2,
+ "DC_X": 58,
+ "DC_Z": 24,
+ "CORNER_R": 6.0,
+ "ARC_N": 10
 }

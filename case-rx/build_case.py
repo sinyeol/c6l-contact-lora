@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
 """3D-print case for the LoRa receiver (Raspberry Pi + RAK5146 + LESOWN 8.8" 1920x480 touch).
 
-Desk-wedge look taken from DESK-REMOTE's "SK" design: a light body bent around a 60-degree front
-face, a short 30-degree kick at the foot, a top that falls 30 degrees to the rear, beech cheeks on
-both sides and a dot grille.
+Desk-wedge look from DESK-REMOTE's "SK" design: 60-degree front face, a kick at the foot that is
+square to the front face, a top falling 30 degrees to the rear, wood-colour side frames, dot grille.
 
-Parts (all printable on an X1C, 256 mm):
-  Shell   - the side profile (Y-Z) pushed along X: walls, monitor slot rails, tray rails and four
-            screw tubes are all part of the profile, so it prints standing on one open end with no
-            supports. Screen window, dot grilles, USB-C and SMA holes are cut afterwards.
-  CheekL/R- flat side plates (wood-look PLA), outline = profile grown by CHEEK_LIP, counterbored
-            M3 holes into heat-set inserts at both ends of each screw tube.
-  Tray    - flat plate with standoffs for the Pi and the RAK USB board; slides in under the rails.
-Assembly: Pi/RAK on the tray -> cables (monitor cables plug into its driver board from behind) ->
-slide tray and monitor in from one open side -> screw both cheeks on.
+Construction (2026-12-17): two side frames + four printed panels bolted to them with M3 screws.
+  Front  - front face + kick in one piece (they meet at 90 degrees, so it prints face down with no
+           supports); screen window, front dot grille, monitor slot rails.
+  Bottom - standoffs for the Pi, the RAK USB board and the 12 V -> 5 V converter.
+  Top    - plain.
+  Rear   - panel-mount USB-C, 12 V DC jack, SMA antenna, rear dot grille.
+Panels meet at rounded corners (CORNER_R); each seam runs through the middle of its arc, so every
+panel owns half of each corner and still prints outer face down. Each panel ends in a groove cut in
+the frame and carries tabs with heat-set inserts; screws come in from outside the frame. Ribs on
+the inside stiffen the panels where there are no parts.
 
 usage: ~/.venvs/build123d/bin/python build_case.py [params.json] [outdir]
 """
 import json, math, os, sys
-from build123d import (Box, Cylinder, Circle, Polygon, Pos, Plane, Rectangle, Compound,
+from build123d import (Axis, Box, Cylinder, Circle, Polygon, Pos, Plane, Rectangle, Compound,
                        extrude, loft, export_stl, export_step)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,7 +28,7 @@ os.makedirs(OUT, exist_ok=True)
 g = P.get
 warn = []
 
-T, WIN = g("T"), g("W_IN")
+T, WIN, R = g("T"), g("W_IN"), g("CORNER_R")
 th, ka, ta = (math.radians(g(k)) for k in ("THETA", "KICK_ANG", "TOP_ANG"))
 U = (math.cos(th), math.sin(th))            # along the front face, up and back (Y, Z)
 V = (math.sin(th), -math.cos(th))           # into the case, normal to the front face
@@ -37,7 +37,7 @@ FOOT = (0.0, KZ)
 
 
 def F(s, n):
-    """front-face coords (s along the face from the foot, n inward) -> (Y, Z)"""
+    """front-face coords (s along the outer face from the sharp foot, n inward) -> (Y, Z)"""
     return (FOOT[0] + s * U[0] + n * V[0], FOOT[1] + s * U[1] + n * V[1])
 
 
@@ -46,24 +46,29 @@ def SN(y, z):
     return dy * U[0] + dz * U[1], dy * V[0] + dz * V[1]
 
 
-# ---- outer profile, CCW in (Y right, Z up) ----
+# ---- sharp outer profile, CCW in (Y right, Z up). corner i = OUTER[i], segment k = OUTER[k] -> OUTER[k+1]
 P2 = F(g("FACE_L"), 0)
 P3 = (P2[0] + g("TOP_L") * math.cos(ta), P2[1] - g("TOP_L") * math.sin(ta))
 OUTER = [(g("KICK_Y"), 0.0), (P3[0], 0.0), P3, P2, FOOT]
+SEG = {"bottom": 0, "rear": 1, "top": 2, "front": 3, "kick": 4}
 DEPTH, HEIGHT = P3[0], P2[1]
+N = len(OUTER)
+
+
+def unit(a):
+    l = math.hypot(*a)
+    return (a[0] / l, a[1] / l)
 
 
 def offset_poly(pts, d):
     """offset a convex CCW polygon inward by d (negative = outward), sharp corners"""
-    n = len(pts)
     lines = []
-    for i in range(n):
-        (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % n]
-        L = math.hypot(x1 - x0, y1 - y0)
-        nx, ny = -(y1 - y0) / L, (x1 - x0) / L       # inward normal for CCW
+    for i in range(len(pts)):
+        (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % len(pts)]
+        nx, ny = unit((-(y1 - y0), x1 - x0))
         lines.append(((x0 + nx * d, y0 + ny * d), (x1 - x0, y1 - y0)))
     out = []
-    for i in range(n):
+    for i in range(len(pts)):
         (a, da), (b, db) = lines[i - 1], lines[i]
         den = da[0] * db[1] - da[1] * db[0]
         t = ((b[0] - a[0]) * db[1] - (b[1] - a[1]) * db[0]) / den
@@ -71,79 +76,227 @@ def offset_poly(pts, d):
     return out
 
 
-INNER = offset_poly(OUTER, T)
-REAR_IN = P3[0] - T
+INNER = offset_poly(OUTER, T)                # sharp inner corners; straight inner faces lie on these lines
+
+
+def corner_arcs(pts, r):
+    """for each corner of a convex CCW polygon: arc centre, start/end angles (outward normals of the
+    incoming/outgoing edges) and the radius r, so the arc is tangent to both edges"""
+    arcs = []
+    for i in range(len(pts)):
+        a, c, b = pts[i - 1], pts[i], pts[(i + 1) % len(pts)]
+        d1, d2 = unit((c[0] - a[0], c[1] - a[1])), unit((b[0] - c[0], b[1] - c[1]))
+        n1, n2 = (d1[1], -d1[0]), (d2[1], -d2[0])           # outward normals
+        alpha = math.pi - math.acos(max(-1, min(1, d1[0] * d2[0] + d1[1] * d2[1])))
+        bis = unit((-d1[0] + d2[0], -d1[1] + d2[1]))
+        dist = r / math.sin(alpha / 2)
+        ctr = (c[0] + bis[0] * dist, c[1] + bis[1] * dist)
+        a0, a1 = math.atan2(n1[1], n1[0]), math.atan2(n2[1], n2[0])
+        while a1 < a0:
+            a1 += 2 * math.pi
+        arcs.append((ctr, a0, a1))
+    return arcs
+
+
+ARCS = corner_arcs(OUTER, R)
+RI = max(R - T, 0.3)
+AN = g("ARC_N")
+
+
+def arc_pts(i, r, t0, t1):
+    """points on corner i's arc (shared centre) at radius r, from fraction t0 to t1 of the sweep"""
+    ctr, a0, a1 = ARCS[i]
+    k = max(2, int(AN * abs(t1 - t0)) + 1)
+    return [(ctr[0] + r * math.cos(a0 + (a1 - a0) * (t0 + (t1 - t0) * j / (k - 1))),
+             ctr[1] + r * math.sin(a0 + (a1 - a0) * (t0 + (t1 - t0) * j / (k - 1)))) for j in range(k)]
+
+
+def rounded(r_out_add=0.0, r_in=None):
+    """full rounded outline at radius R + r_out_add around the shared corner centres"""
+    pts = []
+    for i in range(N):
+        pts += arc_pts(i, (R + r_out_add) if r_in is None else r_in, 0, 1)
+    return pts
+
+
+INNER_R = rounded(r_in=RI)
+
+
+def panel_poly(segs):
+    """2D panel region for a run of consecutive segments: from the middle of the first corner's arc
+    to the middle of the last corner's arc, outer arc radius R, inner arc radius R - T"""
+    k0, k1 = segs[0], segs[-1]
+    corners = [k0] + [(k + 1) % N for k in segs]
+    outer, inner = [], []
+    for j, c in enumerate(corners):
+        t0 = 0.5 if j == 0 else 0.0
+        t1 = 0.5 if j == len(corners) - 1 else 1.0
+        outer += arc_pts(c, R, t0, t1)
+        inner += arc_pts(c, RI, t0, t1)
+    return outer + inner[::-1]
 
 
 def inside(pt, poly, m=0.0):
-    """point inside convex CCW polygon with margin m"""
     for i in range(len(poly)):
         (x0, y0), (x1, y1) = poly[i], poly[(i + 1) % len(poly)]
         L = math.hypot(x1 - x0, y1 - y0)
+        if L < 1e-9:
+            continue
         if ((x1 - x0) * (pt[1] - y0) - (y1 - y0) * (pt[0] - x0)) / L < m:
             return False
     return True
 
 
-def corner_boss(i, r):
-    n = len(INNER)
-    c, a, b = INNER[i], INNER[i - 1], INNER[(i + 1) % n]
-    e1 = ((a[0] - c[0]), (a[1] - c[1])); e2 = ((b[0] - c[0]), (b[1] - c[1]))
-    l1, l2 = math.hypot(*e1), math.hypot(*e2)
-    e1 = (e1[0] / l1, e1[1] / l1); e2 = (e2[0] / l2, e2[1] / l2)
-    alpha = math.acos(max(-1, min(1, e1[0] * e2[0] + e1[1] * e2[1])))
-    bx, by = e1[0] + e2[0], e1[1] + e2[1]
-    bl = math.hypot(bx, by)
-    d = r / math.sin(alpha / 2)
-    return (c[0] + bx / bl * d, c[1] + by / bl * d)
+def seg_frame(k):
+    """inner-face frame of segment k: start point (sharp inner corner), unit direction, inward normal,
+    and the straight part of the inner face (w range) between the two corner arcs"""
+    a, b = INNER[k], INNER[(k + 1) % N]
+    e = unit((b[0] - a[0], b[1] - a[1]))
+    nrm = (-e[1], e[0])
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    def tan_off(i):
+        ctr, a0, a1 = ARCS[i]
+        return RI / math.tan((math.pi - (a1 - a0)) / 2)
+    return a, e, nrm, L, tan_off(k), L - tan_off((k + 1) % N)
 
 
-RB = g("BOSS_D") / 2
-BOSSES = {"발끝": corner_boss(4, RB), "앞 위": corner_boss(3, RB), "뒤 위": corner_boss(2, RB),
-          "뒤 가운데": (REAR_IN - RB, g("REAR_BOSS_Z"))}
+def at(k, w, h=0.0):
+    a, e, nrm, *_ = seg_frame(k)
+    return (a[0] + e[0] * w + nrm[0] * h, a[1] + e[1] * w + nrm[1] * h)
 
-# ---- monitor slot (face coords) ----
-S0 = g("MON_S0"); MT = g("MON_T") + g("MON_FIT"); S1 = S0 + g("MON_H") + g("MON_FIT")
-RW, LW, LT = g("RAIL_W"), g("LIP_W"), g("LIP_T")
-rail_lo = [F(S0 - RW, T - 0.5), F(S0, T - 0.5), F(S0, T + MT), F(S0 + LW, T + MT), F(S0 + LW, T + MT + LT), F(S0 - RW, T + MT + LT)]
-rail_hi = [F(S1 + RW, T - 0.5), F(S1, T - 0.5), F(S1, T + MT), F(S1 - LW, T + MT), F(S1 - LW, T + MT + LT), F(S1 + RW, T + MT + LT)]
-if not inside(F(S1 + RW, T + MT + LT), INNER, 0.0):
-    warn.append("위 레일이 몸통 안쪽을 벗어남 — FACE_L 을 늘리거나 MON_S0 을 내릴 것")
 
-# ---- tray rails ----
-TT, GAP, LIP, FIT = g("TRAY_T"), g("TRAY_RAIL_GAP"), g("TRAY_RAIL_LIP"), g("TRAY_FIT")
-Z_LIP0 = T + TT + GAP; Z_LIP1 = Z_LIP0 + LT
-Y_A = INNER[0][0] + RW + 0.5                 # front post stands on the floor just behind the kick
-post = [(Y_A - RW, T - 0.5), (Y_A, T - 0.5), (Y_A, Z_LIP0), (Y_A + LIP, Z_LIP0), (Y_A + LIP, Z_LIP1), (Y_A - RW, Z_LIP1)]
-rear_lip = [(REAR_IN + 0.5, Z_LIP0), (REAR_IN + 0.5, Z_LIP1), (REAR_IN - LIP, Z_LIP1), (REAR_IN - LIP, Z_LIP0)]
-TRAY_Y0, TRAY_Y1 = Y_A + FIT / 2, REAR_IN - FIT / 2
-Z_TRAY_TOP = T + TT
-Z_BOARD = Z_TRAY_TOP + g("SO_H")
-SO_Y_MIN, SO_Y_MAX = Y_A + LIP + g("SO_D") / 2 + 0.3, REAR_IN - LIP - g("SO_D") / 2 + 0.3
-SO_Y_MAX -= 0.6
+def local_box(k, x0, x1, pt, along, inward):
+    """box spanning X x0..x1, centred on (Y,Z) point pt, size `along` the face and `inward` normal to it"""
+    _, e, nrm, *_ = seg_frame(k)
+    return Plane(origin=((x0 + x1) / 2, pt[0], pt[1]), x_dir=(1, 0, 0), z_dir=(0, nrm[0], nrm[1])) * Box(x1 - x0, along, inward)
 
 
 def sk(pts):
     return Polygon(*pts, align=None)
 
 
-# ---- shell profile ----
-prof = sk(OUTER) - sk(INNER)
-prof = prof + (sk(rail_lo) & sk(OUTER)) + (sk(rail_hi) & sk(OUTER)) + sk(post) + sk(rear_lip)
-for c in BOSSES.values():
-    prof = prof + Pos(*c) * Circle(RB)
-for c in BOSSES.values():
-    prof = prof - Pos(*c) * Circle(g("INSERT_HOLE") / 2)
-shell = extrude(Plane.YZ * prof, WIN, dir=(1, 0, 0))
+REAR_IN = P3[0] - T
+
+# ---- monitor slot (on the front panel, face coords) ----
+S0 = g("MON_S0"); MT = g("MON_T") + g("MON_FIT"); S1 = S0 + g("MON_H") + g("MON_FIT")
+RW, LW, LT = g("RAIL_W"), g("LIP_W"), g("LIP_T")
+rail_lo = [F(S0 - RW, T - 0.5), F(S0, T - 0.5), F(S0, T + MT), F(S0 + LW, T + MT), F(S0 + LW, T + MT + LT), F(S0 - RW, T + MT + LT)]
+rail_hi = [F(S1 + RW, T - 0.5), F(S1, T - 0.5), F(S1, T + MT), F(S1 - LW, T + MT), F(S1 - LW, T + MT + LT), F(S1 + RW, T + MT + LT)]
+for poly, nm in ((rail_lo, "아래"), (rail_hi, "위")):
+    if not all(inside(p, INNER_R, -0.6) for p in poly):
+        warn.append(f"{nm} 모니터 레일이 몸통 안쪽을 벗어남")
+s_front_in0 = SN(*INNER[4])[0]                 # s of the sharp inner foot corner
+_, _, _, _, fw0, fw1 = seg_frame(SEG["front"])  # front face straight part, measured from INNER[3] (top) downward
 
 
-def p3(y, z, x=0.0):
-    return (x, y, z)
+def front_s_ok(s, half):
+    """is [s-half, s+half] on the straight inner front face?"""
+    a, e, nrm, L, w0, w1 = seg_frame(SEG["front"])
+    # front segment runs from the top corner (w=0) down to the foot (w=L); convert s -> w
+    w = SN(*a)[0] - s
+    return w0 <= w - half and w + half <= w1
 
 
-cuts = []
-# screen window: active area + WIN_M, 45-degree chamfer out to the front face (active area centred: GUESS)
-sc = S0 + g("MON_FIT") / 2 + g("MON_H") / 2
+# ---- tabs (bolt points) ----
+TL, TH, TTk = g("TAB_L"), g("TAB_H"), g("TAB_T")
+TABS = {"front": [], "bottom": [], "rear": [], "top": []}
+for name in ("bottom", "rear", "top"):
+    k = SEG[name]
+    _, _, _, L, w0, w1 = seg_frame(k)
+    for f in g("TABS_W")[name]:
+        w = w0 + (w1 - w0) * f
+        if w - TL / 2 < w0 or w + TL / 2 > w1:
+            warn.append(f"{name} 판 탭(w {w:.1f})이 둥근 모서리에 걸림")
+        TABS[name].append((k, at(k, w), at(k, w, TH / 2)))
+for s in g("TABS_W")["front_s"]:
+    if not front_s_ok(s, TL / 2):
+        warn.append(f"앞판 탭(s {s})이 둥근 모서리에 걸림")
+    if S0 - RW - 1 < s + TL / 2 and s - TL / 2 < S1 + RW + 1:
+        warn.append(f"앞판 탭(s {s})이 모니터 슬롯과 겹침 — 모니터가 못 들어감")
+    TABS["front"].append((SEG["front"], F(s, T), F(s, T + TH / 2)))
+BOLTS = [b for v in TABS.values() for (_, _, b) in v]
+
+
+def tab_solids(name):
+    out = []
+    for k, p_face, p_bolt in TABS[name]:
+        _, e, nrm, *_ = seg_frame(k)
+        ctr = (p_face[0] + nrm[0] * TH / 2, p_face[1] + nrm[1] * TH / 2)
+        for x0, x1 in ((0, TTk), (WIN - TTk, WIN)):
+            t = local_box(k, x0, x1, ctr, TL, TH)
+            t = t.cut(Plane(origin=((x0 + x1) / 2, p_bolt[0], p_bolt[1]), z_dir=(1, 0, 0)) * Cylinder(g("INSERT_HOLE") / 2, TTk + 0.2))
+            out.append(t)
+    return out
+
+
+# ---- boards on the bottom panel ----
+Z_FLOOR = T
+Z_BOARD = Z_FLOOR + g("SO_H")
+PI_Y_REAR = REAR_IN - g("PI_REAR_GAP")
+BOARDS = [("파이", g("PI_X"), g("PI_W"), g("PI_D"), g("PI_H_ABOVE"), g("PI_HOLES")),
+          ("RAK 보드", g("RAK_X"), g("RAK_W"), g("RAK_D"), g("RAK_H_ABOVE"), g("RAK_HOLES_GUESS")),
+          ("12V→5V 변환기", g("BUCK_X"), g("BUCK_W"), g("BUCK_D"), g("BUCK_H_ABOVE"), g("BUCK_HOLES_GUESS"))]
+
+# ---- ribs ----
+RT, RH, RK = g("RIB_T"), g("RIB_H"), g("RIB_KEEP")
+RX0, RX1 = TTk + 1.5, WIN - TTk - 1.5
+
+
+def ribs_for(k, w_list, w_lo, w_hi, keep):
+    """longitudinal ribs (along X) at w positions + transverse ribs every RIB_PITCH, minus keepouts"""
+    rs = []
+    for w in w_list:
+        rs.append(local_box(k, RX0, RX1, at(k, w, RH / 2), RT, RH))
+    n = max(1, int((RX1 - RX0) // g("RIB_PITCH")))
+    for j in range(1, n + 1):
+        x = RX0 + (RX1 - RX0) * j / (n + 1)
+        wm = (w_lo + w_hi) / 2
+        rs.append(local_box(k, x - RT / 2, x + RT / 2, at(k, wm, RH / 2), w_hi - w_lo, RH))
+    if keep:
+        rs = [r.cut(*keep) for r in rs]
+    return rs
+
+
+def kbox(x0, x1, y0, y1, z0, z1):
+    return Pos((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) * Box(x1 - x0, y1 - y0, z1 - z0)
+
+
+def front_band(s0, s1):
+    """keepout covering a band of the front face (all X), deep enough to hold any rib"""
+    a, b = F(s0, -1), F(s1, -1)
+    ctr = F((s0 + s1) / 2, T + 15)
+    return Plane(origin=(WIN / 2, ctr[0], ctr[1]), x_dir=(1, 0, 0), z_dir=(0, V[0], V[1])) * Box(WIN + 20, s1 - s0, 34)
+
+
+# ---------------- panels ----------------
+G_, GF = g("GROOVE"), g("GROOVE_FIT")
+
+
+def panel_base(segs, extra2d=()):
+    prof = sk(panel_poly(segs))
+    for e2 in extra2d:
+        prof = prof + e2
+    return Pos(-G_, 0, 0) * extrude(Plane.YZ * prof, WIN + 2 * G_, dir=(1, 0, 0))
+
+
+gd, gp = g("GRILLE_D"), g("GRILLE_P")
+rowp = gp * math.sqrt(3) / 2
+cnt = {}
+
+# front (+ kick)
+front = panel_base([SEG["front"], SEG["kick"]], [sk(rail_lo) & sk(OUTER), sk(rail_hi) & sk(OUTER)])
+for t in tab_solids("front"):
+    front = front + t
+gs0, gs1 = g("FRONT_GRILLE_S")
+fk = [front_band(S0 - RW - 1.5, S1 + RW + 1.5), front_band(gs0 - gd / 2 - RK, gs1 + gd / 2 + RK)]
+fa, fe, fn, fL, fw0_, fw1_ = seg_frame(SEG["front"])
+for s in g("RIBS_W")["front_s"]:
+    if not front_s_ok(s, RT / 2 + 0.5):
+        warn.append(f"앞판 리브(s {s})가 둥근 모서리에 걸림 — 뺌")
+        continue
+    r = Plane(origin=(WIN / 2, *F(s, T + RH / 2)), x_dir=(1, 0, 0), z_dir=(0, V[0], V[1])) * Box(RX1 - RX0, RT, RH)
+    front = front + r.cut(*fk)
+sc = S0 + g("MON_FIT") / 2 + g("MON_H") / 2   # screen centred in the monitor (user, 2026-12-17)
 aw, ah = g("MON_AA_W") + 2 * g("WIN_M"), g("MON_AA_H") + 2 * g("WIN_M")
 zdir = (0, -V[0], -V[1])
 
@@ -153,164 +306,185 @@ def face_plane(s, n, x):
     return Plane(origin=(x, y, z), x_dir=(1, 0, 0), z_dir=zdir)
 
 
-win = loft([face_plane(sc, T + 0.05, WIN / 2) * Rectangle(aw, ah),
-            face_plane(sc, -0.05, WIN / 2) * Rectangle(aw + 2 * (T + 0.1), ah + 2 * (T + 0.1))], ruled=True)
-cuts.append(win)
-
-gd, gp = g("GRILLE_D"), g("GRILLE_P")
-rowp = gp * math.sqrt(3) / 2
-
-
-def near_boss(y, z):
-    return any(math.hypot(y - c[0], z - c[1]) < RB + gd / 2 + 1.2 for c in BOSSES.values())
-
-
-nfront = nrear = 0
-s, row = g("FRONT_GRILLE_S")[0], 0
-while s <= g("FRONT_GRILLE_S")[1] + 1e-6:
+cuts = [loft([face_plane(sc, T + 0.05, WIN / 2) * Rectangle(aw, ah),
+              face_plane(sc, -0.05, WIN / 2) * Rectangle(aw + 2 * (T + 0.1), ah + 2 * (T + 0.1))], ruled=True)]
+s, row, cnt["front"] = gs0, 0, 0
+while s <= gs1 + 1e-6:
     x = g("GRILLE_X_M") + (gp / 2 if row % 2 else 0)
     while x <= WIN - g("GRILLE_X_M") + 1e-6:
         y, z = F(s, T / 2)
-        if not near_boss(y, z):
-            cuts.append(Plane(origin=(x, y, z), z_dir=(0, V[0], V[1])) * Cylinder(gd / 2, T + 1)); nfront += 1
+        cuts.append(Plane(origin=(x, y, z), z_dir=(0, V[0], V[1])) * Cylinder(gd / 2, T + 1)); cnt["front"] += 1
         x += gp
     s += rowp; row += 1
-zr, row = g("REAR_GRILLE_Z")[0], 0
-while zr <= g("REAR_GRILLE_Z")[1] + 1e-6:
+front = front.cut(*cuts)
+
+# bottom
+kb = SEG["bottom"]
+_, _, _, _, bw0, bw1 = seg_frame(kb)
+bottom = panel_base([kb])
+for t in tab_solids("bottom"):
+    bottom = bottom + t
+bkeep = []
+for name, x0, w, d, hgt, holes in BOARDS:
+    bkeep.append(kbox(x0 - RK - 1, x0 + w + RK + 1, PI_Y_REAR - d - RK - 1, PI_Y_REAR + RK + 1, Z_FLOOR - 1, Z_FLOOR + 30))
+    for hx, hy in holes:
+        x, y = x0 + hx, PI_Y_REAR - hy
+        so = Pos(x, y, Z_FLOOR + g("SO_H") / 2 - 0.25) * Cylinder(g("SO_D") / 2, g("SO_H") + 0.5)
+        so = so.cut(Pos(x, y, Z_FLOOR + g("SO_H") / 2) * Cylinder(g("SO_HOLE") / 2, g("SO_H") + 1))
+        bottom = bottom + so
+        if not (TTk + 2 < x < WIN - TTk - 2):
+            warn.append(f"{name} 기둥(X {x:.1f})이 판 끝 탭과 가까움")
+for r in ribs_for(kb, [bw0 + w for w in g("RIBS_W")["bottom"]], bw0 + g("RIB_END_M"), bw1 - g("RIB_END_M"), bkeep):
+    bottom = bottom + r
+
+# rear
+kr = SEG["rear"]
+_, _, _, _, rw0, rw1 = seg_frame(kr)
+rear = panel_base([kr])
+for t in tab_solids("rear"):
+    rear = rear + t
+yr = P3[0] - T / 2
+uw, uh = g("USBC_HOLE")
+holes_r = [("USB-C", g("USBC_X"), g("USBC_Z"), max(uw + 2 * 0, g("USBC_SCREW_PITCH_GUESS") + g("USBC_SCREW_D")) / 2, uh / 2),
+           ("12V DC", g("DC_X"), g("DC_Z"), g("DC_D") / 2, g("DC_D") / 2),
+           ("SMA", g("SMA_X"), g("SMA_Z"), g("SMA_D") / 2, g("SMA_D") / 2)]
+gz0, gz1 = g("REAR_GRILLE_Z")
+rkeep = [kbox(x - hx - 6, x + hx + 6, REAR_IN - 30, P3[0] + 1, z - hz - 6, z + hz + 6) for _, x, z, hx, hz in holes_r]
+rkeep.append(kbox(-5, WIN + 5, REAR_IN - 30, P3[0] + 1, gz0 - gd / 2 - RK, gz1 + gd / 2 + RK))
+for r in ribs_for(kr, [rw0 + w for w in g("RIBS_W")["rear"]], rw0 + g("RIB_END_M"), rw1 - g("RIB_END_M"), rkeep):
+    rear = rear + r
+cuts = [Pos(g("USBC_X"), yr, g("USBC_Z")) * Box(uw, T + 1, uh)]
+for dx in (-1, 1):
+    cuts.append(Plane(origin=(g("USBC_X") + dx * g("USBC_SCREW_PITCH_GUESS") / 2, yr, g("USBC_Z")), z_dir=(0, 1, 0)) * Cylinder(g("USBC_SCREW_D") / 2, T + 1))
+cuts.append(Plane(origin=(g("DC_X"), yr, g("DC_Z")), z_dir=(0, 1, 0)) * Cylinder(g("DC_D") / 2, T + 1))
+cuts.append(Plane(origin=(g("SMA_X"), yr, g("SMA_Z")), z_dir=(0, 1, 0)) * Cylinder(g("SMA_D") / 2, T + 1))
+zr, row, cnt["rear"] = gz0, 0, 0
+while zr <= gz1 + 1e-6:
     x = g("GRILLE_X_M") + (gp / 2 if row % 2 else 0)
     while x <= WIN - g("GRILLE_X_M") + 1e-6:
-        if not near_boss(P3[0] - T / 2, zr):
-            cuts.append(Plane(origin=(x, P3[0] - T / 2, zr), z_dir=(0, 1, 0)) * Cylinder(gd / 2, T + 1)); nrear += 1
+        cuts.append(Plane(origin=(x, yr, zr), z_dir=(0, 1, 0)) * Cylinder(gd / 2, T + 1)); cnt["rear"] += 1
         x += gp
     zr += rowp; row += 1
-
-# rear: panel-mount USB-C (GUESS: slot + two M3 at USBC_SCREW_PITCH_GUESS) and SMA bulkhead
-uw, uh = g("USBC_HOLE")
-cuts.append(Pos(g("USBC_X"), P3[0] - T / 2, g("USBC_Z")) * Box(uw, T + 1, uh))
-for dx in (-1, 1):
-    cuts.append(Plane(origin=(g("USBC_X") + dx * g("USBC_SCREW_PITCH_GUESS") / 2, P3[0] - T / 2, g("USBC_Z")), z_dir=(0, 1, 0)) * Cylinder(g("USBC_SCREW_D") / 2, T + 1))
-cuts.append(Plane(origin=(g("SMA_X"), P3[0] - T / 2, g("SMA_Z")), z_dir=(0, 1, 0)) * Cylinder(g("SMA_D") / 2, T + 1))
-for name, z, half in (("USB-C", g("USBC_Z"), max(uh, g("USBC_SCREW_D")) / 2 + 4), ("SMA", g("SMA_Z"), g("SMA_D") / 2 + 4)):
-    for bn, c in BOSSES.items():
-        if abs(c[1] - z) < RB + half and c[0] > DEPTH - 15:
-            warn.append(f"{name} 구멍(Z {z})이 나사관 '{bn}'(Z {c[1]:.1f})과 가까움 — 너트·커넥터 자리 부족")
-    if g("REAR_GRILLE_Z")[0] - gd / 2 < z + half - 4 + 1 and z - half + 4 - 1 < g("REAR_GRILLE_Z")[1] + gd / 2:
+rear = rear.cut(*cuts)
+rz0, rz1 = at(kr, rw0)[1], at(kr, rw1)[1]
+for name, x, z, hx, hz in holes_r:
+    if not (rz0 + 1 < z - hz and z + hz < rz1 - 1):
+        warn.append(f"{name} 구멍(Z {z})이 뒷판 곧은 부분({rz0:.1f}–{rz1:.1f}) 밖")
+    if gz0 - gd / 2 - 1 < z + hz and z - hz < gz1 + gd / 2 + 1:
         warn.append(f"{name} 구멍이 뒤 그릴 줄과 겹침")
-    if z + half > P3[1] - T:
-        warn.append(f"{name} 구멍이 뒷벽 높이를 넘음")
+    for k_, p_face, p_bolt in TABS["rear"]:
+        if (x - hx < TTk + 6 or x + hx > WIN - TTk - 6) and abs(z - p_bolt[1]) < hz + TL / 2 + 2:
+            warn.append(f"{name} 구멍이 뒷판 탭과 가까움")
+if not (rz0 < gz0 - gd / 2 and gz1 + gd / 2 < rz1):
+    warn.append("뒤 그릴이 뒷판 곧은 부분 밖")
 
-shell = shell.cut(*cuts)
+# top
+kt = SEG["top"]
+_, _, _, _, tw0, tw1 = seg_frame(kt)
+top = panel_base([kt])
+for t in tab_solids("top"):
+    top = top + t
+for r in ribs_for(kt, [tw0 + (tw1 - tw0) * f for f in g("RIBS_W")["top"]], tw0 + g("RIB_END_M"), tw1 - g("RIB_END_M"), []):
+    top = top + r
 
-# ---- cheeks ----
-CT, CL = g("CHEEK_T"), g("CHEEK_LIP")
-CHEEK_OUT = offset_poly(OUTER, -CL)
+# ---------------- side frames ----------------
+FT, FL = g("FRAME_T"), g("FRAME_LIP")
+FRAME_OUT = rounded(r_out_add=FL)
+GROOVE_RING = sk(rounded(r_out_add=GF)) - sk(rounded(r_in=max(RI - GF, 0.2)))
 
 
-def cheek(x_in, outward):
-    prof_c = sk(CHEEK_OUT)
-    for c in BOSSES.values():
-        prof_c = prof_c - Pos(*c) * Circle(g("SCREW_CLR") / 2)
-    body = extrude(Plane.YZ * prof_c, CT, dir=(1, 0, 0))          # X 0..CT
-    for c in BOSSES.values():
-        body = body.cut(Plane(origin=(CT - g("CBORE_DEPTH") / 2, c[0], c[1]), z_dir=(1, 0, 0)) * Cylinder(g("CBORE_D") / 2, g("CBORE_DEPTH") + 0.02))
-    # stop block in the monitor slot so the monitor (shorter than W_IN) stays centred behind the window
-    stop = (WIN - g("MON_W")) / 2 - g("STOP_FIT")
+def frame():
+    prof = sk(FRAME_OUT)
+    for b in BOLTS:
+        prof = prof - Pos(*b) * Circle(g("SCREW_CLR") / 2)
+    body = extrude(Plane.YZ * prof, FT, dir=(1, 0, 0))                     # X 0..FT, inner face at X=0
+    body = body.cut(extrude(Plane.YZ * GROOVE_RING, G_ + 0.01, dir=(1, 0, 0)))
+    for b in BOLTS:
+        body = body.cut(Plane(origin=(FT - g("CBORE_DEPTH") / 2, b[0], b[1]), z_dir=(1, 0, 0)) * Cylinder(g("CBORE_D") / 2, g("CBORE_DEPTH") + 0.02))
+    stop = (WIN - g("MON_W")) / 2 - g("STOP_FIT")         # keeps the monitor centred behind the window
     if stop > 0.4:
         blk = sk([F(S0 + 6, T + 1), F(S1 - 6, T + 1), F(S1 - 6, T + MT - 1), F(S0 + 6, T + MT - 1)])
         body = body + extrude(Plane.YZ * blk, stop, dir=(-1, 0, 0))
-    return Pos(x_in, 0, 0) * body if outward > 0 else Pos(x_in, 0, 0) * body.mirror(Plane.YZ)
+    return body
 
 
-cheek_r = cheek(WIN, +1)
-cheek_l = cheek(0, -1)
+fr = frame()
+frame_r = Pos(WIN, 0, 0) * fr
+frame_l = fr.mirror(Plane.YZ)
 
-# ---- tray + standoffs ----
-X0, X1 = g("TRAY_X0"), g("TRAY_X1")
-tray = Pos((X0 + X1) / 2, (TRAY_Y0 + TRAY_Y1) / 2, T + TT / 2) * Box(X1 - X0, TRAY_Y1 - TRAY_Y0, TT)
-PI_Y_REAR = REAR_IN - g("PI_REAR_GAP")
-
-
-def board(x0, y_rear, holes, name):
-    sos = []
-    for hx, hy in holes:
-        x, y = x0 + hx, y_rear - hy
-        if not (SO_Y_MIN <= y <= SO_Y_MAX):
-            warn.append(f"{name} 기둥(Y {y:.1f})이 트레이 레일 립 밑에 걸림 — 허용 {SO_Y_MIN:.1f}–{SO_Y_MAX:.1f}")
-        if not (X0 + 3 <= x <= X1 - 3):
-            warn.append(f"{name} 기둥(X {x:.1f})이 트레이 밖")
-        sos.append(Pos(x, y, Z_TRAY_TOP + g("SO_H") / 2) * Cylinder(g("SO_D") / 2, g("SO_H")))
-    return sos
-
-
-pi_so = board(g("PI_X"), PI_Y_REAR, g("PI_HOLES"), "파이")
-rak_so = board(g("RAK_X"), PI_Y_REAR, g("RAK_HOLES_GUESS"), "RAK 보드")
-for so in pi_so + rak_so:
-    tray = tray + so
-for hx, hy in g("PI_HOLES"):
-    tray = tray.cut(Pos(g("PI_X") + hx, PI_Y_REAR - hy, Z_TRAY_TOP) * Cylinder(g("SO_HOLE") / 2, 2 * g("SO_H")))
-for hx, hy in g("RAK_HOLES_GUESS"):
-    tray = tray.cut(Pos(g("RAK_X") + hx, PI_Y_REAR - hy, Z_TRAY_TOP) * Cylinder(g("SO_HOLE") / 2, 2 * g("SO_H")))
-
-# ---- reference bodies (not printed) ----
+# ---------------- references ----------------
 mon_c = F(sc, T + MT / 2)
-mon = Plane(origin=(WIN / 2, mon_c[0], mon_c[1]), x_dir=(1, 0, 0), z_dir=zdir) * Box(g("MON_W"), g("MON_H"), g("MON_T"))
-pi_top = Z_BOARD + 1.6 + g("PI_H_ABOVE")
-ref_pi = Pos(g("PI_X") + g("PI_W") / 2, PI_Y_REAR - g("PI_D") / 2, (Z_BOARD + pi_top) / 2) * Box(g("PI_W"), g("PI_D"), pi_top - Z_BOARD)
-rak_top = Z_BOARD + 1.6 + g("RAK_H_ABOVE")
-ref_rak = Pos(g("RAK_X") + g("RAK_W") / 2, PI_Y_REAR - g("RAK_D") / 2, (Z_BOARD + rak_top) / 2) * Box(g("RAK_W"), g("RAK_D"), rak_top - Z_BOARD)
-ref_ant = Pos(g("SMA_X"), P3[0] + 6, g("SMA_Z") + 45) * Cylinder(5, 100)
+ref_mon = Plane(origin=(WIN / 2, mon_c[0], mon_c[1]), x_dir=(1, 0, 0), z_dir=zdir) * Box(g("MON_W"), g("MON_H"), g("MON_T"))
+refs = {"ref_monitor": ref_mon,
+        "ref_antenna": Pos(g("SMA_X"), P3[0] + 6, g("SMA_Z") + 45) * Cylinder(5, 100)}
+tops = {}
+for name, x0, w, d, hgt, holes in BOARDS:
+    top_z = Z_BOARD + 1.6 + hgt
+    tops[name] = top_z
+    refs[{"파이": "ref_pi", "RAK 보드": "ref_rak"}.get(name, "ref_buck")] = \
+        Pos(x0 + w / 2, PI_Y_REAR - d / 2, (Z_BOARD + top_z) / 2) * Box(w, d, top_z - Z_BOARD)
 
-# ---- clearance checks (Y-Z) ----
+# ---------------- checks ----------------
 s_lo, s_hi = S0 - RW - 1, S1 + RW + 1
 n_back = T + MT + LT + g("MON_BACK_CLR")
-for name, x0, w, d, top in (("파이", g("PI_X"), g("PI_W"), g("PI_D"), pi_top), ("RAK 보드", g("RAK_X"), g("RAK_W"), g("RAK_D"), rak_top)):
-    yf, yr = PI_Y_REAR - d, PI_Y_REAR
-    for (y, z) in ((yf, top), (yr, top), (yf, Z_BOARD)):
+for name, x0, w, d, hgt, holes in BOARDS:
+    yf, yb = PI_Y_REAR - d, PI_Y_REAR
+    for (y, z) in ((yf, tops[name]), (yb, tops[name]), (yf, Z_BOARD)):
         s_, n_ = SN(y, z)
         if s_lo < s_ < s_hi and n_ < n_back:
-            warn.append(f"{name} 모서리(Y {y:.1f}, Z {z:.1f})가 모니터 뒤 {g('MON_BACK_CLR')}mm 플러그 자리에 들어감(남은 {n_ - (n_back - g('MON_BACK_CLR')):.1f}mm)")
-        if not inside((y, z), INNER, 0.5):
+            warn.append(f"{name} 모서리(Y {y:.1f}, Z {z:.1f})가 모니터 뒤 {g('MON_BACK_CLR')}mm 플러그 자리에 들어감")
+        if not inside((y, z), INNER_R, 0.5):
             warn.append(f"{name} 모서리(Y {y:.1f}, Z {z:.1f})가 몸통 밖")
-        for bn, c in BOSSES.items():
-            if c[0] - RB - 0.5 < y < c[0] + RB + 0.5 and c[1] - RB - 0.5 < z < c[1] + RB + 0.5:
-                warn.append(f"{name} 이 나사관 '{bn}'과 겹침")
-    if yf < SO_Y_MIN - 3.5:
-        warn.append(f"{name} 앞끝(Y {yf:.1f})이 앞 레일 쪽으로 너무 나옴")
-for bn, c in BOSSES.items():
-    for poly, rn in ((rail_lo, "아래 모니터 레일"), (rail_hi, "위 모니터 레일")):
-        if any(math.hypot(c[0] - px, c[1] - py) < RB + 0.3 for px, py in poly):
-            warn.append(f"나사관 '{bn}'이 {rn}과 닿음")
-    s_, n_ = SN(*c)
-    if s_lo < s_ < s_hi and n_ < T + MT + LT + RB:
-        warn.append(f"나사관 '{bn}'이 모니터 자리와 겹침")
-    for poly, rn in ((post, "앞 트레이 레일"), (rear_lip, "뒤 트레이 레일")):
-        ys, zs = [p[0] for p in poly], [p[1] for p in poly]
-        dy = max(min(ys) - c[0], 0, c[0] - max(ys)); dz = max(min(zs) - c[1], 0, c[1] - max(zs))
-        if math.hypot(dy, dz) < RB + 0.8:
-            warn.append(f"나사관 '{bn}'이 {rn}과 {math.hypot(dy, dz) - RB:.1f}mm 로 가까움")
-if WIN > g("BED_H") - 4:
-    warn.append(f"몸통 길이 {WIN} 이 X1C 높이 {g('BED_H')} 에 너무 빠듯함")
-for name, a, b in (("옆판", DEPTH + 2 * CL, HEIGHT + 2 * CL), ("트레이", X1 - X0, TRAY_Y1 - TRAY_Y0), ("몸통 바닥", DEPTH, HEIGHT)):
-    if max(a, b) > g("BED") - 4:
-        warn.append(f"{name} {a:.0f}×{b:.0f} 가 베드보다 큼")
+    for b in BOLTS:
+        if x0 < TTk + 1 and yf - 6 < b[0] < yb + 6 and b[1] < tops[name] + 6:
+            warn.append(f"{name} 이 탭과 가까움")
+for i in range(len(BOARDS)):
+    for j in range(i + 1, len(BOARDS)):
+        a, b = BOARDS[i], BOARDS[j]
+        if a[1] < b[1] + b[2] + 2 and b[1] < a[1] + a[2] + 2:
+            warn.append(f"{a[0]} 과 {b[0]} 이 X 로 겹침")
 
-# ---- export ----
-parts = {"Shell": shell, "CheekL": cheek_l, "CheekR": cheek_r, "Tray": tray,
-         "ref_monitor": mon, "ref_pi": ref_pi, "ref_rak": ref_rak, "ref_antenna": ref_ant}
-for k, v in parts.items():
-    export_stl(v, os.path.join(OUT, k + ".stl"))
-    if not k.startswith("ref_"):
-        export_step(v, os.path.join(OUT, k + ".step"))
-export_step(Compound(children=list(parts.values())), os.path.join(OUT, "Assembly_with_refs.step"))
+PARTS = {"Front": front, "Bottom": bottom, "Top": top, "Rear": rear, "FrameL": frame_l, "FrameR": frame_r}
+MAIN = {"Front": SEG["front"], "Bottom": SEG["bottom"], "Top": SEG["top"], "Rear": SEG["rear"]}
 
+
+def print_pose(name, shp):
+    """rotate a part so its outer face lies on the bed"""
+    if name in MAIN:
+        _, e, nrm, *_ = seg_frame(MAIN[name])
+        ang = -90 - math.degrees(math.atan2(-nrm[1], -nrm[0]))
+        shp = shp.rotate(Axis.X, ang)
+    else:
+        shp = shp.rotate(Axis.Y, -90 if name == "FrameL" else 90)
+    bb = shp.bounding_box()
+    return Pos(-(bb.min.X + bb.max.X) / 2, -(bb.min.Y + bb.max.Y) / 2, -bb.min.Z) * shp
+
+
+fit = {}
+for name, shp in PARTS.items():
+    pp = print_pose(name, shp)
+    bb = pp.bounding_box()
+    fit[name] = [round(bb.size.X, 1), round(bb.size.Y, 1), round(bb.size.Z, 1)]
+    if max(bb.size.X, bb.size.Y) > g("BED") - 4 or bb.size.Z > g("BED_H") - 4:
+        warn.append(f"{name} 출력 크기 {fit[name]} 가 X1C 베드보다 큼")
+    export_stl(shp, os.path.join(OUT, name + ".stl"))
+    export_stl(pp, os.path.join(OUT, "print_" + name + ".stl"))
+    export_step(pp, os.path.join(OUT, "print_" + name + ".step"))
+for name, shp in refs.items():
+    export_stl(shp, os.path.join(OUT, name + ".stl"))
+export_step(Compound(children=list(PARTS.values()) + list(refs.values())), os.path.join(OUT, "Assembly_with_refs.step"))
+
+vol = {k: round(v.volume / 1000, 1) for k, v in PARTS.items()}
 summary = {
-    "outer_mm": {"W": round(WIN + 2 * CT, 1), "D": round(DEPTH + CL, 1), "H": round(HEIGHT + CL, 1)},
-    "shell_profile": [[round(a, 2), round(b, 2)] for a, b in OUTER],
+    "outer_mm": {"W": round(WIN + 2 * FT, 1), "D": round(DEPTH + FL, 1), "H": round(HEIGHT + FL, 1)},
+    "corner_r": R,
     "screen_center_height": round(F(sc, 0)[1], 1),
-    "bosses": {k: [round(a, 2), round(b, 2)] for k, (a, b) in BOSSES.items()},
-    "tray_y": [round(TRAY_Y0, 2), round(TRAY_Y1, 2)],
-    "pi_top_z": round(pi_top, 1), "grille_holes": {"front": nfront, "rear": nrear},
-    "volume_cm3": {k: round(v.volume / 1000, 1) for k, v in parts.items() if not k.startswith("ref_")},
+    "print_size_mm": fit,
+    "bolts_per_side": len(BOLTS),
+    "board_tops_z": {k: round(v, 1) for k, v in tops.items()},
+    "grille_holes": cnt,
+    "volume_cm3": vol,
+    "pla_g_estimate": round(sum(vol.values()) * 1.24 * 0.6, 0),
     "warnings": warn,
 }
 json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), ensure_ascii=False, indent=1)
