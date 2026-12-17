@@ -1,7 +1,7 @@
 // 수신기 케이스 화면(index5.html) — app2.js 의 틀(사이드바·3D·표)을 따르고, 평면도 대신 옆모습을 그린다. 계산은 core-rx.js.
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { DEFS, defaults, model, printSize, boltLen, paramsJson, fromParamsJson, PART_NAMES, BED } from './core-rx.js';
+import { DEFS, defaults, model, printSize, boltLen, ballastBoltLen, rmodScrewLen, paramsJson, fromParamsJson, PART_NAMES, BED } from './core-rx.js';
 import { initCsg, meshOf, stl } from './csg.js';
 
 const KEY = 'c6lrx.params.v1', LOCK_KEY = 'c6lrx.lock', UI_KEY = 'c6lrx.ui.closed';
@@ -12,6 +12,7 @@ const banner = (msg, ok = false) => { $('banner').textContent = msg || ''; $('ba
 const DEF = Object.fromEntries(DEFS.map(d => [d[1], d]));
 const clamp = (k, v) => Math.min(DEF[k][4], Math.max(DEF[k][3], v));
 const PARTS = Object.keys(PART_NAMES);
+const ELEC_G = 600;   // [추정] 모니터 ~300 · Pi 5 + 쿨러 ~60 · RAK5146 + USB 보드 ~40 · 변환기 ~30 · 단자 ~40 · 케이블 ~50 · 볼트·인서트 ~60 g — 실측 후 고친다
 
 function loadParams() {
   const P = defaults();
@@ -75,8 +76,8 @@ function buildControls() {
 const syncControls = () => { for (const k in P) for (const el of $('controls').querySelectorAll(`[data-key="${k}"]`)) el.value = P[k]; refreshSide(); };
 
 // ---- 3D ----
-const COL = { Front: 0xE8E4DA, Bottom: 0xDCD8CE, Top: 0xE8E4DA, Rear: 0xD9D5CB, FrameL: 0xC9A27A, FrameR: 0xC9A27A,
-  REF_monitor: 0x111216, REF_pi: 0x1f7a3a, REF_rak: 0x2f5bbf, REF_buck: 0xb8862b, REF_antenna: 0x1a1a1a };
+const COL = { Front: 0xE8E4DA, Bottom: 0xDCD8CE, Top: 0xE8E4DA, Rear: 0xD9D5CB, RearMod: 0x8f969e, FrameL: 0xC9A27A, FrameR: 0xC9A27A,
+  REF_ballast: 0x5b6068, REF_monitor: 0x111216, REF_pi: 0x1f7a3a, REF_rak: 0x2f5bbf, REF_buck: 0xb8862b, REF_antenna: 0x1a1a1a };
 function createView(el) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -135,6 +136,8 @@ function sideSvg(L) {
   const w0 = F(L.sc - L.ah / 2, -0.6), w1 = F(L.sc + L.ah / 2, -0.6);
   s += `<line class="win-rx" x1="${w0[0]}" y1="${fz(w0[1])}" x2="${w1[0]}" y2="${fz(w1[1])}"/>`;
   const sw = F(L.sc, -9); s += lbl(sw, '화면', `transform="rotate(${-P.THETA} ${sw[0]} ${fz(sw[1]) + 1})"`);
+  const bl_ = L.ballast; s += `<rect class="part ballast-rx" x="${bl_.y0}" y="${fz(bl_.z1)}" width="${bl_.y1 - bl_.y0}" height="${bl_.z1 - bl_.z0}"/>` + lbl([(bl_.y0 + bl_.y1) / 2, bl_.z1 + 2], '철판');
+  const rm = L.rmod; s += `<rect class="rmod-rx" x="${rm.y0}" y="${fz(rm.z1)}" width="${L.P3[0] - rm.y0}" height="${rm.z1 - rm.z0}"/>`;
   for (const b of L.boards) s += `<rect class="part board-rx" x="${b.y0}" y="${fz(b.z1)}" width="${b.y1 - b.y0}" height="${b.z1 - b.z0}"/>`;
   const bl = L.boards.reduce((a, b) => (b.z1 > a.z1 ? b : a));
   s += lbl([(bl.y0 + bl.y1) / 2, bl.z1 + 2], '보드(겹쳐 보임)');
@@ -162,6 +165,8 @@ function tables(m, meshes) {
     + row('보드 윗면 높이', Object.entries(L.tops).map(([k, v]) => `${k} ${n1(v)}`).join(' · ') + ' mm')
     + PARTS.map(n => row(`${PART_NAMES[n]} 출력 크기 · 부피`, `${size(n)} mm · ${meshes ? n1(vol(n)) : '…'} cm³`)).join('')
     + row('PLA 추정 (채움 감안 × 0.6)', meshes ? `${Math.round(total * 1.24 * 0.6)} g` : '…')
+    + row('무게추 철판 (SS400)', `${P.BALLAST_W} × ${P.BALLAST_D} × ${P.BALLAST_T} mm · ${Math.round(L.ballast.g)} g`)
+    + row('전체 무게 추정', meshes ? `약 ${n1((total * 1.24 * 0.6 + L.ballast.g + ELEC_G) / 1000)} kg <small>(전자부품 ${ELEC_G} g 추정 포함)</small>` : '…')
     + '</table>';
   $('t-parts').innerHTML = '<table><tr><th>자리</th><th>부품</th><th class="n">수량</th></tr>'
     + row('판 탭 (안쪽에서 박음)', `M3 열압입 인서트 <small>(구멍 Ø${n1(P.INSERT_HOLE)}, 길이 ≤ ${n1(P.TAB_T - 0.5)})</small>`, 2 * L.bolts)
@@ -169,9 +174,13 @@ function tables(m, meshes) {
     + row('보드 → 바닥판 기둥', `M2.5×6 셀프탭 나사 <small>(기둥 구멍 Ø${n1(P.SO_HOLE)})</small>`, 12)
     + row('앞판 레일', 'LESOWN 8.8" 1920×480 터치 모니터', 1)
     + row('모니터 → 파이', 'micro↔mini HDMI FPC 케이블', 1)
-    + row('뒷판', `패널형 USB-C <small>(나사 간격 ${n1(P.USBC_SCREW_PITCH_GUESS)} 추정)</small>`, 1)
-    + row('뒷판', `12V DC 잭 (패널형, 구멍 Ø${n1(P.DC_D)})`, 1)
-    + row('뒷판', 'SMA 벌크헤드 + 안테나', 1)
+    + row('커넥터 모듈', `패널형 USB-C <small>(나사 간격 ${n1(P.USBC_SCREW_PITCH_GUESS)} 추정)</small>`, 1)
+    + row('커넥터 모듈', `12V DC 잭 (패널형, 구멍 Ø${n1(P.DC_D)})`, 1)
+    + row('커넥터 모듈', 'SMA 벌크헤드 + 안테나', 1)
+    + row('커넥터 모듈 → 뒷판 (바깥에서)', `M2.5×${rmodScrewLen(P)} 셀프탭 나사 <small>(보스 구멍 Ø${n1(P.RMOD_PILOT)})</small>`, 4)
+    + row('바닥판', `무게추 철판 SS400 ${P.BALLAST_W}×${P.BALLAST_D}×${P.BALLAST_T} <small>(M4 탭 2곳, 간격 ${n1(P.BALLAST_W - 2 * P.BALLAST_BOLT_IN)})</small>`, 1)
+    + row('바닥판 → 철판 (바닥에서)', `M4×${ballastBoltLen(P)} 버튼헤드 볼트`, 2)
+    + row('바닥판 밑', '실리콘 고무발 (미끄럼 방지)', 4)
     + row('바닥판', '라즈베리파이 · RAK5146 USB · 12V→5V 변환기', '각 1')
     + '</table>';
   const warn = [...m.warn];

@@ -7,9 +7,10 @@ square to the front face, a top falling 30 degrees to the rear, wood-colour side
 Construction (2026-12-17): two side frames + four printed panels bolted to them with M3 screws.
   Front  - front face + kick in one piece (they meet at 90 degrees, so it prints face down with no
            supports); screen window, front dot grille, monitor slot rails.
-  Bottom - standoffs for the Pi, the RAK USB board and the 12 V -> 5 V converter.
+  Bottom - standoffs for the Pi, the RAK USB board and the 12 V -> 5 V converter; M4 holes for the steel ballast plate.
   Top    - plain.
-  Rear   - panel-mount USB-C, 12 V DC jack, SMA antenna, rear dot grille.
+  Rear   - rear dot grille and a fixed window for the connector module.
+  RearMod - connector module (USB-C, 12 V DC jack, SMA) screwed into the rear window from outside.
 Panels meet at rounded corners (CORNER_R); each seam runs through the middle of its arc, so every
 panel owns half of each corner and still prints outer face down - except the front/top corner: the
 front panel takes its whole arc plus FRONT_WRAP mm of the top face, so no seam shows from the front. Each panel ends in a groove cut in
@@ -278,6 +279,12 @@ def ribs_for(k, w_list, w_lo, w_hi, keep):
     return rs
 
 
+def ycyl(x, y0, y1, z, r):
+    """cylinder along Y from y0 to y1"""
+    lo, hi = min(y0, y1), max(y0, y1)
+    return Plane(origin=(x, (lo + hi) / 2, z), z_dir=(0, 1, 0)) * Cylinder(r, hi - lo)
+
+
 def kbox(x0, x1, y0, y1, z0, z1):
     return Pos((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) * Box(x1 - x0, y1 - y0, z1 - z0)
 
@@ -355,8 +362,21 @@ for name, x0, w, d, hgt, holes in BOARDS:
         bottom = bottom + so
         if not (TTk + 2 < x < WIN - TTk - 2):
             warn.append(f"{name} 기둥(X {x:.1f})이 판 끝 탭과 가까움")
+# ballast steel plate (SS400) lying on the floor in front of the boards, two M4 bolts from below into
+# tapped holes in the plate; no ribs under it - the plate stiffens the floor
+BW = g("BALLAST_W"); BX0 = (WIN - BW) / 2; BY0 = g("BALLAST_Y0"); BY1 = BY0 + g("BALLAST_D"); BZ1 = Z_FLOOR + g("BALLAST_T")
+BYM = (BY0 + BY1) / 2
+b_bolts = [BX0 + g("BALLAST_BOLT_IN"), WIN - BX0 - g("BALLAST_BOLT_IN")]
+bkeep.append(kbox(BX0 - RK, BX0 + BW + RK, BY0 - RK, BY1 + RK, Z_FLOOR - 1, Z_FLOOR + 30))
 for r in ribs_for(kb, [bw0 + w for w in g("RIBS_W")["bottom"]], bw0 + g("RIB_END_M"), bw1 - g("RIB_END_M"), bkeep):
     bottom = bottom + r
+bottom = bottom.cut(*[Pos(x, BYM, Z_FLOOR / 2) * Cylinder(g("BALLAST_HOLE") / 2, Z_FLOOR + 2) for x in b_bolts])
+ballast_g = BW * g("BALLAST_D") * g("BALLAST_T") * 7.85e-3
+if not TTk + 1 <= BX0:
+    warn.append("무게추 철판이 판 끝 탭 자리에 걸림")
+for y, z in ((BY0, BZ1), (BY1, BZ1), (BY0, Z_FLOOR + 0.5), (BY1, Z_FLOOR + 0.5)):
+    if not inside((y, z), INNER_R, 0.3):
+        warn.append(f"무게추 철판 모서리(Y {y:.1f}, Z {z:.1f})가 몸통 밖")
 
 # rear
 kr = SEG["rear"]
@@ -364,21 +384,29 @@ _, _, _, _, rw0, rw1 = seg_frame(kr)
 rear = panel_base([kr])
 for t in tab_solids("rear"):
     rear = rear + t
-yr = P3[0] - T / 2
+# rear panel gets a fixed window; the connector module (plug filling the window + inner flange + screw
+# bosses) carries the connector holes, so only the module is reprinted when connectors change
+MFT, MBH, ML, MF = g("RMOD_FL_T"), g("RMOD_BOSS_H"), g("RMOD_LIP"), g("RMOD_FIT")
+mx0 = g("RMOD_X0"); mx1 = mx0 + g("RMOD_W"); mz0 = g("RMOD_Z0"); mz1 = mz0 + g("RMOD_H")
+m_screws = [(mx0 - ML / 2, mz0 - ML / 2), (mx1 + ML / 2, mz0 - ML / 2), (mx0 - ML / 2, mz1 + ML / 2), (mx1 + ML / 2, mz1 + ML / 2)]
+yr = P3[0] - (T + MFT) / 2
 uw, uh = g("USBC_HOLE")
 holes_r = [("USB-C", g("USBC_X"), g("USBC_Z"), max(uw + 2 * 0, g("USBC_SCREW_PITCH_GUESS") + g("USBC_SCREW_D")) / 2, uh / 2),
            ("12V DC", g("DC_X"), g("DC_Z"), g("DC_D") / 2, g("DC_D") / 2),
            ("SMA", g("SMA_X"), g("SMA_Z"), g("SMA_D") / 2, g("SMA_D") / 2)]
 gz0, gz1 = g("REAR_GRILLE_Z")
-rkeep = [kbox(x - hx - 6, x + hx + 6, REAR_IN - 30, P3[0] + 1, z - hz - 6, z + hz + 6) for _, x, z, hx, hz in holes_r]
+rkeep = [kbox(mx0 - ML - RK, mx1 + ML + RK, REAR_IN - 30, P3[0] + 1, mz0 - ML - RK, mz1 + ML + RK)]
 rkeep.append(kbox(-5, WIN + 5, REAR_IN - 30, P3[0] + 1, gz0 - gd / 2 - RK, gz1 + gd / 2 + RK))
 for r in ribs_for(kr, [rw0 + w for w in g("RIBS_W")["rear"]], rw0 + g("RIB_END_M"), rw1 - g("RIB_END_M"), rkeep):
     rear = rear + r
-cuts = [Pos(g("USBC_X"), yr, g("USBC_Z")) * Box(uw, T + 1, uh)]
+HT = T + MFT + 1
+ccuts = [Pos(g("USBC_X"), yr, g("USBC_Z")) * Box(uw, HT, uh)]
 for dx in (-1, 1):
-    cuts.append(Plane(origin=(g("USBC_X") + dx * g("USBC_SCREW_PITCH_GUESS") / 2, yr, g("USBC_Z")), z_dir=(0, 1, 0)) * Cylinder(g("USBC_SCREW_D") / 2, T + 1))
-cuts.append(Plane(origin=(g("DC_X"), yr, g("DC_Z")), z_dir=(0, 1, 0)) * Cylinder(g("DC_D") / 2, T + 1))
-cuts.append(Plane(origin=(g("SMA_X"), yr, g("SMA_Z")), z_dir=(0, 1, 0)) * Cylinder(g("SMA_D") / 2, T + 1))
+    ccuts.append(Plane(origin=(g("USBC_X") + dx * g("USBC_SCREW_PITCH_GUESS") / 2, yr, g("USBC_Z")), z_dir=(0, 1, 0)) * Cylinder(g("USBC_SCREW_D") / 2, HT))
+ccuts.append(Plane(origin=(g("DC_X"), yr, g("DC_Z")), z_dir=(0, 1, 0)) * Cylinder(g("DC_D") / 2, HT))
+ccuts.append(Plane(origin=(g("SMA_X"), yr, g("SMA_Z")), z_dir=(0, 1, 0)) * Cylinder(g("SMA_D") / 2, HT))
+cuts = [kbox(mx0, mx1, REAR_IN - 0.5, P3[0] + 0.5, mz0, mz1)] + [ycyl(x, REAR_IN - 0.5, P3[0] + 0.5, z, g("RMOD_CLR") / 2) for x, z in m_screws]
+yr = P3[0] - T / 2
 zr, row, cnt["rear"] = gz0, 0, 0
 while zr <= gz1 + 1e-6:
     x = g("GRILLE_X_M") + (gp / 2 if row % 2 else 0)
@@ -388,14 +416,19 @@ while zr <= gz1 + 1e-6:
     zr += rowp; row += 1
 rear = rear.cut(*cuts)
 rz0, rz1 = at(kr, rw0)[1], at(kr, rw1)[1]
+rear_mod = kbox(mx0 + MF, mx1 - MF, REAR_IN - MFT / 2, P3[0], mz0 + MF, mz1 - MF) + kbox(mx0 - ML, mx1 + ML, REAR_IN - MFT, REAR_IN, mz0 - ML, mz1 + ML)
+for x, z in m_screws:
+    rear_mod = rear_mod + ycyl(x, REAR_IN - MFT + 0.5, REAR_IN - MFT - MBH, z, g("RMOD_BOSS_D") / 2)
+rear_mod = rear_mod.cut(*[ycyl(x, REAR_IN - MFT - MBH - 0.1, REAR_IN + 0.1, z, g("RMOD_PILOT") / 2) for x, z in m_screws], *ccuts)
 for name, x, z, hx, hz in holes_r:
-    if not (rz0 + 1 < z - hz and z + hz < rz1 - 1):
-        warn.append(f"{name} 구멍(Z {z})이 뒷판 곧은 부분({rz0:.1f}–{rz1:.1f}) 밖")
-    if gz0 - gd / 2 - 1 < z + hz and z - hz < gz1 + gd / 2 + 1:
-        warn.append(f"{name} 구멍이 뒤 그릴 줄과 겹침")
-    for k_, p_face, p_bolt in TABS["rear"]:
-        if (x - hx < TTk + 6 or x + hx > WIN - TTk - 6) and abs(z - p_bolt[1]) < hz + TL / 2 + 2:
-            warn.append(f"{name} 구멍이 뒷판 탭과 가까움")
+    if not (mx0 + MF + 1.5 <= x - hx and x + hx <= mx1 - MF - 1.5 and mz0 + MF + 1.5 <= z - hz and z + hz <= mz1 - MF - 1.5):
+        warn.append(f"{name} 구멍이 커넥터 모듈 창 밖 — 모듈에 안 뚫림")
+if not (rz0 + 0.5 <= mz0 - ML and mz1 + ML <= rz1 - 0.5):
+    warn.append(f"커넥터 모듈이 뒷판 곧은 부분({rz0:.1f}–{rz1:.1f}) 밖")
+if mx0 - ML < TTk + 1 or mx1 + ML > WIN - TTk - 1:
+    warn.append("커넥터 모듈이 판 끝 탭 자리에 걸림")
+if gz0 - gd / 2 - 1 < mz1 + ML and mz0 - ML < gz1 + gd / 2 + 1:
+    warn.append("커넥터 모듈이 뒤 그릴 줄과 겹침")
 if not (rz0 < gz0 - gd / 2 and gz1 + gd / 2 < rz1):
     warn.append("뒤 그릴이 뒷판 곧은 부분 밖")
 
@@ -439,6 +472,7 @@ frame_l = fr.mirror(Plane.YZ)
 mon_c = F(sc, T + MT / 2)
 ref_mon = Plane(origin=(WIN / 2, mon_c[0], mon_c[1]), x_dir=(1, 0, 0), z_dir=zdir) * Box(g("MON_W"), g("MON_H"), g("MON_T"))
 refs = {"ref_monitor": ref_mon,
+        "ref_ballast": kbox(BX0, BX0 + BW, BY0, BY1, Z_FLOOR, BZ1),
         "ref_antenna": Pos(g("SMA_X"), P3[0] + 6, g("SMA_Z") + 45) * Cylinder(5, 100)}
 tops = {}
 for name, x0, w, d, hgt, holes in BOARDS:
@@ -461,14 +495,23 @@ for name, x0, w, d, hgt, holes in BOARDS:
     for b in BOLTS:
         if x0 < TTk + 1 and yf - 6 < b[0] < yb + 6 and b[1] < tops[name] + 6:
             warn.append(f"{name} 이 탭과 가까움")
+for name, x0, w, d, hgt, holes in BOARDS:
+    if x0 < mx1 + ML and mx0 - ML < x0 + w and tops[name] > mz0 - ML - 0.5:
+        warn.append(f"{name} 이 커넥터 모듈(테두리·보스)과 겹침")
+    if x0 < BX0 + BW and BX0 < x0 + w and BY1 > PI_Y_REAR - d - 1 and BZ1 > Z_BOARD - 2.5:
+        warn.append(f"무게추 철판이 {name} 과 겹침")
+for y, z in ((BY0, BZ1), (BY1, BZ1)):
+    s_, n_ = SN(y, z)
+    if s_lo < s_ < s_hi and n_ < n_back:
+        warn.append(f"무게추 철판(Y {y:.1f}, Z {z:.1f})이 모니터 뒤 플러그 자리에 들어감")
 for i in range(len(BOARDS)):
     for j in range(i + 1, len(BOARDS)):
         a, b = BOARDS[i], BOARDS[j]
         if a[1] < b[1] + b[2] + 2 and b[1] < a[1] + a[2] + 2:
             warn.append(f"{a[0]} 과 {b[0]} 이 X 로 겹침")
 
-PARTS = {"Front": front, "Bottom": bottom, "Top": top, "Rear": rear, "FrameL": frame_l, "FrameR": frame_r}
-MAIN = {"Front": SEG["front"], "Bottom": SEG["bottom"], "Top": SEG["top"], "Rear": SEG["rear"]}
+PARTS = {"Front": front, "Bottom": bottom, "Top": top, "Rear": rear, "RearMod": rear_mod, "FrameL": frame_l, "FrameR": frame_r}
+MAIN = {"Front": SEG["front"], "Bottom": SEG["bottom"], "Top": SEG["top"], "Rear": SEG["rear"], "RearMod": SEG["rear"]}
 
 
 def print_pose(name, shp):
@@ -510,6 +553,7 @@ summary = {
     "grille_holes": cnt,
     "volume_cm3": vol,
     "pla_g_estimate": round(sum(vol.values()) * 1.24 * 0.6, 0),
+    "ballast_steel_g": round(ballast_g),
     "warnings": warn,
 }
 json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), ensure_ascii=False, indent=1)

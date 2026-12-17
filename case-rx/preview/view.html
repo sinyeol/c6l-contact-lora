@@ -11,16 +11,16 @@ function parseSTL(buf){const dv=new DataView(buf);const n=dv.getUint32(80,true);
  for(let i=0;i<n;i++){o+=12;for(let k=0;k<9;k++){pos[i*9+k]=dv.getFloat32(o,true);o+=4}o+=2}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.computeVertexNormals();return g}
 async function load(n){return parseSTL(await (await fetch(OUT+n+'.stl')).arrayBuffer())}
-const COL={Front:0xE8E4DA,Bottom:0xDCD8CE,Top:0xE8E4DA,Rear:0xD9D5CB,FrameL:0xC9A27A,FrameR:0xC9A27A,ref_monitor:0x111216,ref_pi:0x1f7a3a,ref_rak:0x2f5bbf,ref_buck:0xb8862b,ref_antenna:0x1a1a1a};
+const COL={Front:0xE8E4DA,Bottom:0xDCD8CE,Top:0xE8E4DA,Rear:0xD9D5CB,RearMod:0x8f969e,FrameL:0xC9A27A,FrameR:0xC9A27A,ref_monitor:0x111216,ref_pi:0x1f7a3a,ref_rak:0x2f5bbf,ref_buck:0xb8862b,ref_antenna:0x1a1a1a,ref_ballast:0x5b6068};
 const names=Object.keys(COL);const G={};for(const n of names)G[n]=await load(n);
 const S=await (await fetch(OUT+'summary.json')).json();const o=S.outer_mm;
-document.getElementById('title').textContent=`LoRa 수신기 케이스 (SK 스타일, 프레임 2 + 판 4, 모서리 R${S.corner_r}) — 외곽 ${o.W} × ${o.D} × ${o.H} mm, PLA 약 ${S.pla_g_estimate} g, 경고 ${S.warnings.length}개`;
-const all={Front:[0,0,0,1],Bottom:[0,0,0,1],Top:[0,0,0,1],Rear:[0,0,0,1],FrameL:[0,0,0,1],FrameR:[0,0,0,1]};
+document.getElementById('title').textContent=`LoRa 수신기 케이스 (SK 스타일, 프레임 2 + 판 4, 모서리 R${S.corner_r}) — 외곽 ${o.W} × ${o.D} × ${o.H} mm, PLA 약 ${S.pla_g_estimate} g + 철판 ${S.ballast_steel_g} g, 경고 ${S.warnings.length}개`;
+const all={Front:[0,0,0,1],Bottom:[0,0,0,1],Top:[0,0,0,1],Rear:[0,0,0,1],RearMod:[0,0,0,1],FrameL:[0,0,0,1],FrameR:[0,0,0,1]};
 const views=[
  {t:'앞 (화면은 참고 형상)',parts:{...all,ref_monitor:[0,0,0,1]},cam:[-0.55,-1,0.55]},
- {t:'뒤 (USB-C · 12V DC · SMA 안테나 · 환기 그릴)',parts:{...all,ref_antenna:[0,0,0,1]},cam:[0.6,1,0.5]},
- {t:'분해: 프레임 / 앞·위·뒤·바닥 판 / 모니터 · 파이 · RAK · 변환기',parts:{FrameL:[-70,0,0,1],FrameR:[70,0,0,1],Front:[0,-35,10,1],Top:[0,10,40,1],Rear:[0,40,0,1],Bottom:[0,0,-45,1],ref_pi:[0,0,-45,1],ref_rak:[0,0,-45,1],ref_buck:[0,0,-45,1],ref_monitor:[0,-35,10,1]},cam:[-0.6,-1,0.75]},
- {t:'안쪽 (오른쪽 프레임 뺌: 리브 · 탭 · 모니터 레일 · 홈)',parts:{Front:[0,0,0,1],Bottom:[0,0,0,1],Top:[0,0,0,1],Rear:[0,0,0,1],FrameL:[0,0,0,1],ref_pi:[0,0,0,1],ref_rak:[0,0,0,1],ref_buck:[0,0,0,1]},cam:[1,-0.35,0.45]}
+ {t:'뒤 (커넥터 모듈: USB-C · 12V DC · SMA 안테나 · 환기 그릴)',parts:{...all,ref_antenna:[0,0,0,1]},cam:[0.6,1,0.5]},
+ {t:'분해: 프레임 / 앞·위·뒤·바닥 판 / 커넥터 모듈 / 모니터 · 파이 · RAK · 변환기 · 철판',parts:{FrameL:[-70,0,0,1],FrameR:[70,0,0,1],Front:[0,-35,10,1],Top:[0,10,40,1],Rear:[0,40,0,1],RearMod:[0,75,0,1],Bottom:[0,0,-45,1],ref_ballast:[0,0,-45,1],ref_pi:[0,0,-45,1],ref_rak:[0,0,-45,1],ref_buck:[0,0,-45,1],ref_monitor:[0,-35,10,1]},cam:[-0.6,-1,0.75]},
+ {t:'안쪽 (오른쪽 프레임 뺌: 리브 · 탭 · 모니터 레일 · 무게추 철판)',parts:{Front:[0,0,0,1],Bottom:[0,0,0,1],Top:[0,0,0,1],Rear:[0,0,0,1],RearMod:[0,0,0,1],ref_ballast:[0,0,0,1],FrameL:[0,0,0,1],ref_pi:[0,0,0,1],ref_rak:[0,0,0,1],ref_buck:[0,0,0,1]},cam:[1,-0.35,0.45]}
 ];
 const grid=document.getElementById('grid');
 for(const v of views){
