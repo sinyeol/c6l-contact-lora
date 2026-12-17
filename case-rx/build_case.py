@@ -27,6 +27,7 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "out")
 os.makedirs(OUT, exist_ok=True)
 g = P.get
 warn = []
+SINK = 0.5   # tabs/ribs sink this far into the panel face; faces that only touch do not fuse (floating pieces, found 2026-12-17)
 
 T, WIN, R = g("T"), g("W_IN"), g("CORNER_R")
 th, ka, ta = (math.radians(g(k)) for k in ("THETA", "KICK_ANG", "TOP_ANG"))
@@ -206,7 +207,7 @@ for name in ("bottom", "rear", "top"):
     for f in g("TABS_W")[name]:
         w = w0 + (w1 - w0) * f
         if w - TL / 2 < w0 or w + TL / 2 > w1:
-            warn.append(f"{name} 판 탭(w {w:.1f})이 둥근 모서리에 걸림")
+            warn.append(f"{ {'bottom': '바닥판', 'rear': '뒷판', 'top': '위판'}[name]} 탭(w {w:.1f})이 둥근 모서리에 걸림")
         TABS[name].append((k, at(k, w), at(k, w, TH / 2)))
 for s in g("TABS_W")["front_s"]:
     if not front_s_ok(s, TL / 2):
@@ -221,9 +222,10 @@ def tab_solids(name):
     out = []
     for k, p_face, p_bolt in TABS[name]:
         _, e, nrm, *_ = seg_frame(k)
-        ctr = (p_face[0] + nrm[0] * TH / 2, p_face[1] + nrm[1] * TH / 2)
+        h = (TH - SINK) / 2
+        ctr = (p_face[0] + nrm[0] * h, p_face[1] + nrm[1] * h)
         for x0, x1 in ((0, TTk), (WIN - TTk, WIN)):
-            t = local_box(k, x0, x1, ctr, TL, TH)
+            t = local_box(k, x0, x1, ctr, TL, TH + SINK)
             t = t.cut(Plane(origin=((x0 + x1) / 2, p_bolt[0], p_bolt[1]), z_dir=(1, 0, 0)) * Cylinder(g("INSERT_HOLE") / 2, TTk + 0.2))
             out.append(t)
     return out
@@ -246,12 +248,12 @@ def ribs_for(k, w_list, w_lo, w_hi, keep):
     """longitudinal ribs (along X) at w positions + transverse ribs every RIB_PITCH, minus keepouts"""
     rs = []
     for w in w_list:
-        rs.append(local_box(k, RX0, RX1, at(k, w, RH / 2), RT, RH))
+        rs.append(local_box(k, RX0, RX1, at(k, w, (RH - SINK) / 2), RT, RH + SINK))
     n = max(1, int((RX1 - RX0) // g("RIB_PITCH")))
     for j in range(1, n + 1):
         x = RX0 + (RX1 - RX0) * j / (n + 1)
         wm = (w_lo + w_hi) / 2
-        rs.append(local_box(k, x - RT / 2, x + RT / 2, at(k, wm, RH / 2), w_hi - w_lo, RH))
+        rs.append(local_box(k, x - RT / 2, x + RT / 2, at(k, wm, (RH - SINK) / 2), w_hi - w_lo, RH + SINK))
     if keep:
         rs = [r.cut(*keep) for r in rs]
     return rs
@@ -272,10 +274,8 @@ def front_band(s0, s1):
 G_, GF = g("GROOVE"), g("GROOVE_FIT")
 
 
-def panel_base(segs, extra2d=()):
+def panel_base(segs):
     prof = sk(panel_poly(segs))
-    for e2 in extra2d:
-        prof = prof + e2
     return Pos(-G_, 0, 0) * extrude(Plane.YZ * prof, WIN + 2 * G_, dir=(1, 0, 0))
 
 
@@ -284,7 +284,9 @@ rowp = gp * math.sqrt(3) / 2
 cnt = {}
 
 # front (+ kick)
-front = panel_base([SEG["front"], SEG["kick"]], [sk(rail_lo) & sk(OUTER), sk(rail_hi) & sk(OUTER)])
+front = panel_base([SEG["front"], SEG["kick"]])
+for rail in (rail_lo, rail_hi):   # rails only between the frames (0..W_IN) — the frame is solid outside its groove
+    front = front + extrude(Plane.YZ * (sk(rail) & sk(OUTER)), WIN, dir=(1, 0, 0))
 for t in tab_solids("front"):
     front = front + t
 gs0, gs1 = g("FRONT_GRILLE_S")
@@ -294,7 +296,7 @@ for s in g("RIBS_W")["front_s"]:
     if not front_s_ok(s, RT / 2 + 0.5):
         warn.append(f"앞판 리브(s {s})가 둥근 모서리에 걸림 — 뺌")
         continue
-    r = Plane(origin=(WIN / 2, *F(s, T + RH / 2)), x_dir=(1, 0, 0), z_dir=(0, V[0], V[1])) * Box(RX1 - RX0, RT, RH)
+    r = Plane(origin=(WIN / 2, *F(s, T + (RH - SINK) / 2)), x_dir=(1, 0, 0), z_dir=(0, V[0], V[1])) * Box(RX1 - RX0, RT, RH + SINK)
     front = front + r.cut(*fk)
 sc = S0 + g("MON_FIT") / 2 + g("MON_H") / 2   # screen centred in the monitor (user, 2026-12-17)
 aw, ah = g("MON_AA_W") + 2 * g("WIN_M"), g("MON_AA_H") + 2 * g("WIN_M")
@@ -462,6 +464,8 @@ def print_pose(name, shp):
 
 fit = {}
 for name, shp in PARTS.items():
+    if len(shp.solids()) != 1:
+        warn.append(f"{name} 이 {len(shp.solids())}조각으로 나뉨 (떠 있는 탭·리브)")
     pp = print_pose(name, shp)
     bb = pp.bounding_box()
     fit[name] = [round(bb.size.X, 1), round(bb.size.Y, 1), round(bb.size.Z, 1)]

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수신기 케이스</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="rx">
+<div id="banner" class="banner" hidden></div>
+<div class="app">
+  <aside class="side" id="side">
+    <h1>수신기 케이스 <small>라즈베리파이 · RAK5146 · 8.8" 터치 · 프레임 2 + 판 4 · <a href="index.html">C6L 버튼 케이스</a></small></h1>
+    <div class="actions top">
+      <button id="btn-lock" type="button" aria-pressed="false">잠금</button>
+      <button id="btn-load" type="button">불러오기 (JSON)</button>
+      <input type="file" id="file-load" accept=".json,application/json" hidden>
+    </div>
+    <div id="controls"></div>
+    <div class="actions">
+      <button id="btn-reset" type="button">기본값</button>
+      <button id="btn-json" type="button" class="primary">params.json 저장</button>
+    </div>
+    <div class="exports">
+      <button id="btn-stl-Front" type="button">STL · 앞판</button>
+      <button id="btn-stl-Bottom" type="button">STL · 바닥판</button>
+      <button id="btn-stl-Top" type="button">STL · 위판</button>
+      <button id="btn-stl-Rear" type="button">STL · 뒷판</button>
+      <button id="btn-stl-FrameL" type="button">STL · 왼쪽 프레임</button>
+      <button id="btn-stl-FrameR" type="button">STL · 오른쪽 프레임</button>
+    </div>
+    <p class="note">STL 은 출력 자세(바깥면이 베드, 바닥 z=0)로 저장됩니다. <code>params.json</code> 은 <code>case-rx/build_case.py</code> 가 그대로 읽어 STEP 을 만듭니다(불러오기도 이 파일을 받습니다).</p>
+  </aside>
+  <main class="main">
+    <div class="layers" role="group" aria-label="레이어">
+      <label><input type="checkbox" id="ly-Front" checked> 앞판</label>
+      <label><input type="checkbox" id="ly-Bottom" checked> 바닥판</label>
+      <label><input type="checkbox" id="ly-Top" checked> 위판</label>
+      <label><input type="checkbox" id="ly-Rear" checked> 뒷판</label>
+      <label><input type="checkbox" id="ly-FrameL" checked> 왼쪽 프레임</label>
+      <label><input type="checkbox" id="ly-FrameR"> 오른쪽 프레임</label>
+      <label><input type="checkbox" id="ly-ref" checked> 부품(모니터·보드·안테나)</label>
+      <label>분해 <input type="range" id="lift" min="0" max="60" step="1" value="0" aria-label="분해 거리"> <span id="lift-n">0</span> mm</label>
+      <span id="status" style="color:var(--mute)"></span>
+    </div>
+    <section class="views">
+      <div class="card wide"><h2>3D <small>드래그 회전 · 휠 확대 · 우클릭 이동 · 오른쪽 프레임은 꺼 두고 시작(안이 보이게)</small></h2><div id="v-3d" class="v3d"></div></div>
+      <div class="card"><h2>옆모습 <small>y–z · 왼쪽에서 · 점선 = 모니터 뒤 플러그 자리</small></h2><div id="v-side"></div></div>
+      <div class="card"><h2>요약</h2><div id="t-summary"></div></div>
+    </section>
+    <section class="tables">
+      <div class="card"><h2>경고</h2><div id="t-warn"></div></div>
+      <div class="card"><h2>필요 부품</h2><div id="t-parts"></div></div>
+    </section>
+  </main>
+</div>
+<script type="module" src="app-rx.js"></script>
+</body>
+</html>

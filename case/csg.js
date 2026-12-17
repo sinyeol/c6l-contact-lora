@@ -35,6 +35,13 @@ function evalNode(n) {
     return out;
   }
   if (n.t === 'rslab') return evalNode(expandRslab(n));
+  if (n.t === 'prism') {     // (y,z) 다각형을 X 로 x0..x1 돌출(수신기 케이스 옆모습). 2D 의 (u,v) 와 돌출 w 를 (X=w, Y=u, Z=v) 로
+    const a = Math.min(n.x0, n.x1), cs = new wasm.CrossSection([n.pts], 'NonZero'), m = cs.extrude(Math.abs(n.x1 - n.x0));
+    cs.delete();
+    const out = m.transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, a, 0, 0, 1]); m.delete();
+    return out;
+  }
+  if (n.t === 'hull') return Manifold.hull(n.pts);
   if (n.t === 'torus') {     // 원(반지름 r)을 x=R 에 두고 a0° 부터 90° 만 회전(바깥 모서리 1/4 이면 충분)
     const c0 = wasm.CrossSection.circle(n.r), c1 = c0.translate([n.R, 0]), m = c1.revolve(0, 90), mr = m.rotate([0, 0, n.a0 ?? 0]);
     c0.delete(); c1.delete(); m.delete();

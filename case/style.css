@@ -75,3 +75,9 @@ tr.w-info td { background: #eef5f9; color: var(--info); font-style: italic; }
 .ctr { float: right; padding: 1px 6px; font-size: 11px; line-height: 1.4; }
 .part.snap { fill: var(--sel); }
 [data-drag] > .part.bat { pointer-events: all; }   /* 배터리·팩은 속이 비어 그려져도 안쪽을 잡아 끌 수 있게(2026-11-25) */
+/* 수신기 케이스 옆모습(index5.html, 2026-12-17) */
+.rx .row { grid-template-columns: 1fr 78px; }
+.frame-rx { fill: #c9a27a; fill-opacity: .35; stroke: #8a6a48; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.panel-rx { fill: #e8e4da; stroke: #555; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.part.mon-rx { fill: #111216; fill-opacity: .55; } .part.board-rx { fill: #3f8f5a; fill-opacity: .25; }
+.win-rx { stroke: var(--info); stroke-width: 3; vector-effect: non-scaling-stroke; }

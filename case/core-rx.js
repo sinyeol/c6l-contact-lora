@@ -1,0 +1,369 @@
+// 수신기 케이스(2026-12-17, index5.html) — case-rx/build_case.py(build123d)를 그대로 옮긴 것. 파라미터 → 옆모습·판·검사 → CSG 트리. DOM 없음.
+// 라즈베리파이 + RAK5146 USB + LESOWN 8.8" 1920×480 터치. DESK-REMOTE "SK" 옆모습(60° 앞면, 앞면과 직각인 발끝, 뒤로 30° 내려가는 윗면).
+// 옆 프레임 2개 + 판 4장(앞(발끝 포함)·바닥·위·뒤)을 M3 볼트로 조립. 판이 만나는 모서리는 R(CORNER_R) 이고 이음선은 호 가운데 — 판마다 바깥면을 베드에 대고 출력.
+// 좌표: X = 폭(앞에서 볼 때 왼→오, 0..W_IN 이 안쪽), Y = 깊이(앞→뒤), Z = 높이. 옆모습 2D 점은 [Y, Z].
+// 기본값은 case-rx/params.json 과 같아야 한다(node case/check-rx.mjs 가 비교). 배열 값(보드 구멍·탭·리브 위치)은 아래 상수.
+const PI_HOLES = [[3.5, 3.5], [61.5, 3.5], [3.5, 52.5], [61.5, 52.5]];
+const RAK_HOLES = [[4, 4], [56, 4], [4, 36], [56, 36]];         // [추정] 실측 전
+const BUCK_HOLES = [[3, 3], [37, 3], [3, 22], [37, 22]];        // [추정] 실측 전
+const TABS_W = { bottom: [0.15, 0.85], rear: [0.2, 0.8], top: [0.2, 0.8], front_s: [22, 109] };   // 판 곧은 구간의 비율(앞판은 s mm)
+const RIBS_W = { bottom: [10], rear: [12, 40], top: [0.33, 0.66], front_s: [8.5, 28.5, 112] };   // 긴 리브 자리(바닥·뒤 mm, 위 비율, 앞 s mm)
+const KO = { bottom: '바닥판', rear: '뒷판', top: '위판' };
+const ARC_N = 10, SINK = 0.5;   // 탭·리브를 판 안쪽 면에 SINK 만큼 묻는다 — 면끼리 맞닿기만 하면 합쳐지지 않고 떠 있는 조각이 된다(2026-12-17 발견)
+export const BED = 256;   // 뱀부랩 X1C
+
+export const DEFS = [
+  ['몸통 옆모습', 'T', '판 두께', 2, 5, 0.1, 'mm', 3],
+  ['몸통 옆모습', 'W_IN', '안쪽 폭 (프레임 사이)', 236, 252, 0.5, 'mm', 240],
+  ['몸통 옆모습', 'THETA', '앞면 각도 (바닥에서)', 45, 75, 1, '°', 60],
+  ['몸통 옆모습', 'KICK_Y', '발끝 깊이', 6, 30, 0.5, 'mm', 14],
+  ['몸통 옆모습', 'KICK_ANG', '발끝 각도', 10, 45, 1, '°', 30],
+  ['몸통 옆모습', 'FACE_L', '앞면 길이 (발끝 꼭짓점 ~ 위 모서리)', 100, 160, 0.5, 'mm', 122],
+  ['몸통 옆모습', 'TOP_L', '윗면 길이', 40, 120, 0.5, 'mm', 69],
+  ['몸통 옆모습', 'TOP_ANG', '윗면 기울기 (뒤로 내려감)', 0, 45, 1, '°', 30],
+  ['몸통 옆모습', 'CORNER_R', '판이 만나는 모서리 R (바깥)', 3.5, 12, 0.5, 'mm', 6],
+  ['모니터', 'MON_W', '모니터 폭', 220, 240, 0.1, 'mm', 232],
+  ['모니터', 'MON_H', '모니터 높이', 55, 80, 0.1, 'mm', 65],
+  ['모니터', 'MON_T', '모니터 두께', 8, 20, 0.1, 'mm', 13.5],
+  ['모니터', 'MON_AA_W', '표시 영역 폭', 200, 232, 0.01, 'mm', 218.88],
+  ['모니터', 'MON_AA_H', '표시 영역 높이', 40, 70, 0.01, 'mm', 54.72],
+  ['모니터', 'MON_S0', '모니터 아래 끝 (앞면 따라, 발끝 꼭짓점에서)', 15, 60, 0.5, 'mm', 34],
+  ['모니터', 'MON_FIT', '레일 틈 (모니터 + 틈)', 0, 1.5, 0.05, 'mm', 0.4],
+  ['모니터', 'RAIL_W', '레일 벽 두께', 1.2, 4, 0.1, 'mm', 2.4],
+  ['모니터', 'LIP_W', '레일 걸림턱 돌출 (허공으로 출력)', 1, 6, 0.1, 'mm', 3],
+  ['모니터', 'LIP_T', '레일 걸림턱 두께', 1, 4, 0.1, 'mm', 2],
+  ['모니터', 'WIN_M', '화면 창 여유 (표시 영역 둘레)', 0, 3, 0.1, 'mm', 0.8],
+  ['모니터', 'MON_BACK_CLR', '모니터 뒤 플러그 자리 (뒷덮개 열고 꽂음)', 0, 40, 0.5, 'mm', 15],
+  ['모니터', 'STOP_FIT', '프레임 멈춤턱 ~ 모니터 틈', 0, 1.5, 0.05, 'mm', 0.3],
+  ['점 그릴', 'GRILLE_D', '구멍 지름', 1.5, 5, 0.1, 'mm', 3],
+  ['점 그릴', 'GRILLE_P', '구멍 간격', 3, 10, 0.1, 'mm', 6],
+  ['점 그릴', 'FRONT_GRILLE_S0', '앞 그릴 시작 s (모니터 아래)', 5, 40, 0.5, 'mm', 12],
+  ['점 그릴', 'FRONT_GRILLE_S1', '앞 그릴 끝 s', 5, 40, 0.5, 'mm', 24],
+  ['점 그릴', 'REAR_GRILLE_Z0', '뒤 그릴 시작 높이 Z', 10, 100, 0.5, 'mm', 62],
+  ['점 그릴', 'REAR_GRILLE_Z1', '뒤 그릴 끝 높이 Z', 10, 100, 0.5, 'mm', 70],
+  ['점 그릴', 'GRILLE_X_M', '좌우 여백', 5, 60, 0.5, 'mm', 22],
+  ['프레임·조립', 'FRAME_T', '옆 프레임 두께', 6, 16, 0.5, 'mm', 10],
+  ['프레임·조립', 'FRAME_LIP', '프레임이 판 바깥으로 나온 테두리', 0, 5, 0.1, 'mm', 2],
+  ['프레임·조립', 'GROOVE', '프레임 홈 깊이 (판 끝이 들어감)', 0.5, 4, 0.1, 'mm', 2],
+  ['프레임·조립', 'GROOVE_FIT', '홈 틈 (한 면)', 0, 0.6, 0.05, 'mm', 0.2],
+  ['프레임·조립', 'TAB_L', '탭 길이 (판 따라)', 8, 20, 0.5, 'mm', 12],
+  ['프레임·조립', 'TAB_H', '탭 높이 (판에서 안쪽으로)', 7, 16, 0.5, 'mm', 10],
+  ['프레임·조립', 'TAB_T', '탭 두께 X (인서트 길이 + 여유)', 4, 10, 0.5, 'mm', 5],
+  ['프레임·조립', 'INSERT_HOLE', 'M3 열압입 인서트 구멍', 3.6, 5, 0.05, 'mm', 4.2],
+  ['프레임·조립', 'SCREW_CLR', 'M3 볼트 통과 구멍', 3.2, 4, 0.05, 'mm', 3.4],
+  ['프레임·조립', 'CBORE_D', '볼트 머리 자리 지름', 5.5, 8, 0.1, 'mm', 6.5],
+  ['프레임·조립', 'CBORE_DEPTH', '볼트 머리 자리 깊이', 0, 8, 0.5, 'mm', 4],
+  ['보강 리브', 'RIB_T', '리브 두께', 1.2, 4, 0.1, 'mm', 2],
+  ['보강 리브', 'RIB_H', '리브 높이', 3, 12, 0.5, 'mm', 6],
+  ['보강 리브', 'RIB_PITCH', '가로 리브 간격', 30, 120, 1, 'mm', 60],
+  ['보강 리브', 'RIB_END_M', '가로 리브 끝 여유 (둥근 모서리에서)', 2, 20, 0.5, 'mm', 8],
+  ['보강 리브', 'RIB_KEEP', '리브 ~ 부품·구멍 여유', 0, 6, 0.5, 'mm', 2],
+  ['보드 (바닥판)', 'SO_D', '기둥 지름', 4, 9, 0.5, 'mm', 6],
+  ['보드 (바닥판)', 'SO_H', '기둥 높이', 2, 12, 0.5, 'mm', 5],
+  ['보드 (바닥판)', 'SO_HOLE', '기둥 구멍 (M2.5 셀프탭)', 1.6, 3, 0.05, 'mm', 2.2],
+  ['보드 (바닥판)', 'PI_REAR_GAP', '보드 뒤 끝 ~ 뒷판 안쪽', 0, 30, 0.5, 'mm', 4],
+  ['보드 (바닥판)', 'PI_X', '파이 왼쪽 끝 X', 0, 200, 0.5, 'mm', 142],
+  ['보드 (바닥판)', 'PI_W', '파이 폭 X', 60, 100, 0.5, 'mm', 85],
+  ['보드 (바닥판)', 'PI_D', '파이 깊이 Y', 40, 70, 0.5, 'mm', 56],
+  ['보드 (바닥판)', 'PI_H_ABOVE', '파이 부품 높이 (보드 위)', 5, 40, 0.5, 'mm', 20],
+  ['보드 (바닥판)', 'RAK_X', 'RAK 보드 왼쪽 끝 X', 0, 200, 0.5, 'mm', 58],
+  ['보드 (바닥판)', 'RAK_W', 'RAK 보드 폭 X [추정]', 30, 90, 0.5, 'mm', 60],
+  ['보드 (바닥판)', 'RAK_D', 'RAK 보드 깊이 Y [추정]', 20, 70, 0.5, 'mm', 40],
+  ['보드 (바닥판)', 'RAK_H_ABOVE', 'RAK 부품 높이 [추정]', 3, 30, 0.5, 'mm', 12],
+  ['보드 (바닥판)', 'BUCK_X', '12V→5V 변환기 왼쪽 끝 X', 0, 200, 0.5, 'mm', 8],
+  ['보드 (바닥판)', 'BUCK_W', '변환기 폭 X [추정]', 20, 70, 0.5, 'mm', 40],
+  ['보드 (바닥판)', 'BUCK_D', '변환기 깊이 Y [추정]', 15, 50, 0.5, 'mm', 25],
+  ['보드 (바닥판)', 'BUCK_H_ABOVE', '변환기 부품 높이 [추정]', 3, 30, 0.5, 'mm', 14],
+  ['뒷판 단자', 'USBC_X', 'USB-C 중심 X', 10, 230, 0.5, 'mm', 30],
+  ['뒷판 단자', 'USBC_Z', 'USB-C 중심 높이 Z', 5, 90, 0.5, 'mm', 24],
+  ['뒷판 단자', 'USBC_HOLE_W', 'USB-C 구멍 폭', 8, 14, 0.1, 'mm', 9.4],
+  ['뒷판 단자', 'USBC_HOLE_H', 'USB-C 구멍 높이', 3, 7, 0.1, 'mm', 3.6],
+  ['뒷판 단자', 'USBC_SCREW_PITCH_GUESS', 'USB-C 나사 간격 [추정]', 12, 30, 0.5, 'mm', 20],
+  ['뒷판 단자', 'USBC_SCREW_D', 'USB-C 나사 구멍', 2, 4, 0.1, 'mm', 3.2],
+  ['뒷판 단자', 'DC_X', '12V DC 잭 중심 X', 10, 230, 0.5, 'mm', 58],
+  ['뒷판 단자', 'DC_Z', '12V DC 잭 중심 높이 Z', 5, 90, 0.5, 'mm', 24],
+  ['뒷판 단자', 'DC_D', 'DC 잭 구멍 지름', 5, 14, 0.1, 'mm', 8.2],
+  ['뒷판 단자', 'SMA_X', 'SMA 안테나 중심 X', 10, 230, 0.5, 'mm', 205],
+  ['뒷판 단자', 'SMA_Z', 'SMA 중심 높이 Z', 5, 90, 0.5, 'mm', 52],
+  ['뒷판 단자', 'SMA_D', 'SMA 구멍 지름', 5, 9, 0.1, 'mm', 6.6],
+];
+export const defaults = () => Object.fromEntries(DEFS.map(d => [d[1], d[7]]));
+
+const { sin, cos, tan, atan2, hypot, PI: π } = Math;
+const rad = d => d * π / 180;
+const unit = ([a, b]) => { const l = hypot(a, b); return [a / l, b / l]; };
+const box = (x0, y0, z0, x1, y1, z1) => ({ t: 'box', p: [x0, y0, z0, x1, y1, z1] });
+const cyl = (a, b, r) => ({ t: 'cyl', a, b, r1: r, r2: r });
+const prism = (pts, x0, x1) => ({ t: 'prism', pts, x0, x1 });
+const add = (...c) => ({ t: 'add', c }), sub = (...c) => ({ t: 'sub', c }), and = (...c) => ({ t: 'and', c });
+const quad = (c, e, n, a, b) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [c[0] + e[0] * a / 2 * i + n[0] * b / 2 * j, c[1] + e[1] * a / 2 * i + n[1] * b / 2 * j]);
+const at3 = (x, [y, z]) => [x, y, z];
+
+export const PART_NAMES = { Front: '앞판', Bottom: '바닥판', Top: '위판', Rear: '뒷판', FrameL: '왼쪽 프레임', FrameR: '오른쪽 프레임' };
+
+export function model(P) {
+  const warn = [], W = (t, lv = 'warn') => warn.push([lv, t]);
+  const T = P.T, WIN = P.W_IN, R = P.CORNER_R;
+  const th = rad(P.THETA), ka = rad(P.KICK_ANG), ta = rad(P.TOP_ANG);
+  const U = [cos(th), sin(th)], V = [sin(th), -cos(th)];   // 앞면을 따라 위로 / 앞면에 수직으로 안쪽
+  const FOOT = [0, P.KICK_Y * tan(ka)];
+  const F = (s, n) => [FOOT[0] + s * U[0] + n * V[0], FOOT[1] + s * U[1] + n * V[1]];   // 앞면 좌표(s 발끝 꼭짓점에서 바깥면 따라, n 안쪽) → [Y, Z]
+  const SN = (y, z) => { const dy = y - FOOT[0], dz = z - FOOT[1]; return [dy * U[0] + dz * U[1], dy * V[0] + dz * V[1]]; };
+
+  // 뾰족한 바깥 옆모습(반시계). 꼭짓점 i = OUTER[i], 변 k = OUTER[k] → OUTER[k+1]
+  const P2 = F(P.FACE_L, 0), P3 = [P2[0] + P.TOP_L * cos(ta), P2[1] - P.TOP_L * sin(ta)];
+  const OUTER = [[P.KICK_Y, 0], [P3[0], 0], P3, P2, FOOT], N = OUTER.length;
+  const SEG = { bottom: 0, rear: 1, top: 2, front: 3, kick: 4 };
+  const DEPTH = P3[0], HEIGHT = P2[1];
+  const nx = i => (i + N) % N;
+  for (let i = 0; i < N; i++) {   // 볼록(모든 꺾임이 왼쪽)이어야 판·호 계산이 맞는다
+    const [a, b, c] = [OUTER[nx(i - 1)], OUTER[i], OUTER[nx(i + 1)]];
+    if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) <= 1e-6) W('옆모습이 볼록하지 않음 — 윗면 기울기·길이를 줄일 것 (뒤 위 모서리가 바닥 아래로 내려감)', 'error');
+  }
+  if (P3[1] < 2 * R + 2 * T) W(`뒷판 높이 ${P3[1].toFixed(1)}mm 가 너무 낮음`, 'error');
+
+  const offsetPoly = (pts, d) => {   // 볼록 반시계 다각형을 안쪽으로 d(뾰족한 모서리)
+    const lines = pts.map((p, i) => { const q = pts[nx(i + 1)], [ux, uy] = unit([-(q[1] - p[1]), q[0] - p[0]]); return [[p[0] + ux * d, p[1] + uy * d], [q[0] - p[0], q[1] - p[1]]]; });
+    return pts.map((_, i) => {
+      const [a, da] = lines[nx(i - 1)], [b, db] = lines[i], den = da[0] * db[1] - da[1] * db[0];
+      const t = ((b[0] - a[0]) * db[1] - (b[1] - a[1]) * db[0]) / den;
+      return [a[0] + da[0] * t, a[1] + da[1] * t];
+    });
+  };
+  const INNER = offsetPoly(OUTER, T);
+  // 모서리마다 호: 중심, 시작·끝 각(들어오는/나가는 변의 바깥 법선). 바깥 R, 안쪽 R−T 가 같은 중심
+  const ARCS = OUTER.map((c, i) => {
+    const a = OUTER[nx(i - 1)], b = OUTER[nx(i + 1)];
+    const d1 = unit([c[0] - a[0], c[1] - a[1]]), d2 = unit([b[0] - c[0], b[1] - c[1]]);
+    const n1 = [d1[1], -d1[0]], n2 = [d2[1], -d2[0]];
+    const alpha = π - Math.acos(Math.max(-1, Math.min(1, d1[0] * d2[0] + d1[1] * d2[1])));
+    const bis = unit([-d1[0] + d2[0], -d1[1] + d2[1]]), dist = R / sin(alpha / 2);
+    const a0 = atan2(n1[1], n1[0]); let a1 = atan2(n2[1], n2[0]);
+    while (a1 < a0) a1 += 2 * π;
+    return [[c[0] + bis[0] * dist, c[1] + bis[1] * dist], a0, a1];
+  });
+  const RI = Math.max(R - T, 0.3);
+  const arcPts = (i, r, t0, t1) => {
+    const [ctr, a0, a1] = ARCS[i], k = Math.max(2, Math.floor(ARC_N * Math.abs(t1 - t0)) + 1);
+    return Array.from({ length: k }, (_, j) => { const a = a0 + (a1 - a0) * (t0 + (t1 - t0) * j / (k - 1)); return [ctr[0] + r * cos(a), ctr[1] + r * sin(a)]; });
+  };
+  const rounded = r => OUTER.flatMap((_, i) => arcPts(i, r, 0, 1));
+  const INNER_R = rounded(RI);
+  const panelPoly = segs => {   // 첫 모서리 호 가운데 ~ 끝 모서리 호 가운데, 바깥 R·안쪽 RI
+    const corners = [segs[0], ...segs.map(k => nx(k + 1))], o = [], n = [];
+    corners.forEach((c, j) => {
+      const t0 = j === 0 ? 0.5 : 0, t1 = j === corners.length - 1 ? 0.5 : 1;
+      o.push(...arcPts(c, R, t0, t1)); n.push(...arcPts(c, RI, t0, t1));
+    });
+    return [...o, ...n.reverse()];
+  };
+  const inside = (pt, poly, m = 0) => poly.every((p, i) => {
+    const q = poly[(i + 1) % poly.length], L = hypot(q[0] - p[0], q[1] - p[1]);
+    return L < 1e-9 || ((q[0] - p[0]) * (pt[1] - p[1]) - (q[1] - p[1]) * (pt[0] - p[0])) / L >= m;
+  });
+  // 변 k 의 안쪽 면: 시작점(뾰족한 안쪽 모서리), 방향, 안쪽 법선, 길이, 두 호 사이 곧은 구간 w0..w1
+  const segFrame = k => {
+    const a = INNER[k], b = INNER[nx(k + 1)], e = unit([b[0] - a[0], b[1] - a[1]]), L = hypot(b[0] - a[0], b[1] - a[1]);
+    const tanOff = i => { const [, a0, a1] = ARCS[i]; return RI / tan((π - (a1 - a0)) / 2); };
+    return { a, e, nrm: [-e[1], e[0]], L, w0: tanOff(k), w1: L - tanOff(nx(k + 1)) };
+  };
+  const at = (k, w, h = 0) => { const { a, e, nrm } = segFrame(k); return [a[0] + e[0] * w + nrm[0] * h, a[1] + e[1] * w + nrm[1] * h]; };
+  const lbox = (k, x0, x1, pt, along, inward) => { const { e, nrm } = segFrame(k); return prism(quad(pt, e, nrm, along, inward), x0, x1); };
+  const REAR_IN = P3[0] - T;
+
+  // ---- 모니터 레일(앞판, 앞면 좌표) ----
+  const S0 = P.MON_S0, MT = P.MON_T + P.MON_FIT, S1 = S0 + P.MON_H + P.MON_FIT;
+  const RW = P.RAIL_W, LW = P.LIP_W, LT = P.LIP_T;
+  const railLo = [F(S0 - RW, T - 0.5), F(S0, T - 0.5), F(S0, T + MT), F(S0 + LW, T + MT), F(S0 + LW, T + MT + LT), F(S0 - RW, T + MT + LT)];
+  const railHi = [F(S1 + RW, T - 0.5), F(S1, T - 0.5), F(S1, T + MT), F(S1 - LW, T + MT), F(S1 - LW, T + MT + LT), F(S1 + RW, T + MT + LT)];
+  for (const [poly, nm] of [[railLo, '아래'], [railHi, '위']]) if (!poly.every(p => inside(p, INNER_R, -0.6))) W(`${nm} 모니터 레일이 몸통 안쪽을 벗어남`);
+  const frontSOk = (s, half) => { const { a, w0, w1 } = segFrame(SEG.front), w = SN(...a)[0] - s; return w0 <= w - half && w + half <= w1; };
+
+  // ---- 탭(볼트 자리) ----
+  const TL = P.TAB_L, TH = P.TAB_H, TTk = P.TAB_T;
+  const TABS = { front: [], bottom: [], rear: [], top: [] };
+  for (const name of ['bottom', 'rear', 'top']) {
+    const k = SEG[name], { w0, w1 } = segFrame(k);
+    for (const f of TABS_W[name]) {
+      const w = w0 + (w1 - w0) * f;
+      if (w - TL / 2 < w0 || w + TL / 2 > w1) W(`${KO[name]} 탭(w ${w.toFixed(1)})이 둥근 모서리에 걸림`);
+      TABS[name].push([k, at(k, w), at(k, w, TH / 2)]);
+    }
+  }
+  for (const s of TABS_W.front_s) {
+    if (!frontSOk(s, TL / 2)) W(`앞판 탭(s ${s})이 둥근 모서리에 걸림`);
+    if (S0 - RW - 1 < s + TL / 2 && s - TL / 2 < S1 + RW + 1) W(`앞판 탭(s ${s})이 모니터 슬롯과 겹침 — 모니터가 못 들어감`);
+    TABS.front.push([SEG.front, F(s, T), F(s, T + TH / 2)]);
+  }
+  const BOLTS = Object.values(TABS).flatMap(v => v.map(t => t[2]));
+  const tabSolids = name => TABS[name].flatMap(([k, pf, pb]) => {
+    const { nrm } = segFrame(k), h = (TH - SINK) / 2, ctr = [pf[0] + nrm[0] * h, pf[1] + nrm[1] * h];
+    return [[0, TTk], [WIN - TTk, WIN]].map(([x0, x1]) => sub(lbox(k, x0, x1, ctr, TL, TH + SINK), cyl(at3(x0 - 0.1, pb), at3(x1 + 0.1, pb), P.INSERT_HOLE / 2)));
+  });
+
+  // ---- 바닥판 보드 ----
+  const Z_FLOOR = T, Z_BOARD = Z_FLOOR + P.SO_H, PI_Y_REAR = REAR_IN - P.PI_REAR_GAP;
+  const BOARDS = [['파이', P.PI_X, P.PI_W, P.PI_D, P.PI_H_ABOVE, PI_HOLES, 'REF_pi'],
+    ['RAK 보드', P.RAK_X, P.RAK_W, P.RAK_D, P.RAK_H_ABOVE, RAK_HOLES, 'REF_rak'],
+    ['12V→5V 변환기', P.BUCK_X, P.BUCK_W, P.BUCK_D, P.BUCK_H_ABOVE, BUCK_HOLES, 'REF_buck']];
+
+  // ---- 리브 ----
+  const RT = P.RIB_T, RH = P.RIB_H, RK = P.RIB_KEEP, RX0 = TTk + 1.5, RX1 = WIN - TTk - 1.5;
+  const ribsFor = (k, wList, wLo, wHi, keep) => {
+    const rh = (RH - SINK) / 2, rs = wList.map(w => lbox(k, RX0, RX1, at(k, w, rh), RT, RH + SINK));
+    const n = Math.max(1, Math.floor((RX1 - RX0) / P.RIB_PITCH));
+    for (let j = 1; j <= n; j++) { const x = RX0 + (RX1 - RX0) * j / (n + 1); rs.push(lbox(k, x - RT / 2, x + RT / 2, at(k, (wLo + wHi) / 2, rh), wHi - wLo, RH + SINK)); }
+    return keep.length ? rs.map(r => sub(r, ...keep)) : rs;
+  };
+  const frontBand = (s0, s1) => prism(quad(F((s0 + s1) / 2, T + 15), U, V, s1 - s0, 34), -10, WIN + 10);
+
+  // ---- 판 ----
+  const G_ = P.GROOVE, GF = P.GROOVE_FIT;
+  const panelBase = segs => prism(panelPoly(segs), -G_, WIN + G_);
+  const gd = P.GRILLE_D, gp = P.GRILLE_P, rowp = gp * Math.sqrt(3) / 2, cnt = { front: 0, rear: 0 };
+  const grilleXs = row => { const xs = []; for (let x = P.GRILLE_X_M + (row % 2 ? gp / 2 : 0); x <= WIN - P.GRILLE_X_M + 1e-6; x += gp) xs.push(x); return xs; };
+
+  // 앞판(+ 발끝). 레일은 안쪽 0..W_IN 만(프레임 홈 밖은 프레임이 막혀 있다)
+  const outerP = prism(OUTER, -1, WIN + 1);
+  const fParts = [panelBase([SEG.front, SEG.kick]), and(prism(railLo, 0, WIN), outerP), and(prism(railHi, 0, WIN), outerP), ...tabSolids('front')];
+  const gs0 = P.FRONT_GRILLE_S0, gs1 = P.FRONT_GRILLE_S1;
+  const fk = [frontBand(S0 - RW - 1.5, S1 + RW + 1.5), frontBand(gs0 - gd / 2 - RK, gs1 + gd / 2 + RK)];
+  for (const s of RIBS_W.front_s) {
+    if (!frontSOk(s, RT / 2 + 0.5)) { W(`앞판 리브(s ${s})가 둥근 모서리에 걸림 — 뺌`); continue; }
+    fParts.push(sub(prism(quad(F(s, T + (RH - SINK) / 2), U, V, RT, RH + SINK), RX0, RX1), ...fk));
+  }
+  const sc = S0 + P.MON_FIT / 2 + P.MON_H / 2;   // 화면은 모니터 가운데(사용자, 2026-12-17)
+  const aw = P.MON_AA_W + 2 * P.WIN_M, ah = P.MON_AA_H + 2 * P.WIN_M, e2 = T + 0.1;
+  const winHull = { t: 'hull', pts: [[aw / 2, ah / 2, T + 0.05], [aw / 2 + e2, ah / 2 + e2, -0.05]].flatMap(([hx, hs, n]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => at3(WIN / 2 + i * hx, F(sc + j * hs, n)))) };
+  const fCuts = [winHull];
+  for (let s = gs0, row = 0; s <= gs1 + 1e-6; s += rowp, row++) for (const x of grilleXs(row)) { fCuts.push(cyl(at3(x, F(s, -0.5)), at3(x, F(s, T + 0.5)), gd / 2)); cnt.front++; }
+  const front = sub(add(...fParts), ...fCuts);
+
+  // 바닥판
+  const kb = SEG.bottom, { w0: bw0, w1: bw1 } = segFrame(kb);
+  const bParts = [panelBase([kb]), ...tabSolids('bottom')], bkeep = [];
+  for (const [name, x0, w, d, , holes] of BOARDS) {
+    bkeep.push(box(x0 - RK - 1, PI_Y_REAR - d - RK - 1, Z_FLOOR - 1, x0 + w + RK + 1, PI_Y_REAR + RK + 1, Z_FLOOR + 30));
+    for (const [hx, hy] of holes) {
+      const x = x0 + hx, y = PI_Y_REAR - hy;
+      bParts.push(sub(cyl([x, y, Z_FLOOR - 0.5], [x, y, Z_FLOOR + P.SO_H], P.SO_D / 2), cyl([x, y, Z_FLOOR - 0.5], [x, y, Z_FLOOR + P.SO_H + 0.5], P.SO_HOLE / 2)));
+      if (!(TTk + 2 < x && x < WIN - TTk - 2)) W(`${name} 기둥(X ${x.toFixed(1)})이 판 끝 탭과 가까움`);
+    }
+  }
+  bParts.push(...ribsFor(kb, RIBS_W.bottom.map(w => bw0 + w), bw0 + P.RIB_END_M, bw1 - P.RIB_END_M, bkeep));
+  const bottom = add(...bParts);
+
+  // 뒷판
+  const kr = SEG.rear, { w0: rw0, w1: rw1 } = segFrame(kr), yr0 = P3[0] - T - 0.5, yr1 = P3[0] + 0.5;
+  const uw = P.USBC_HOLE_W, uh = P.USBC_HOLE_H;
+  const holesR = [['USB-C', P.USBC_X, P.USBC_Z, Math.max(uw, P.USBC_SCREW_PITCH_GUESS + P.USBC_SCREW_D) / 2, uh / 2],
+    ['12V DC', P.DC_X, P.DC_Z, P.DC_D / 2, P.DC_D / 2], ['SMA', P.SMA_X, P.SMA_Z, P.SMA_D / 2, P.SMA_D / 2]];
+  const gz0 = P.REAR_GRILLE_Z0, gz1 = P.REAR_GRILLE_Z1;
+  const rkeep = holesR.map(([, x, z, hx, hz]) => box(x - hx - 6, REAR_IN - 30, z - hz - 6, x + hx + 6, P3[0] + 1, z + hz + 6));
+  rkeep.push(box(-5, REAR_IN - 30, gz0 - gd / 2 - RK, WIN + 5, P3[0] + 1, gz1 + gd / 2 + RK));
+  const rCuts = [box(P.USBC_X - uw / 2, yr0, P.USBC_Z - uh / 2, P.USBC_X + uw / 2, yr1, P.USBC_Z + uh / 2),
+    ...[-1, 1].map(dx => { const x = P.USBC_X + dx * P.USBC_SCREW_PITCH_GUESS / 2; return cyl([x, yr0, P.USBC_Z], [x, yr1, P.USBC_Z], P.USBC_SCREW_D / 2); }),
+    cyl([P.DC_X, yr0, P.DC_Z], [P.DC_X, yr1, P.DC_Z], P.DC_D / 2), cyl([P.SMA_X, yr0, P.SMA_Z], [P.SMA_X, yr1, P.SMA_Z], P.SMA_D / 2)];
+  for (let z = gz0, row = 0; z <= gz1 + 1e-6; z += rowp, row++) for (const x of grilleXs(row)) { rCuts.push(cyl([x, yr0, z], [x, yr1, z], gd / 2)); cnt.rear++; }
+  const rear = sub(add(panelBase([kr]), ...tabSolids('rear'), ...ribsFor(kr, RIBS_W.rear.map(w => rw0 + w), rw0 + P.RIB_END_M, rw1 - P.RIB_END_M, rkeep)), ...rCuts);
+  const rz0 = at(kr, rw0)[1], rz1 = at(kr, rw1)[1];
+  for (const [name, x, z, hx, hz] of holesR) {
+    if (!(rz0 + 1 < z - hz && z + hz < rz1 - 1)) W(`${name} 구멍(Z ${z})이 뒷판 곧은 부분(${rz0.toFixed(1)}–${rz1.toFixed(1)}) 밖`);
+    if (gz0 - gd / 2 - 1 < z + hz && z - hz < gz1 + gd / 2 + 1) W(`${name} 구멍이 뒤 그릴 줄과 겹침`);
+    for (const [, , pb] of TABS.rear) if ((x - hx < TTk + 6 || x + hx > WIN - TTk - 6) && Math.abs(z - pb[1]) < hz + TL / 2 + 2) W(`${name} 구멍이 뒷판 탭과 가까움`);
+  }
+  for (let i = 0; i < holesR.length; i++) for (let j = i + 1; j < holesR.length; j++) {
+    const [na, xa, za, ha, va] = holesR[i], [nb, xb, zb, hb, vb] = holesR[j];
+    if (Math.abs(xa - xb) < ha + hb + 3 && Math.abs(za - zb) < va + vb + 3) W(`${na} 구멍과 ${nb} 구멍이 겹침`);
+  }
+  if (!(rz0 < gz0 - gd / 2 && gz1 + gd / 2 < rz1)) W('뒤 그릴이 뒷판 곧은 부분 밖');
+
+  // 위판
+  const kt = SEG.top, { w0: tw0, w1: tw1 } = segFrame(kt);
+  const top = add(panelBase([kt]), ...tabSolids('top'), ...ribsFor(kt, RIBS_W.top.map(f => tw0 + (tw1 - tw0) * f), tw0 + P.RIB_END_M, tw1 - P.RIB_END_M, []));
+
+  // ---- 옆 프레임: face = 판 끝이 닿는 안쪽 면 X, sg = 바깥 방향 ----
+  const FT = P.FRAME_T, FL = P.FRAME_LIP, FRAME_OUT = rounded(R + FL);
+  const stop = (WIN - P.MON_W) / 2 - P.STOP_FIT;   // 모니터를 화면 창 가운데에 세우는 멈춤턱
+  const blk = [F(S0 + 6, T + 1), F(S1 - 6, T + 1), F(S1 - 6, T + MT - 1), F(S0 + 6, T + MT - 1)];
+  const frame = (face, sg) => {
+    const X = d => face + sg * d;
+    const body = sub(prism(FRAME_OUT, X(0), X(FT)),
+      sub(prism(rounded(R + GF), X(-0.1), X(G_ + 0.01)), prism(rounded(Math.max(RI - GF, 0.2)), X(-0.2), X(G_ + 0.1))),
+      ...BOLTS.map(b => cyl(at3(X(-1), b), at3(X(FT + 1), b), P.SCREW_CLR / 2)),
+      ...(P.CBORE_DEPTH > 0 ? BOLTS.map(b => cyl(at3(X(FT - P.CBORE_DEPTH), b), at3(X(FT + 0.1), b), P.CBORE_D / 2)) : []));
+    return stop > 0.4 ? add(body, prism(blk, X(0), X(-stop))) : body;
+  };
+  if (stop <= 0.4) W(`모니터 폭이 안쪽 폭과 거의 같아 멈춤턱을 뺌 (남는 폭 ${(WIN - P.MON_W).toFixed(1)}mm)`, 'info');
+  if (P.CBORE_DEPTH > FT - 3) W(`볼트 머리 자리가 깊어 프레임이 ${(FT - P.CBORE_DEPTH).toFixed(1)}mm 만 남음`);
+  if (P.GROOVE >= FT - 2) W('프레임 홈이 프레임 두께에 비해 깊음', 'error');
+
+  // ---- 참고 형상 ----
+  const monC = F(sc, T + MT / 2);
+  const refs = { REF_monitor: prism(quad(monC, U, V, P.MON_H, P.MON_T), WIN / 2 - P.MON_W / 2, WIN / 2 + P.MON_W / 2),
+    REF_antenna: cyl([P.SMA_X, P3[0] + 6, P.SMA_Z - 5], [P.SMA_X, P3[0] + 6, P.SMA_Z + 95], 5) };
+  const tops = {};
+  for (const [name, x0, w, d, hgt, , ref] of BOARDS) {
+    const tz = Z_BOARD + 1.6 + hgt;
+    tops[name] = tz;
+    refs[ref] = box(x0, PI_Y_REAR - d, Z_BOARD, x0 + w, PI_Y_REAR, tz);
+  }
+
+  // ---- 검사 ----
+  const sLo = S0 - RW - 1, sHi = S1 + RW + 1, nBack = T + MT + LT + P.MON_BACK_CLR;
+  for (const [name, x0, w, d] of BOARDS) {
+    const yf = PI_Y_REAR - d, yb = PI_Y_REAR;
+    for (const [y, z] of [[yf, tops[name]], [yb, tops[name]], [yf, Z_BOARD]]) {
+      const [s_, n_] = SN(y, z);
+      if (sLo < s_ && s_ < sHi && n_ < nBack) W(`${name} 모서리(Y ${y.toFixed(1)}, Z ${z.toFixed(1)})가 모니터 뒤 ${P.MON_BACK_CLR}mm 플러그 자리에 들어감`);
+      if (!inside([y, z], INNER_R, 0.5)) W(`${name} 모서리(Y ${y.toFixed(1)}, Z ${z.toFixed(1)})가 몸통 밖`);
+    }
+    if (x0 < 0 || x0 + w > WIN) W(`${name} 이 안쪽 폭(0–${WIN}) 밖 — X ${x0.toFixed(1)}–${(x0 + w).toFixed(1)}`);
+    else if (x0 + w > WIN - TTk - 1 || x0 < TTk + 1) W(`${name} 이 판 끝 탭 자리(양 끝 ${TTk}mm)에 걸림`);
+  }
+  for (let i = 0; i < BOARDS.length; i++) for (let j = i + 1; j < BOARDS.length; j++) {
+    const a = BOARDS[i], b = BOARDS[j];
+    if (a[1] < b[1] + b[2] + 2 && b[1] < a[1] + a[2] + 2) W(`${a[0]} 과 ${b[0]} 이 X 로 겹침`);
+  }
+
+  const bodies = { Front: front, Bottom: bottom, Top: top, Rear: rear, FrameL: frame(0, -1), FrameR: frame(WIN, 1) };
+  const MAIN = { Front: SEG.front, Bottom: SEG.bottom, Top: SEG.top, Rear: SEG.rear };
+  // 출력 자세: 판은 바깥면이 아래로 오게 X 축으로, 프레임은 바깥면이 아래로 오게 Y 축으로 돌린다
+  const printMap = name => {
+    if (MAIN[name] != null) {
+      const { nrm } = segFrame(MAIN[name]), a = rad(-90 - atan2(-nrm[1], -nrm[0]) * 180 / π), c = cos(a), s = sin(a);
+      return (x, y, z) => [x, y * c - z * s, y * s + z * c];
+    }
+    const a = rad(name === 'FrameL' ? -90 : 90), c = cos(a), s = sin(a);
+    return (x, y, z) => [x * c + z * s, y, -x * s + z * c];
+  };
+  const outDir = { FrameL: [-1, 0, 0], FrameR: [1, 0, 0], ...Object.fromEntries(Object.entries(MAIN).map(([n, k]) => { const { nrm } = segFrame(k); return [n, [0, -nrm[0], -nrm[1]]]; })) };   // 분해 보기 방향
+  const L = { outDir, nb0: T + MT + LT, OUTER, INNER_R, FRAME_OUT, F, U, V, T, WIN, DEPTH, HEIGHT, P3, sc, aw, ah, railLo, railHi, BOLTS, monQuad: quad(monC, U, V, P.MON_H, P.MON_T),
+    panels: { Front: panelPoly([SEG.front, SEG.kick]), Bottom: panelPoly([kb]), Top: panelPoly([kt]), Rear: panelPoly([kr]) },
+    boards: BOARDS.map(([name, x0, w, d]) => ({ name, x0, w, y0: PI_Y_REAR - d, y1: PI_Y_REAR, z0: Z_BOARD, z1: tops[name] })),
+    holesR, Z_FLOOR, nBack, sLo, sHi,
+    outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, tops, stop };
+  return { L, warn, bodies, refs, printMap };
+}
+
+// 출력 자세 메시의 크기 [x, y, z] (mm)
+export function printSize(mesh, map) {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], p = mesh.pos;
+  for (let i = 0; i < p.length; i += 3) { const q = map(p[i], p[i + 1], p[i + 2]); for (let j = 0; j < 3; j++) { lo[j] = Math.min(lo[j], q[j]); hi[j] = Math.max(hi[j], q[j]); } }
+  return hi.map((v, j) => v - lo[j]);
+}
+// M3 볼트 길이: 프레임(머리 자리 뺀 나머지) + 인서트 물림(탭 두께 − 0.5) 이하의 표준 길이
+export const boltLen = P => [6, 8, 10, 12, 14, 16, 20].filter(l => l <= P.FRAME_T - P.CBORE_DEPTH + P.TAB_T - 0.5).pop() ?? 6;
+
+// case-rx/params.json 모양(배열 값 포함)으로 — build_case.py 가 그대로 읽는다. 거꾸로 fromParamsJson 은 그 파일을 이 툴 값으로
+const SPLIT = { FRONT_GRILLE_S: ['FRONT_GRILLE_S0', 'FRONT_GRILLE_S1'], REAR_GRILLE_Z: ['REAR_GRILLE_Z0', 'REAR_GRILLE_Z1'], USBC_HOLE: ['USBC_HOLE_W', 'USBC_HOLE_H'] };
+export function paramsJson(P) {
+  const out = { ...P, BED, BED_H: BED, ARC_N, SO_BASE_Z: 0, PI_HOLES, RAK_HOLES_GUESS: RAK_HOLES, BUCK_HOLES_GUESS: BUCK_HOLES, TABS_W, RIBS_W };
+  for (const [k, [a, b]] of Object.entries(SPLIT)) { out[k] = [P[a], P[b]]; delete out[a]; delete out[b]; }
+  return out;
+}
+export function fromParamsJson(j) {
+  const o = { ...j };
+  for (const [k, [a, b]] of Object.entries(SPLIT)) if (Array.isArray(j[k])) [o[a], o[b]] = j[k];
+  return o;
+}
