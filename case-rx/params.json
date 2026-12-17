@@ -60,7 +60,7 @@
    52.5
   ]
  ],
- "PI_REAR_GAP": 4,
+ "PI_REAR_GAP": 10,
  "RAK_W": 60,
  "RAK_D": 40,
  "RAK_H_ABOVE": 12,
@@ -176,7 +176,7 @@
  "FRONT_WRAP": 10,
  "ARC_N": 10,
  "BALLAST_W": 212,
- "BALLAST_D": 25,
+ "BALLAST_D": 19,
  "BALLAST_T": 20,
  "BALLAST_Y0": 31,
  "BALLAST_BOLT_IN": 20,

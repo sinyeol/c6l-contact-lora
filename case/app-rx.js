@@ -176,7 +176,7 @@ function tables(m, meshes) {
     + row('옆 프레임 → 판 탭 (바깥에서)', `M3×${boltLen(P)} 볼트`, 2 * L.bolts)
     + row('보드 → 바닥판 기둥', `M2.5×6 셀프탭 나사 <small>(기둥 구멍 Ø${n1(P.SO_HOLE)})</small>`, 12)
     + row('앞판 레일', 'LESOWN 8.8" 1920×480 터치 모니터', 1)
-    + row('모니터 → 파이', 'micro↔mini HDMI FPC 케이블', 1)
+    + row('모니터 → 파이', `micro↔mini HDMI FPC 케이블 <small>(파이 쪽은 ㄱ자 90° 머리 — 뒤 여유 ${n1(P.PI_REAR_GAP)}mm, 곧은 머리는 안 들어감)</small>`, 1)
     + row('커넥터 모듈', `패널형 USB-C <small>(나사 간격 ${n1(P.USBC_SCREW_PITCH_GUESS)} 추정)</small>`, 1)
     + row('커넥터 모듈', `12V DC 잭 (패널형, 구멍 Ø${n1(P.DC_D)})`, 1)
     + row('커넥터 모듈', 'SMA 벌크헤드 + 안테나', 1)
@@ -185,6 +185,7 @@ function tables(m, meshes) {
     + row('바닥판 → 철판 (바닥에서)', `M4×${ballastBoltLen(P)} 버튼헤드 볼트`, 2)
     + row('바닥판 밑', '실리콘 고무발 (미끄럼 방지)', 4)
     + row('바닥판', '라즈베리파이 · RAK5146 USB · 12V→5V 변환기', '각 1')
+    + row('변환기 → 파이', '5V 전선을 GPIO 5V·GND 핀(2·6번)에 <small>(파이 USB-C 플러그를 안 써서 뒤 여유를 아낌)</small>', 1)
     + '</table>';
   const warn = [...m.warn];
   if (meshes) for (const n of PARTS) { const z = printSize(meshes[n], m.printMap(n)); if (Math.max(z[0], z[1]) > BED - 4 || z[2] > BED - 4) warn.push(['error', `${PART_NAMES[n]} 출력 크기 ${z.map(n1).join('×')} 가 X1C 베드보다 큼`]); }
