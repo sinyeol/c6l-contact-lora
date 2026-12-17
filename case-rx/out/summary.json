@@ -9,7 +9,7 @@
  "print_size_mm": {
   "Front": [
    244.0,
-   120.2,
+   122.0,
    18.9
   ],
   "Bottom": [
@@ -19,7 +19,7 @@
   ],
   "Top": [
    244.0,
-   66.8,
+   52.5,
    13.0
   ],
   "Rear": [
@@ -49,13 +49,13 @@
   "rear": 66
  },
  "volume_cm3": {
-  "Front": 83.5,
+  "Front": 93.4,
   "Bottom": 83.8,
-  "Top": 56.9,
+  "Top": 46.6,
   "Rear": 61.5,
   "FrameL": 100.1,
   "FrameR": 100.1
  },
- "pla_g_estimate": 362.0,
+ "pla_g_estimate": 361.0,
  "warnings": []
 }

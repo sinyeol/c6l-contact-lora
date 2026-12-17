@@ -1,6 +1,6 @@
 // 수신기 케이스(2026-12-17, index5.html) — case-rx/build_case.py(build123d)를 그대로 옮긴 것. 파라미터 → 옆모습·판·검사 → CSG 트리. DOM 없음.
 // 라즈베리파이 + RAK5146 USB + LESOWN 8.8" 1920×480 터치. DESK-REMOTE "SK" 옆모습(60° 앞면, 앞면과 직각인 발끝, 뒤로 30° 내려가는 윗면).
-// 옆 프레임 2개 + 판 4장(앞(발끝 포함)·바닥·위·뒤)을 M3 볼트로 조립. 판이 만나는 모서리는 R(CORNER_R) 이고 이음선은 호 가운데 — 판마다 바깥면을 베드에 대고 출력.
+// 옆 프레임 2개 + 판 4장(앞(발끝 포함)·바닥·위·뒤)을 M3 볼트로 조립. 판이 만나는 모서리는 R(CORNER_R) 이고 이음선은 호 가운데(앞·위 모서리만 앞판이 호 전체 + FRONT_WRAP 만큼 윗면까지 감싸 정면에서 이음선이 안 보임) — 판마다 바깥면을 베드에 대고 출력.
 // 좌표: X = 폭(앞에서 볼 때 왼→오, 0..W_IN 이 안쪽), Y = 깊이(앞→뒤), Z = 높이. 옆모습 2D 점은 [Y, Z].
 // 기본값은 case-rx/params.json 과 같아야 한다(node case/check-rx.mjs 가 비교). 배열 값(보드 구멍·탭·리브 위치)은 아래 상수.
 const PI_HOLES = [[3.5, 3.5], [61.5, 3.5], [3.5, 52.5], [61.5, 52.5]];
@@ -22,6 +22,7 @@ export const DEFS = [
   ['몸통 옆모습', 'TOP_L', '윗면 길이', 40, 120, 0.5, 'mm', 69],
   ['몸통 옆모습', 'TOP_ANG', '윗면 기울기 (뒤로 내려감)', 0, 45, 1, '°', 30],
   ['몸통 옆모습', 'CORNER_R', '판이 만나는 모서리 R (바깥)', 3.5, 12, 0.5, 'mm', 6],
+  ['몸통 옆모습', 'FRONT_WRAP', '앞판이 위 모서리를 넘어 윗면을 감싸는 길이 (이음선 위치)', 0, 30, 0.5, 'mm', 10],
   ['모니터', 'MON_W', '모니터 폭', 220, 240, 0.1, 'mm', 232],
   ['모니터', 'MON_H', '모니터 높이', 55, 80, 0.1, 'mm', 65],
   ['모니터', 'MON_T', '모니터 두께', 8, 20, 0.1, 'mm', 13.5],
@@ -149,11 +150,20 @@ export function model(P) {
   };
   const rounded = r => OUTER.flatMap((_, i) => arcPts(i, r, 0, 1));
   const INNER_R = rounded(RI);
-  const panelPoly = segs => {   // 첫 모서리 호 가운데 ~ 끝 모서리 호 가운데, 바깥 R·안쪽 RI
+  const WRAP = P.FRONT_WRAP;
+  const edgePt = (i, r, w) => {   // 모서리 i 호가 시작하는 곳에서 들어오는 변을 따라 w 만큼 앞(반지름 r 면)
+    const [ctr, a0] = ARCS[i], p = OUTER[nx(i - 1)], d = unit([OUTER[i][0] - p[0], OUTER[i][1] - p[1]]);
+    return [ctr[0] + r * cos(a0) - d[0] * w, ctr[1] + r * sin(a0) - d[1] * w];
+  };
+  // 첫 모서리 호 가운데 ~ 끝 모서리 호 가운데, 바깥 R·안쪽 RI. take: 첫 모서리 호 전체 + 들어오는 변 take mm, give: 끝 모서리 호 앞 give mm 에서 끝
+  const panelPoly = (segs, take = null, give = null) => {
     const corners = [segs[0], ...segs.map(k => nx(k + 1))], o = [], n = [];
     corners.forEach((c, j) => {
-      const t0 = j === 0 ? 0.5 : 0, t1 = j === corners.length - 1 ? 0.5 : 1;
-      o.push(...arcPts(c, R, t0, t1)); n.push(...arcPts(c, RI, t0, t1));
+      const first = j === 0, last = j === corners.length - 1;
+      const pts = r => first && take !== null ? [...(take > 0.01 ? [edgePt(c, r, take)] : []), ...arcPts(c, r, 0, 1)]
+        : last && give !== null ? [edgePt(c, r, give)]
+        : arcPts(c, r, first ? 0.5 : 0, last ? 0.5 : 1);
+      o.push(...pts(R)); n.push(...pts(RI));
     });
     return [...o, ...n.reverse()];
   };
@@ -165,7 +175,7 @@ export function model(P) {
   const segFrame = k => {
     const a = INNER[k], b = INNER[nx(k + 1)], e = unit([b[0] - a[0], b[1] - a[1]]), L = hypot(b[0] - a[0], b[1] - a[1]);
     const tanOff = i => { const [, a0, a1] = ARCS[i]; return RI / tan((π - (a1 - a0)) / 2); };
-    return { a, e, nrm: [-e[1], e[0]], L, w0: tanOff(k), w1: L - tanOff(nx(k + 1)) };
+    return { a, e, nrm: [-e[1], e[0]], L, w0: tanOff(k), w1: L - tanOff(nx(k + 1)) - (k === SEG.top ? WRAP : 0) };   // 위판 곧은 부분은 앞판이 감싼 만큼 짧다
   };
   const at = (k, w, h = 0) => { const { a, e, nrm } = segFrame(k); return [a[0] + e[0] * w + nrm[0] * h, a[1] + e[1] * w + nrm[1] * h]; };
   const lbox = (k, x0, x1, pt, along, inward) => { const { e, nrm } = segFrame(k); return prism(quad(pt, e, nrm, along, inward), x0, x1); };
@@ -219,13 +229,13 @@ export function model(P) {
 
   // ---- 판 ----
   const G_ = P.GROOVE, GF = P.GROOVE_FIT;
-  const panelBase = segs => prism(panelPoly(segs), -G_, WIN + G_);
+  const panelBase = (segs, take, give) => prism(panelPoly(segs, take, give), -G_, WIN + G_);
   const gd = P.GRILLE_D, gp = P.GRILLE_P, rowp = gp * Math.sqrt(3) / 2, cnt = { front: 0, rear: 0 };
   const grilleXs = row => { const xs = []; for (let x = P.GRILLE_X_M + (row % 2 ? gp / 2 : 0); x <= WIN - P.GRILLE_X_M + 1e-6; x += gp) xs.push(x); return xs; };
 
   // 앞판(+ 발끝). 레일은 안쪽 0..W_IN 만(프레임 홈 밖은 프레임이 막혀 있다)
   const outerP = prism(OUTER, -1, WIN + 1);
-  const fParts = [panelBase([SEG.front, SEG.kick]), and(prism(railLo, 0, WIN), outerP), and(prism(railHi, 0, WIN), outerP), ...tabSolids('front')];
+  const fParts = [panelBase([SEG.front, SEG.kick], WRAP), and(prism(railLo, 0, WIN), outerP), and(prism(railHi, 0, WIN), outerP), ...tabSolids('front')];
   const gs0 = P.FRONT_GRILLE_S0, gs1 = P.FRONT_GRILLE_S1;
   const fk = [frontBand(S0 - RW - 1.5, S1 + RW + 1.5), frontBand(gs0 - gd / 2 - RK, gs1 + gd / 2 + RK)];
   for (const s of RIBS_W.front_s) {
@@ -280,7 +290,8 @@ export function model(P) {
 
   // 위판
   const kt = SEG.top, { w0: tw0, w1: tw1 } = segFrame(kt);
-  const top = add(panelBase([kt]), ...tabSolids('top'), ...ribsFor(kt, RIBS_W.top.map(f => tw0 + (tw1 - tw0) * f), tw0 + P.RIB_END_M, tw1 - P.RIB_END_M, []));
+  if (tw1 - tw0 < 2 * P.RIB_END_M + 5) W(`앞판이 윗면을 너무 많이 감쌈 — 위판 곧은 부분 ${(tw1 - tw0).toFixed(1)}mm`, 'error');
+  const top = add(panelBase([kt], null, WRAP), ...tabSolids('top'), ...ribsFor(kt, RIBS_W.top.map(f => tw0 + (tw1 - tw0) * f), tw0 + P.RIB_END_M, tw1 - P.RIB_END_M, []));
 
   // ---- 옆 프레임: face = 판 끝이 닿는 안쪽 면 X, sg = 바깥 방향 ----
   const FT = P.FRAME_T, FL = P.FRAME_LIP, FRAME_OUT = rounded(R + FL);
@@ -339,7 +350,7 @@ export function model(P) {
   };
   const outDir = { FrameL: [-1, 0, 0], FrameR: [1, 0, 0], ...Object.fromEntries(Object.entries(MAIN).map(([n, k]) => { const { nrm } = segFrame(k); return [n, [0, -nrm[0], -nrm[1]]]; })) };   // 분해 보기 방향
   const L = { outDir, nb0: T + MT + LT, OUTER, INNER_R, FRAME_OUT, F, U, V, T, WIN, DEPTH, HEIGHT, P3, sc, aw, ah, railLo, railHi, BOLTS, monQuad: quad(monC, U, V, P.MON_H, P.MON_T),
-    panels: { Front: panelPoly([SEG.front, SEG.kick]), Bottom: panelPoly([kb]), Top: panelPoly([kt]), Rear: panelPoly([kr]) },
+    panels: { Front: panelPoly([SEG.front, SEG.kick], WRAP), Bottom: panelPoly([kb]), Top: panelPoly([kt], null, WRAP), Rear: panelPoly([kr]) },
     boards: BOARDS.map(([name, x0, w, d]) => ({ name, x0, w, y0: PI_Y_REAR - d, y1: PI_Y_REAR, z0: Z_BOARD, z1: tops[name] })),
     holesR, Z_FLOOR, nBack, sLo, sHi,
     outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, tops, stop };

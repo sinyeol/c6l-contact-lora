@@ -11,7 +11,8 @@ Construction (2026-12-17): two side frames + four printed panels bolted to them 
   Top    - plain.
   Rear   - panel-mount USB-C, 12 V DC jack, SMA antenna, rear dot grille.
 Panels meet at rounded corners (CORNER_R); each seam runs through the middle of its arc, so every
-panel owns half of each corner and still prints outer face down. Each panel ends in a groove cut in
+panel owns half of each corner and still prints outer face down - except the front/top corner: the
+front panel takes its whole arc plus FRONT_WRAP mm of the top face, so no seam shows from the front. Each panel ends in a groove cut in
 the frame and carries tabs with heat-set inserts; screws come in from outside the frame. Ribs on
 the inside stiffen the panels where there are no parts.
 
@@ -123,17 +124,34 @@ def rounded(r_out_add=0.0, r_in=None):
 INNER_R = rounded(r_in=RI)
 
 
-def panel_poly(segs):
+WRAP = g("FRONT_WRAP")
+
+
+def edge_pt(i, r, w):
+    """point w mm before corner i's arc start, along the incoming edge, at radius r"""
+    ctr, a0, _ = ARCS[i]
+    p, c = OUTER[(i - 1) % N], OUTER[i]
+    d = unit((c[0] - p[0], c[1] - p[1]))
+    return (ctr[0] + r * math.cos(a0) - d[0] * w, ctr[1] + r * math.sin(a0) - d[1] * w)
+
+
+def panel_poly(segs, take=None, give=None):
     """2D panel region for a run of consecutive segments: from the middle of the first corner's arc
-    to the middle of the last corner's arc, outer arc radius R, inner arc radius R - T"""
+    to the middle of the last corner's arc, outer arc radius R, inner arc radius R - T.
+    take: the first corner's whole arc plus `take` mm of the incoming edge (front panel wraps the top corner);
+    give: stop `give` mm before the last corner's arc (top panel)"""
     k0, k1 = segs[0], segs[-1]
     corners = [k0] + [(k + 1) % N for k in segs]
     outer, inner = [], []
     for j, c in enumerate(corners):
-        t0 = 0.5 if j == 0 else 0.0
-        t1 = 0.5 if j == len(corners) - 1 else 1.0
-        outer += arc_pts(c, R, t0, t1)
-        inner += arc_pts(c, RI, t0, t1)
+        first, last = j == 0, j == len(corners) - 1
+        for r, acc in ((R, outer), (RI, inner)):
+            if first and take is not None:
+                acc += ([edge_pt(c, r, take)] if take > 0.01 else []) + arc_pts(c, r, 0, 1)
+            elif last and give is not None:
+                acc.append(edge_pt(c, r, give))
+            else:
+                acc += arc_pts(c, r, 0.5 if first else 0.0, 0.5 if last else 1.0)
     return outer + inner[::-1]
 
 
@@ -158,7 +176,8 @@ def seg_frame(k):
     def tan_off(i):
         ctr, a0, a1 = ARCS[i]
         return RI / math.tan((math.pi - (a1 - a0)) / 2)
-    return a, e, nrm, L, tan_off(k), L - tan_off((k + 1) % N)
+    # the top panel's straight part is shorter by what the front panel wraps
+    return a, e, nrm, L, tan_off(k), L - tan_off((k + 1) % N) - (WRAP if k == SEG["top"] else 0.0)
 
 
 def at(k, w, h=0.0):
@@ -274,8 +293,8 @@ def front_band(s0, s1):
 G_, GF = g("GROOVE"), g("GROOVE_FIT")
 
 
-def panel_base(segs):
-    prof = sk(panel_poly(segs))
+def panel_base(segs, take=None, give=None):
+    prof = sk(panel_poly(segs, take, give))
     return Pos(-G_, 0, 0) * extrude(Plane.YZ * prof, WIN + 2 * G_, dir=(1, 0, 0))
 
 
@@ -284,7 +303,7 @@ rowp = gp * math.sqrt(3) / 2
 cnt = {}
 
 # front (+ kick)
-front = panel_base([SEG["front"], SEG["kick"]])
+front = panel_base([SEG["front"], SEG["kick"]], take=WRAP)
 for rail in (rail_lo, rail_hi):   # rails only between the frames (0..W_IN) — the frame is solid outside its groove
     front = front + extrude(Plane.YZ * (sk(rail) & sk(OUTER)), WIN, dir=(1, 0, 0))
 for t in tab_solids("front"):
@@ -383,7 +402,9 @@ if not (rz0 < gz0 - gd / 2 and gz1 + gd / 2 < rz1):
 # top
 kt = SEG["top"]
 _, _, _, _, tw0, tw1 = seg_frame(kt)
-top = panel_base([kt])
+if tw1 - tw0 < 2 * g("RIB_END_M") + 5:
+    warn.append(f"앞판이 윗면을 너무 많이 감쌈 — 위판 곧은 부분 {tw1 - tw0:.1f}mm")
+top = panel_base([kt], give=WRAP)
 for t in tab_solids("top"):
     top = top + t
 for r in ribs_for(kt, [tw0 + (tw1 - tw0) * f for f in g("RIBS_W")["top"]], tw0 + g("RIB_END_M"), tw1 - g("RIB_END_M"), []):

@@ -173,5 +173,6 @@
  "DC_X": 58,
  "DC_Z": 24,
  "CORNER_R": 6.0,
+ "FRONT_WRAP": 10,
  "ARC_N": 10
 }
