@@ -10,12 +10,12 @@
   "Front": [
    244.0,
    122.0,
-   18.9
+   30.0
   ],
   "Bottom": [
    244.0,
    104.9,
-   13.0
+   17.8
   ],
   "Top": [
    244.0,
@@ -24,8 +24,8 @@
   ],
   "Rear": [
    244.0,
-   77.0,
-   13.0
+   82.7,
+   16.5
   ],
   "RearMod": [
    98.0,
@@ -54,15 +54,15 @@
   "rear": 66
  },
  "volume_cm3": {
-  "Front": 94.0,
-  "Bottom": 80.4,
-  "Top": 47.2,
-  "Rear": 56.4,
+  "Front": 108.7,
+  "Bottom": 87.2,
+  "Top": 45.7,
+  "Rear": 60.6,
   "RearMod": 12.2,
   "FrameL": 100.1,
   "FrameR": 100.1
  },
- "pla_g_estimate": 365.0,
- "ballast_steel_g": 1065,
+ "pla_g_estimate": 383.0,
+ "ballast_steel_g": 832,
  "warnings": []
 }

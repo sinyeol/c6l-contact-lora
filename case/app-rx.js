@@ -1,7 +1,7 @@
 // 수신기 케이스 화면(index5.html) — app2.js 의 틀(사이드바·3D·표)을 따르고, 평면도 대신 옆모습을 그린다. 계산은 core-rx.js.
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { DEFS, defaults, model, printSize, boltLen, ballastBoltLen, rmodScrewLen, paramsJson, fromParamsJson, PART_NAMES, BED } from './core-rx.js';
+import { DEFS, defaults, model, printSize, boltLen, lapBoltLen, ballastBoltLen, rmodScrewLen, paramsJson, fromParamsJson, PART_NAMES, BED } from './core-rx.js';
 import { initCsg, meshOf, stl } from './csg.js';
 
 const KEY = 'c6lrx.params.v1', LOCK_KEY = 'c6lrx.lock', UI_KEY = 'c6lrx.ui.closed';
@@ -129,6 +129,7 @@ function sideSvg(L) {
   let s = `<svg viewBox="${-FL - pad} ${-H - pad} ${D + FL + pad + 44} ${H + 2 * pad}" role="img" aria-label="옆모습">`;
   s += `<path class="frame-rx" d="${path(L.FRAME_OUT)}"/>`;
   for (const pp of Object.values(L.panels)) s += `<path class="panel-rx" d="${path(pp)}"/>`;
+  for (const lp of L.laps) s += `<path class="lap-rx" d="${path(lp)}"/>`;
   s += `<path class="panel-rx" d="${path(L.railLo)}"/><path class="panel-rx" d="${path(L.railHi)}"/>`;
   const F = L.F, nb = [F(L.sLo, L.nb0), F(L.sHi, L.nb0), F(L.sHi, L.nBack), F(L.sLo, L.nBack)];
   s += `<path class="zone" d="${path(nb)}"/>` + lbl(F((L.sLo + L.sHi) / 2, (L.nb0 + L.nBack) / 2), '플러그 자리', `transform="rotate(${-P.THETA} ${F((L.sLo + L.sHi) / 2, (L.nb0 + L.nBack) / 2)[0]} ${fz(F((L.sLo + L.sHi) / 2, (L.nb0 + L.nBack) / 2)[1]) + 1})"`);
@@ -160,7 +161,7 @@ function tables(m, meshes) {
     + row('바깥 (폭×깊이×높이)', L.outer.map(n1).join(' × ') + ' mm')
     + row('화면 중심 높이 / 앞면 각도', `${n1(L.screenZ)} mm / ${P.THETA}°`)
     + row('판 모서리 R (바깥 / 안쪽)', `${n1(P.CORNER_R)} / ${n1(Math.max(P.CORNER_R - P.T, 0.3))} mm`)
-    + row('볼트 (한쪽)', `${L.bolts}개 · M3×${boltLen(P)}`)
+    + row('볼트 (프레임 한쪽 / 판 이음)', `${L.bolts}개 · M3×${boltLen(P)} / ${L.lapBolts}개 · M3×${lapBoltLen(P)} 접시머리`)
     + row('점 그릴 구멍 (앞 / 뒤)', `${L.grille.front} / ${L.grille.rear}`)
     + row('보드 윗면 높이', Object.entries(L.tops).map(([k, v]) => `${k} ${n1(v)}`).join(' · ') + ' mm')
     + PARTS.map(n => row(`${PART_NAMES[n]} 출력 크기 · 부피`, `${size(n)} mm · ${meshes ? n1(vol(n)) : '…'} cm³`)).join('')
@@ -170,6 +171,8 @@ function tables(m, meshes) {
     + '</table>';
   $('t-parts').innerHTML = '<table><tr><th>자리</th><th>부품</th><th class="n">수량</th></tr>'
     + row('판 탭 (안쪽에서 박음)', `M3 열압입 인서트 <small>(구멍 Ø${n1(P.INSERT_HOLE)}, 길이 ≤ ${n1(P.TAB_T - 0.5)})</small>`, 2 * L.bolts)
+    + row('이음 겹침판 보스 (안쪽에서 박음)', `M3 열압입 인서트 <small>(길이 ≤ ${n1(P.LAP_T + P.LAP_BOSS_H - 0.5)})</small>`, L.lapBolts)
+    + row('판 이음 (바깥에서, 이음마다 2개)', `M3×${lapBoltLen(P)} 접시머리 볼트 <small>(ISO 10642)</small>`, L.lapBolts)
     + row('옆 프레임 → 판 탭 (바깥에서)', `M3×${boltLen(P)} 볼트`, 2 * L.bolts)
     + row('보드 → 바닥판 기둥', `M2.5×6 셀프탭 나사 <small>(기둥 구멍 Ø${n1(P.SO_HOLE)})</small>`, 12)
     + row('앞판 레일', 'LESOWN 8.8" 1920×480 터치 모니터', 1)

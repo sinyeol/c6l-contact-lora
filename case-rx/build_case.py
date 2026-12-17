@@ -20,7 +20,7 @@ the inside stiffen the panels where there are no parts.
 usage: ~/.venvs/build123d/bin/python build_case.py [params.json] [outdir]
 """
 import json, math, os, sys
-from build123d import (Axis, Box, Cylinder, Circle, Polygon, Pos, Plane, Rectangle, Compound, Face, Wire, Vector,
+from build123d import (Axis, Box, Cylinder, Cone, Circle, Polygon, Pos, Plane, Rectangle, Compound, Face, Wire, Vector,
                        extrude, loft, export_stl, export_step)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -327,7 +327,118 @@ rowp = gp * math.sqrt(3) / 2
 cnt = {}
 
 # front (+ kick)
+# ---------------- seam laps + two bolts per seam ----------------
+# panel A runs a thin lap (LAP_T) past the seam under panel B's inner face, so no gap shows; insert bosses on
+# the lap, M3 countersunk bolts from outside B. Rounded outlines at different radii share point order, so one
+# parameter u along the outline gives matching points at every radius.
+LT_, LF, LAPR, LBH = g("LAP_T"), g("LAP_FIT"), 3.0, g("LAP_BOSS_H")
+r_top, r_bot = RI - LF, RI - LF - LT_
+if r_bot < 0.3:
+    warn.append(f"판 모서리 R 이 작아 겹침판이 안 들어감 (안쪽 R {RI:.1f} − 틈 − 두께 < 0.3)")
+_CR = {}
+
+
+def contour(r):
+    r = max(r, 0.2)
+    if r not in _CR:
+        _CR[r] = rounded(r_in=r)
+    return _CR[r]
+
+
+NC = len(contour(RI))
+KA = max(2, int(AN) + 1)
+
+
+def cpt(C, u):
+    i = math.floor(u); f = u - i
+    a, b = C[i % NC], C[(i + 1) % NC]
+    return (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
+
+
+def seg_len(C, i):
+    a, b = C[i % NC], C[(i + 1) % NC]
+    return math.hypot(b[0] - a[0], b[1] - a[1])
+
+
+def advance(C, u, ln, d):
+    for _ in range(4 * NC):
+        i = math.floor(u) if d > 0 else math.ceil(u) - 1
+        l = seg_len(C, i)
+        if l < 1e-9:
+            u = i + 1 if d > 0 else i
+            continue
+        rest = (i + 1 - u) * l if d > 0 else (u - i) * l
+        if rest >= ln:
+            return u + d * ln / l
+        ln -= rest
+        u = i + 1 if d > 0 else i
+    return u
+
+
+def sub_path(C, ua, ub):
+    o = [cpt(C, ua)]
+    j = math.floor(ua) + 1
+    while j < ub - 1e-9:
+        o.append(cpt(C, j)); j += 1
+    o.append(cpt(C, ub))
+    return o
+
+
+def band(r0, r1, ua, ub):
+    return sub_path(contour(r1), ua, ub) + sub_path(contour(r0), ua, ub)[::-1]
+
+
+def prism_x(pts, x0, x1):
+    return Pos(x0, 0, 0) * extrude(Plane.YZ * sk(pts), x1 - x0, dir=(1, 0, 0))
+
+
+def cyl_ab(a, b, r1, r2=None):
+    d = Vector(*b) - Vector(*a); m = (Vector(*a) + Vector(*b)) * 0.5
+    pl = Plane(origin=m, z_dir=d.normalized())
+    return pl * (Cylinder(r1, d.length) if r2 is None else Cone(r1, r2, d.length))
+
+
+_Cw = contour(RI); _iw = SEG["front"] * KA - 1
+wrap_u = _iw + max(0.0, 1 - WRAP / max(seg_len(_Cw, _iw), 1e-9))
+GLx = g("GUSSET_L")
+LX0 = TTk + max(GLx, 0) + 1; LX1 = WIN - LX0
+SEAMS = [("앞·바닥", "front", "bottom", 0 * KA + (KA - 1) / 2, 1, (g("LAP_BOLT_X0"), g("LAP_BOLT_X1"))),
+         ("바닥·뒤", "bottom", "rear", 1 * KA + (KA - 1) / 2, 1, (g("LAP_RB_X0"), g("LAP_RB_X1"))),
+         ("뒤·위", "rear", "top", 2 * KA + (KA - 1) / 2, 1, (g("LAP_BOLT_X0"), g("LAP_BOLT_X1"))),
+         ("앞·위", "front", "top", wrap_u, -1, (g("LAP_BOLT_X0"), g("LAP_BOLT_X1")))]
+lap_add = {k: [] for k in ("front", "bottom", "rear", "top")}
+lap_cut = {k: [] for k in lap_add}
+lap_keep = {k: [] for k in lap_add}
+csd = (g("LAP_CSK_D") - g("SCREW_CLR")) / 2
+if csd > T - 0.8:
+    warn.append(f"접시머리 자리(깊이 {csd:.1f}mm)가 판 두께에 비해 깊음")
+for nm, A, B, u, d, xs in SEAMS:
+    Ct = contour(r_top)
+    u_end, u_root = advance(Ct, u, g("LAP_L"), d), advance(Ct, u, LAPR, -d)
+    ta, tb = (u_root, u_end) if d > 0 else (u_end, u_root)
+    ra, rb = (u_root, u) if d > 0 else (u, u_root)
+    tongue, root = band(r_bot, r_top, ta, tb), band(r_top - 0.3, RI + SINK, ra, rb)
+    lap_add[A] += [prism_x(tongue, LX0, LX1), prism_x(root, LX0, LX1)]
+    ub = advance(Ct, u, g("LAP_BOLT_OFF"), d)
+    Ci = contour(RI); i = math.floor(ub)
+    tv = unit((Ci[(i + 1) % NC][0] - Ci[i % NC][0], Ci[(i + 1) % NC][1] - Ci[i % NC][1]))
+    nrm = (-tv[1], tv[0]); p0 = cpt(Ci, ub)
+    Pn = lambda dd: (p0[0] + nrm[0] * dd, p0[1] + nrm[1] * dd)
+    tip = Pn(LF + LT_ + LBH)
+    ys = [p[0] for p in tongue] + [tip[0]]; zs = [p[1] for p in tongue] + [tip[1]]
+    lap_keep[B].append(kbox(LX0 - RK, LX1 + RK, min(ys) - RK, max(ys) + RK, min(zs) - RK, max(zs) + RK))
+    for x in xs:
+        if x - g("LAP_BOSS_D") / 2 < LX0 or x + g("LAP_BOSS_D") / 2 > LX1:
+            warn.append(f"{nm} 이음 볼트(X {x})가 겹침판 밖")
+        a3 = lambda dd: (x, *Pn(dd))
+        lap_add[A].append(cyl_ab(a3(LF + LT_ - 0.5), a3(LF + LT_ + LBH), g("LAP_BOSS_D") / 2))
+        lap_cut[A].append(cyl_ab(a3(LF - 0.2), a3(LF + LT_ + LBH + 0.2), g("INSERT_HOLE") / 2))
+        lap_cut[B].append(cyl_ab(a3(-T - 0.5), a3(LF + 0.1), g("SCREW_CLR") / 2))
+        lap_cut[B].append(cyl_ab(a3(-T - 0.01), a3(-T + csd), g("LAP_CSK_D") / 2, g("SCREW_CLR") / 2))
+
 front = panel_base([SEG["front"], SEG["kick"]], take=WRAP)
+for l_ in lap_add["front"]:
+    front = front + l_
 for rail in (rail_lo, rail_hi):   # rails only between the frames (0..W_IN) — the frame is solid outside its groove
     front = front + extrude(Plane.YZ * (sk(rail) & sk(OUTER)), WIN, dir=(1, 0, 0))
 for t in tab_solids("front"):
@@ -361,7 +472,7 @@ while s <= gs1 + 1e-6:
         cuts.append(Plane(origin=(x, y, z), z_dir=(0, V[0], V[1])) * Cylinder(gd / 2, T + 1)); cnt["front"] += 1
         x += gp
     s += rowp; row += 1
-front = front.cut(*cuts)
+front = front.cut(*cuts, *lap_cut["front"])
 
 # bottom
 kb = SEG["bottom"]
@@ -369,7 +480,9 @@ _, _, _, _, bw0, bw1 = seg_frame(kb)
 bottom = panel_base([kb])
 for t in tab_solids("bottom"):
     bottom = bottom + t
-bkeep = []
+bkeep = list(lap_keep["bottom"])
+for l_ in lap_add["bottom"]:
+    bottom = bottom + l_
 for name, x0, w, d, hgt, holes in BOARDS:
     bkeep.append(kbox(x0 - RK - 1, x0 + w + RK + 1, PI_Y_REAR - d - RK - 1, PI_Y_REAR + RK + 1, Z_FLOOR - 1, Z_FLOOR + 30))
     for hx, hy in holes:
@@ -387,7 +500,7 @@ b_bolts = [BX0 + g("BALLAST_BOLT_IN"), WIN - BX0 - g("BALLAST_BOLT_IN")]
 bkeep.append(kbox(BX0 - RK, BX0 + BW + RK, BY0 - RK, BY1 + RK, Z_FLOOR - 1, Z_FLOOR + 30))
 for r in ribs_for(kb, [bw0 + w for w in g("RIBS_W")["bottom"]], bw0 + g("RIB_END_M"), bw1 - g("RIB_END_M"), bkeep):
     bottom = bottom + r
-bottom = bottom.cut(*[Pos(x, BYM, Z_FLOOR / 2) * Cylinder(g("BALLAST_HOLE") / 2, Z_FLOOR + 2) for x in b_bolts])
+bottom = bottom.cut(*lap_cut["bottom"], *[Pos(x, BYM, Z_FLOOR / 2) * Cylinder(g("BALLAST_HOLE") / 2, Z_FLOOR + 2) for x in b_bolts])
 ballast_g = BW * g("BALLAST_D") * g("BALLAST_T") * 7.85e-3
 if not TTk + 1 <= BX0:
     warn.append("무게추 철판이 판 끝 탭 자리에 걸림")
@@ -399,7 +512,7 @@ for y, z in ((BY0, BZ1), (BY1, BZ1), (BY0, Z_FLOOR + 0.5), (BY1, Z_FLOOR + 0.5))
 kr = SEG["rear"]
 _, _, _, _, rw0, rw1 = seg_frame(kr)
 rear = panel_base([kr])
-for t in tab_solids("rear"):
+for t in tab_solids("rear") + lap_add["rear"]:
     rear = rear + t
 # rear panel gets a fixed window; the connector module (plug filling the window + inner flange + screw
 # bosses) carries the connector holes, so only the module is reprinted when connectors change
@@ -412,7 +525,7 @@ holes_r = [("USB-C", g("USBC_X"), g("USBC_Z"), max(uw + 2 * 0, g("USBC_SCREW_PIT
            ("12V DC", g("DC_X"), g("DC_Z"), g("DC_D") / 2, g("DC_D") / 2),
            ("SMA", g("SMA_X"), g("SMA_Z"), g("SMA_D") / 2, g("SMA_D") / 2)]
 gz0, gz1 = g("REAR_GRILLE_Z")
-rkeep = [kbox(mx0 - ML - RK, mx1 + ML + RK, REAR_IN - 30, P3[0] + 1, mz0 - ML - RK, mz1 + ML + RK)]
+rkeep = lap_keep["rear"] + [kbox(mx0 - ML - RK, mx1 + ML + RK, REAR_IN - 30, P3[0] + 1, mz0 - ML - RK, mz1 + ML + RK)]
 rkeep.append(kbox(-5, WIN + 5, REAR_IN - 30, P3[0] + 1, gz0 - gd / 2 - RK, gz1 + gd / 2 + RK))
 for r in ribs_for(kr, [rw0 + w for w in g("RIBS_W")["rear"]], rw0 + g("RIB_END_M"), rw1 - g("RIB_END_M"), rkeep):
     rear = rear + r
@@ -431,7 +544,7 @@ while zr <= gz1 + 1e-6:
         cuts.append(Plane(origin=(x, yr, zr), z_dir=(0, 1, 0)) * Cylinder(gd / 2, T + 1)); cnt["rear"] += 1
         x += gp
     zr += rowp; row += 1
-rear = rear.cut(*cuts)
+rear = rear.cut(*cuts, *lap_cut["rear"])
 rz0, rz1 = at(kr, rw0)[1], at(kr, rw1)[1]
 rear_mod = kbox(mx0 + MF, mx1 - MF, REAR_IN - MFT / 2, P3[0], mz0 + MF, mz1 - MF) + kbox(mx0 - ML, mx1 + ML, REAR_IN - MFT, REAR_IN, mz0 - ML, mz1 + ML)
 for x, z in m_screws:
@@ -455,10 +568,11 @@ _, _, _, _, tw0, tw1 = seg_frame(kt)
 if tw1 - tw0 < 2 * g("RIB_END_M") + 5:
     warn.append(f"앞판이 윗면을 너무 많이 감쌈 — 위판 곧은 부분 {tw1 - tw0:.1f}mm")
 top = panel_base([kt], give=WRAP)
-for t in tab_solids("top"):
+for t in tab_solids("top") + lap_add["top"]:
     top = top + t
-for r in ribs_for(kt, [tw0 + (tw1 - tw0) * f for f in g("RIBS_W")["top"]], tw0 + g("RIB_END_M"), tw1 - g("RIB_END_M"), []):
+for r in ribs_for(kt, [tw0 + (tw1 - tw0) * f for f in g("RIBS_W")["top"]], tw0 + g("RIB_END_M"), tw1 - g("RIB_END_M"), lap_keep["top"]):
     top = top + r
+top = top.cut(*lap_cut["top"])
 
 # ---------------- side frames ----------------
 FT, FL = g("FRAME_T"), g("FRAME_LIP")
@@ -516,7 +630,7 @@ for name, x0, w, d, hgt, holes in BOARDS:
     if x0 < mx1 + ML and mx0 - ML < x0 + w and tops[name] > mz0 - ML - 0.5:
         warn.append(f"{name} 이 커넥터 모듈(테두리·보스)과 겹침")
     if x0 < BX0 + BW and BX0 < x0 + w and BY1 > PI_Y_REAR - d - 1 and BZ1 > Z_BOARD - 2.5:
-        warn.append(f"무게추 철판이 {name} 과 겹침")
+        warn.append(f"무게추 철판이 {name}에 걸림")
 for y, z in ((BY0, BZ1), (BY1, BZ1)):
     s_, n_ = SN(y, z)
     if s_lo < s_ < s_hi and n_ < n_back:
