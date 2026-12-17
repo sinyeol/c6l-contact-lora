@@ -89,10 +89,10 @@
  ],
  "USBC_SCREW_PITCH_GUESS": 20,
  "USBC_SCREW_D": 3.2,
- "USBC_X": 30,
+ "USBC_X": 38,
  "USBC_Z": 43,
  "SMA_D": 6.6,
- "SMA_X": 86,
+ "SMA_X": 94,
  "SMA_Z": 43,
  "MON_BACK_CLR": 15,
  "STOP_FIT": 0.3,
@@ -150,7 +150,7 @@
  "BUCK_W": 40,
  "BUCK_D": 25,
  "BUCK_H_ABOVE": 14,
- "BUCK_X": 8,
+ "BUCK_X": 15,
  "BUCK_HOLES_GUESS": [
   [
    3,
@@ -170,18 +170,18 @@
   ]
  ],
  "DC_D": 8.2,
- "DC_X": 58,
+ "DC_X": 66,
  "DC_Z": 43,
  "CORNER_R": 6,
  "FRONT_WRAP": 10,
  "ARC_N": 10,
- "BALLAST_W": 220,
+ "BALLAST_W": 212,
  "BALLAST_D": 40,
  "BALLAST_T": 16,
  "BALLAST_Y0": 16,
  "BALLAST_BOLT_IN": 20,
  "BALLAST_HOLE": 4.5,
- "RMOD_X0": 14,
+ "RMOD_X0": 22,
  "RMOD_W": 84,
  "RMOD_Z0": 32,
  "RMOD_H": 22,
@@ -191,5 +191,7 @@
  "RMOD_BOSS_D": 6,
  "RMOD_BOSS_H": 5,
  "RMOD_PILOT": 2.2,
- "RMOD_CLR": 2.8
+ "RMOD_CLR": 2.8,
+ "GUSSET_L": 8,
+ "GUSSET_T": 2
 }

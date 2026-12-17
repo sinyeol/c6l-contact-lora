@@ -20,7 +20,7 @@ the inside stiffen the panels where there are no parts.
 usage: ~/.venvs/build123d/bin/python build_case.py [params.json] [outdir]
 """
 import json, math, os, sys
-from build123d import (Axis, Box, Cylinder, Circle, Polygon, Pos, Plane, Rectangle, Compound,
+from build123d import (Axis, Box, Cylinder, Circle, Polygon, Pos, Plane, Rectangle, Compound, Face, Wire, Vector,
                        extrude, loft, export_stl, export_step)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -236,6 +236,8 @@ for s in g("TABS_W")["front_s"]:
         warn.append(f"앞판 탭(s {s})이 모니터 슬롯과 겹침 — 모니터가 못 들어감")
     TABS["front"].append((SEG["front"], F(s, T), F(s, T + TH / 2)))
 BOLTS = [b for v in TABS.values() for (_, _, b) in v]
+if g("GUSSET_L") > 0 and TL - 2 * g("GUSSET_T") < g("INSERT_HOLE") + 3:
+    warn.append(f"거싯 사이({TL - 2 * g('GUSSET_T'):.1f}mm)가 좁아 인서트를 박기 어려움")
 
 
 def tab_solids(name):
@@ -248,6 +250,21 @@ def tab_solids(name):
             t = local_box(k, x0, x1, ctr, TL, TH + SINK)
             t = t.cut(Plane(origin=((x0 + x1) / 2, p_bolt[0], p_bolt[1]), z_dir=(1, 0, 0)) * Cylinder(g("INSERT_HOLE") / 2, TTk + 0.2))
             out.append(t)
+    # gussets: two triangular webs at the tab ends, running GUSSET_L along X from the tab's inner face;
+    # the middle stays open so the insert can be pressed in from inside
+    GL, GT = g("GUSSET_L"), g("GUSSET_T")
+    if GL > 0:
+        for k, p_face, p_bolt in TABS[name]:
+            _, e, nrm, *_ = seg_frame(k)
+            for xa, sg in ((TTk, 1), (WIN - TTk, -1)):
+                for side in (-1, 1):
+                    c = (p_face[0] + e[0] * side * (TL - GT) / 2, p_face[1] + e[1] * side * (TL - GT) / 2)
+                    def wp(t, hf, d=-GT / 2):
+                        x = xa + sg * (GL * t - 0.5 * (1 - t))
+                        h = -SINK + (TH + SINK) * (1 - t) * hf
+                        return Vector(x, c[0] + nrm[0] * h + e[0] * d, c[1] + nrm[1] * h + e[1] * d)
+                    face = Face(Wire.make_polygon([wp(0, 0), wp(0, 1), wp(1, 0)], close=True))
+                    out.append(extrude(face, amount=GT, dir=(0, e[0], e[1])))
     return out
 
 

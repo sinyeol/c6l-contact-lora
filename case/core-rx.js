@@ -50,6 +50,8 @@ export const DEFS = [
   ['프레임·조립', 'TAB_L', '탭 길이 (판 따라)', 8, 20, 0.5, 'mm', 12],
   ['프레임·조립', 'TAB_H', '탭 높이 (판에서 안쪽으로)', 7, 16, 0.5, 'mm', 10],
   ['프레임·조립', 'TAB_T', '탭 두께 X (인서트 길이 + 여유)', 4, 10, 0.5, 'mm', 5],
+  ['프레임·조립', 'GUSSET_L', '탭 거싯 길이 X (0 = 없음)', 0, 20, 0.5, 'mm', 8],
+  ['프레임·조립', 'GUSSET_T', '탭 거싯 두께 (탭 양 끝 2장)', 1.2, 4, 0.1, 'mm', 2],
   ['프레임·조립', 'INSERT_HOLE', 'M3 열압입 인서트 구멍', 3.6, 5, 0.05, 'mm', 4.2],
   ['프레임·조립', 'SCREW_CLR', 'M3 볼트 통과 구멍', 3.2, 4, 0.05, 'mm', 3.4],
   ['프레임·조립', 'CBORE_D', '볼트 머리 자리 지름', 5.5, 8, 0.1, 'mm', 6.5],
@@ -71,29 +73,29 @@ export const DEFS = [
   ['보드 (바닥판)', 'RAK_W', 'RAK 보드 폭 X [추정]', 30, 90, 0.5, 'mm', 60],
   ['보드 (바닥판)', 'RAK_D', 'RAK 보드 깊이 Y [추정]', 20, 70, 0.5, 'mm', 40],
   ['보드 (바닥판)', 'RAK_H_ABOVE', 'RAK 부품 높이 [추정]', 3, 30, 0.5, 'mm', 12],
-  ['보드 (바닥판)', 'BUCK_X', '12V→5V 변환기 왼쪽 끝 X', 0, 200, 0.5, 'mm', 8],
+  ['보드 (바닥판)', 'BUCK_X', '12V→5V 변환기 왼쪽 끝 X', 0, 200, 0.5, 'mm', 15],
   ['보드 (바닥판)', 'BUCK_W', '변환기 폭 X [추정]', 20, 70, 0.5, 'mm', 40],
   ['보드 (바닥판)', 'BUCK_D', '변환기 깊이 Y [추정]', 15, 50, 0.5, 'mm', 25],
   ['보드 (바닥판)', 'BUCK_H_ABOVE', '변환기 부품 높이 [추정]', 3, 30, 0.5, 'mm', 14],
-  ['뒷판 단자', 'USBC_X', 'USB-C 중심 X', 10, 230, 0.5, 'mm', 30],
+  ['뒷판 단자', 'USBC_X', 'USB-C 중심 X', 10, 230, 0.5, 'mm', 38],
   ['뒷판 단자', 'USBC_Z', 'USB-C 중심 높이 Z', 5, 90, 0.5, 'mm', 43],
   ['뒷판 단자', 'USBC_HOLE_W', 'USB-C 구멍 폭', 8, 14, 0.1, 'mm', 9.4],
   ['뒷판 단자', 'USBC_HOLE_H', 'USB-C 구멍 높이', 3, 7, 0.1, 'mm', 3.6],
   ['뒷판 단자', 'USBC_SCREW_PITCH_GUESS', 'USB-C 나사 간격 [추정]', 12, 30, 0.5, 'mm', 20],
   ['뒷판 단자', 'USBC_SCREW_D', 'USB-C 나사 구멍', 2, 4, 0.1, 'mm', 3.2],
-  ['뒷판 단자', 'DC_X', '12V DC 잭 중심 X', 10, 230, 0.5, 'mm', 58],
+  ['뒷판 단자', 'DC_X', '12V DC 잭 중심 X', 10, 230, 0.5, 'mm', 66],
   ['뒷판 단자', 'DC_Z', '12V DC 잭 중심 높이 Z', 5, 90, 0.5, 'mm', 43],
   ['뒷판 단자', 'DC_D', 'DC 잭 구멍 지름', 5, 14, 0.1, 'mm', 8.2],
-  ['뒷판 단자', 'SMA_X', 'SMA 안테나 중심 X', 10, 230, 0.5, 'mm', 86],
+  ['뒷판 단자', 'SMA_X', 'SMA 안테나 중심 X', 10, 230, 0.5, 'mm', 94],
   ['뒷판 단자', 'SMA_Z', 'SMA 중심 높이 Z', 5, 90, 0.5, 'mm', 43],
   ['뒷판 단자', 'SMA_D', 'SMA 구멍 지름', 5, 9, 0.1, 'mm', 6.6],
-  ['무게추 철판', 'BALLAST_W', '철판 길이 X (가운데 정렬)', 60, 228, 1, 'mm', 220],
+  ['무게추 철판', 'BALLAST_W', '철판 길이 X (가운데 정렬)', 60, 228, 1, 'mm', 212],
   ['무게추 철판', 'BALLAST_D', '철판 폭 Y', 15, 90, 1, 'mm', 40],
   ['무게추 철판', 'BALLAST_T', '철판 두께', 3, 20, 1, 'mm', 16],
   ['무게추 철판', 'BALLAST_Y0', '철판 앞 끝 Y', 10, 80, 0.5, 'mm', 16],
   ['무게추 철판', 'BALLAST_BOLT_IN', '고정 볼트 ~ 철판 끝', 8, 60, 0.5, 'mm', 20],
   ['무게추 철판', 'BALLAST_HOLE', '바닥판 볼트 구멍 (M4)', 4, 5.5, 0.1, 'mm', 4.5],
-  ['커넥터 모듈', 'RMOD_X0', '뒷판 창 왼쪽 끝 X', 5, 200, 0.5, 'mm', 14],
+  ['커넥터 모듈', 'RMOD_X0', '뒷판 창 왼쪽 끝 X', 5, 200, 0.5, 'mm', 22],
   ['커넥터 모듈', 'RMOD_W', '뒷판 창 폭 X', 20, 200, 0.5, 'mm', 84],
   ['커넥터 모듈', 'RMOD_Z0', '뒷판 창 아래 끝 Z', 5, 70, 0.5, 'mm', 32],
   ['커넥터 모듈', 'RMOD_H', '뒷판 창 높이 Z', 10, 60, 0.5, 'mm', 22],
@@ -223,10 +225,18 @@ export function model(P) {
     TABS.front.push([SEG.front, F(s, T), F(s, T + TH / 2)]);
   }
   const BOLTS = Object.values(TABS).flatMap(v => v.map(t => t[2]));
-  const tabSolids = name => TABS[name].flatMap(([k, pf, pb]) => {
+  // 거싯: 탭 안쪽 면(상자 가운데 쪽)에서 판을 따라 GUSSET_L 까지 내려가는 삼각 판 2장(탭 양 끝). 가운데는 인서트를 안쪽에서 인두로 박을 자리라 비운다
+  const GL = P.GUSSET_L, GT = P.GUSSET_T;
+  const gussetWebs = name => GL <= 0 ? [] : TABS[name].flatMap(([k, pf]) => {
+    const { e, nrm } = segFrame(k);
+    return [[TTk, 1], [WIN - TTk, -1]].flatMap(([xa, sg]) => [-1, 1].map(side => ({ k, xa, sg, c: [pf[0] + e[0] * side * (TL - GT) / 2, pf[1] + e[1] * side * (TL - GT) / 2], e, nrm })));
+  });
+  const webPt = (w, t, hf, d) => { const x = w.xa + w.sg * (GL * t - 0.5 * (1 - t)), h = -SINK + (TH + SINK) * (1 - t) * hf; return at3(x, [w.c[0] + w.nrm[0] * h + w.e[0] * d, w.c[1] + w.nrm[1] * h + w.e[1] * d]); };
+  const tabSolids = name => [...TABS[name].flatMap(([k, pf, pb]) => {
     const { nrm } = segFrame(k), h = (TH - SINK) / 2, ctr = [pf[0] + nrm[0] * h, pf[1] + nrm[1] * h];
     return [[0, TTk], [WIN - TTk, WIN]].map(([x0, x1]) => sub(lbox(k, x0, x1, ctr, TL, TH + SINK), cyl(at3(x0 - 0.1, pb), at3(x1 + 0.1, pb), P.INSERT_HOLE / 2)));
-  });
+  }), ...gussetWebs(name).map(w => ({ t: 'hull', pts: [[0, 0], [0, 1], [1, 0]].flatMap(([t, hf]) => [-GT / 2, GT / 2].map(d => webPt(w, t, hf, d))) }))];
+  if (GL > 0 && TL - 2 * GT < P.INSERT_HOLE + 3) W(`거싯 사이(${(TL - 2 * GT).toFixed(1)}mm)가 좁아 인서트를 박기 어려움`);
 
   // ---- 바닥판 보드 ----
   const Z_FLOOR = T, Z_BOARD = Z_FLOOR + P.SO_H, PI_Y_REAR = REAR_IN - P.PI_REAR_GAP;
@@ -375,6 +385,15 @@ export function model(P) {
     if (xo && BY1 > yf - 1 && BZ1 > Z_BOARD - 2.5) W(`무게추 철판이 ${name} 과 겹침 (보드 앞 끝 Y ${yf.toFixed(1)})`);
     else if (holes.some(([hx, hy]) => { const x = x0 + hx, y = PI_Y_REAR - hy; return BX0 - P.SO_D / 2 < x && x < BX0 + BW + P.SO_D / 2 && BY0 - P.SO_D / 2 < y && y < BY1 + P.SO_D / 2; })) W(`무게추 철판이 ${name} 기둥에 걸림`);
   }
+  // shortcut: 거싯은 삼각형 위 점 몇 개로만 본다 — 0.5mm 아래 겹침은 놓칠 수 있음, 촘촘한 배치면 점을 늘린다
+  const keepBoxes = [...BOARDS.map(([name, x0, w, d]) => [name, x0, PI_Y_REAR - d, Z_FLOOR, x0 + w, PI_Y_REAR, tops[name]]),
+    ['무게추 철판', BX0, BY0, Z_FLOOR, BX0 + BW, BY1, BZ1], ['커넥터 모듈', mx0 - ML, REAR_IN - MFT - MBH, mz0 - ML, mx1 + ML, REAR_IN, mz1 + ML]];
+  const hitBy = new Set();
+  for (const name of ['front', 'bottom', 'rear', 'top']) for (const w of gussetWebs(name)) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 4; j++) for (const d of [-GT / 2, GT / 2]) {
+    const [x, y, z] = webPt(w, i / 8, j / 4, d);
+    for (const [bn, x0, y0, z0, x1, y1, z1] of keepBoxes) if (x0 < x && x < x1 && y0 < y && y < y1 && z0 < z && z < z1) hitBy.add(`${KO[name] ?? '앞판'} 탭 거싯이 ${bn}에 걸림`);
+  }
+  for (const t of hitBy) W(t);
   for (const [y, z] of [[BY0, BZ1], [BY1, BZ1]]) { const [s_, n_] = SN(y, z); if (sLo < s_ && s_ < sHi && n_ < nBack) W(`무게추 철판(Y ${y.toFixed(1)}, Z ${z.toFixed(1)})이 모니터 뒤 플러그 자리에 들어감`); }
   for (let i = 0; i < BOARDS.length; i++) for (let j = i + 1; j < BOARDS.length; j++) {
     const a = BOARDS[i], b = BOARDS[j];

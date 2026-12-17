@@ -54,15 +54,15 @@
   "rear": 66
  },
  "volume_cm3": {
-  "Front": 93.4,
-  "Bottom": 79.9,
-  "Top": 46.6,
-  "Rear": 55.8,
+  "Front": 94.0,
+  "Bottom": 80.4,
+  "Top": 47.2,
+  "Rear": 56.4,
   "RearMod": 12.2,
   "FrameL": 100.1,
   "FrameR": 100.1
  },
- "pla_g_estimate": 363.0,
- "ballast_steel_g": 1105,
+ "pla_g_estimate": 365.0,
+ "ballast_steel_g": 1065,
  "warnings": []
 }
