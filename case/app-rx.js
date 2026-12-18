@@ -77,7 +77,7 @@ const syncControls = () => { for (const k in P) for (const el of $('controls').q
 
 // ---- 3D ----
 const COL = { Front: 0xE8E4DA, Bottom: 0xDCD8CE, Top: 0xE8E4DA, Rear: 0xD9D5CB, RearMod: 0x8f969e, FrameL: 0xC9A27A, FrameR: 0xC9A27A,
-  REF_ballast: 0x5b6068, REF_monitor: 0x111216, REF_pi: 0x1f7a3a, REF_rak: 0x2f5bbf, REF_buck: 0xb8862b, REF_antenna: 0x1a1a1a };
+  REF_ballast: 0x5b6068, REF_monitor: 0x111216, REF_pi: 0x1f7a3a, REF_rak: 0x2f5bbf, REF_buck: 0xb8862b, REF_antenna: 0x1a1a1a, REF_fpc: 0xc8a032 };
 function createView(el) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -142,6 +142,7 @@ function sideSvg(L) {
   for (const b of L.boards) s += `<rect class="part board-rx" x="${b.y0}" y="${fz(b.z1)}" width="${b.y1 - b.y0}" height="${b.z1 - b.z0}"/>`;
   const bl = L.boards.reduce((a, b) => (b.z1 > a.z1 ? b : a));
   s += lbl([(bl.y0 + bl.y1) / 2, bl.z1 + 2], '보드(겹쳐 보임)');
+  if (L.fpc) { const fc = L.fpc.poly.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]); s += `<path class="fpc-rx" d="${path(L.fpc.poly)}"/>` + lbl([fc[0] + P.FPCA_W / 2 + 4, fc[1]], '안테나'); }
   for (const b of L.BOLTS) s += `<circle class="boss" cx="${b[0]}" cy="${fz(b[1])}" r="${P.SCREW_CLR / 2}"/>`;
   const byZ = {};   // 같은 높이 구멍(USB-C·DC 잭)은 이름을 한 줄로
   for (const [name, , z, , hz] of L.holesR) { s += `<rect class="cut" x="${L.P3[0] - P.T}" y="${fz(z + hz)}" width="${P.T}" height="${2 * hz}"/>`; (byZ[z] ??= []).push(name); }
@@ -166,6 +167,7 @@ function tables(m, meshes) {
     + row('보드 윗면 높이', Object.entries(L.tops).map(([k, v]) => `${k} ${n1(v)}`).join(' · ') + ' mm')
     + PARTS.map(n => row(`${PART_NAMES[n]} 출력 크기 · 부피`, `${size(n)} mm · ${meshes ? n1(vol(n)) : '…'} cm³`)).join('')
     + row('PLA 추정 (채움 감안 × 0.6)', meshes ? `${Math.round(total * 1.24 * 0.6)} g` : '…')
+    + row('내부 안테나 (왼쪽 프레임 안쪽 면)', L.fpc ? `${n1(P.FPCA_L)} × ${n1(P.FPCA_W)} mm · 기울기 ${P.FPCA_TILT}° · 가까운 금속 ${[...L.fpc.clr].sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k, d]) => `${k} ${n1(d)}`).join(' · ')} mm` : '안 씀')
     + row('무게추 철판 (SS400)', `${P.BALLAST_W} × ${P.BALLAST_D} × ${P.BALLAST_T} mm · ${Math.round(L.ballast.g)} g`)
     + row('전체 무게 추정', meshes ? `약 ${n1((total * 1.24 * 0.6 + L.ballast.g + ELEC_G) / 1000)} kg <small>(전자부품 ${ELEC_G} g 추정 포함)</small>` : '…')
     + '</table>';
@@ -180,6 +182,7 @@ function tables(m, meshes) {
     + row('커넥터 모듈', `패널형 USB-C <small>(나사 간격 ${n1(P.USBC_SCREW_PITCH_GUESS)} 추정)</small>`, 1)
     + row('커넥터 모듈', `12V DC 잭 (패널형, 구멍 Ø${n1(P.DC_D)})`, 1)
     + row('커넥터 모듈', 'SMA 벌크헤드 + 안테나', 1)
+    + (L.fpc ? row('왼쪽 프레임 안쪽 (붙임 자리)', `920MHz FPC 안테나, u.FL 케이블 <small>(길이 ≤ ${n1(P.FPCA_L)} · 폭 ≤ ${n1(P.FPCA_W)} — RAK5146 은 안테나 단자가 하나라 바깥 SMA 와 둘 중 하나만 꽂음)</small>`, 1) : '')
     + row('커넥터 모듈 → 뒷판 (바깥에서)', `M2.5×${rmodScrewLen(P)} 셀프탭 나사 <small>(보스 구멍 Ø${n1(P.RMOD_PILOT)})</small>`, 4)
     + row('바닥판', `무게추 철판 SS400 ${P.BALLAST_W}×${P.BALLAST_D}×${P.BALLAST_T} <small>(M4 탭 2곳, 간격 ${n1(P.BALLAST_W - 2 * P.BALLAST_BOLT_IN)})</small>`, 1)
     + row('바닥판 → 철판 (바닥에서)', `M4×${ballastBoltLen(P)} 버튼헤드 볼트`, 2)

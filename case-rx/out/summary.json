@@ -59,10 +59,10 @@
   "Top": 45.7,
   "Rear": 60.6,
   "RearMod": 12.2,
-  "FrameL": 100.1,
-  "FrameR": 100.1
+  "FrameL": 99.5,
+  "FrameR": 99.5
  },
- "pla_g_estimate": 383.0,
+ "pla_g_estimate": 382.0,
  "ballast_steel_g": 632,
  "warnings": []
 }

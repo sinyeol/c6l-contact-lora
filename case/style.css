@@ -81,5 +81,6 @@ tr.w-info td { background: #eef5f9; color: var(--info); font-style: italic; }
 .panel-rx { fill: #e8e4da; stroke: #555; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .part.mon-rx { fill: #111216; fill-opacity: .55; } .part.board-rx { fill: #3f8f5a; fill-opacity: .25; }
 .win-rx { stroke: var(--info); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.fpc-rx { fill: #c8a032; fill-opacity: .55; stroke: #8a6d1a; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .part.ballast-rx { fill: #5b6068; fill-opacity: .55; } .rmod-rx { fill: #8f969e; fill-opacity: .6; stroke: #5b6068; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .lap-rx { fill: #b9785a; fill-opacity: .75; stroke: none; }

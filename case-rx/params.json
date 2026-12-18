@@ -205,5 +205,11 @@
  "LAP_BOLT_X1": 160,
  "LAP_RB_X0": 124,
  "LAP_RB_X1": 136,
- "PI_USB_CLR": 40
+ "PI_USB_CLR": 40,
+ "FPCA_L": 70,
+ "FPCA_W": 12,
+ "FPCA_Y": 75,
+ "FPCA_Z": 42,
+ "FPCA_TILT": 15,
+ "FPCA_DEPTH": 0.6
 }

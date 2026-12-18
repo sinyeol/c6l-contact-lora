@@ -580,6 +580,19 @@ FRAME_OUT = rounded(r_out_add=FL)
 GROOVE_RING = sk(rounded(r_out_add=GF)) - sk(rounded(r_in=max(RI - GF, 0.2)))
 
 
+# internal FPC antenna (2026-12-19): stuck upright on the left frame's inner face (vertical polarisation, away from the Pi).
+# Both frames get the same shallow locating pocket so they stay mirror twins.
+FA = g("FPCA_L") > 0
+_ft = math.radians(g("FPCA_TILT"))
+_fe, _fn, _fc = (math.sin(_ft), math.cos(_ft)), (-math.cos(_ft), math.sin(_ft)), (g("FPCA_Y"), g("FPCA_Z"))
+
+
+def fpc_poly(m):
+    a, b = g("FPCA_L") + 2 * m, g("FPCA_W") + 2 * m
+    return [(_fc[0] + _fe[0] * a / 2 * i + _fn[0] * b / 2 * j, _fc[1] + _fe[1] * a / 2 * i + _fn[1] * b / 2 * j)
+            for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
 def frame():
     prof = sk(FRAME_OUT)
     for b in BOLTS:
@@ -592,6 +605,8 @@ def frame():
     if stop > 0.4:
         blk = sk([F(S0 + 6, T + 1), F(S1 - 6, T + 1), F(S1 - 6, T + MT - 1), F(S0 + 6, T + MT - 1)])
         body = body + extrude(Plane.YZ * blk, stop, dir=(-1, 0, 0))
+    if FA and g("FPCA_DEPTH") > 0:
+        body = body.cut(Pos(-0.1, 0, 0) * extrude(Plane.YZ * sk(fpc_poly(0.5)), g("FPCA_DEPTH") + 0.1, dir=(1, 0, 0)))
     return body
 
 
@@ -605,6 +620,8 @@ ref_mon = Plane(origin=(WIN / 2, mon_c[0], mon_c[1]), x_dir=(1, 0, 0), z_dir=zdi
 refs = {"ref_monitor": ref_mon,
         "ref_ballast": kbox(BX0, BX0 + BW, BY0, BY1, Z_FLOOR, BZ1),
         "ref_antenna": Pos(g("SMA_X"), P3[0] + 6, g("SMA_Z") + 45) * Cylinder(5, 100)}
+if FA:   # sits in the left frame's pocket (left frame = mirror of X 0..FT, so the pocket floor is at X = -FPCA_DEPTH)
+    refs["ref_fpc"] = Pos(-g("FPCA_DEPTH"), 0, 0) * extrude(Plane.YZ * sk(fpc_poly(0)), 0.4, dir=(1, 0, 0))
 tops = {}
 for name, x0, w, d, hgt, holes in BOARDS:
     top_z = Z_BOARD + 1.6 + hgt

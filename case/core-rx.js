@@ -118,6 +118,12 @@ export const DEFS = [
   ['커넥터 모듈', 'RMOD_BOSS_H', '모듈 나사 보스 높이 (테두리 뒤)', 3, 10, 0.5, 'mm', 5],
   ['커넥터 모듈', 'RMOD_PILOT', '보스 구멍 (M2.5 셀프탭)', 1.6, 3, 0.05, 'mm', 2.2],
   ['커넥터 모듈', 'RMOD_CLR', '뒷판 나사 통과 구멍', 2.6, 3.4, 0.05, 'mm', 2.8],
+  ['내부 안테나 (FPC)', 'FPCA_L', '안테나 길이 [추정] (0 = 안 씀)', 0, 90, 1, 'mm', 70],
+  ['내부 안테나 (FPC)', 'FPCA_W', '안테나 폭 [추정]', 5, 30, 0.5, 'mm', 12],
+  ['내부 안테나 (FPC)', 'FPCA_Y', '가운데 Y (앞→뒤)', 20, 118, 0.5, 'mm', 75],
+  ['내부 안테나 (FPC)', 'FPCA_Z', '가운데 Z (높이)', 10, 110, 0.5, 'mm', 42],
+  ['내부 안테나 (FPC)', 'FPCA_TILT', '기울기 (세로에서, 위 끝이 뒤로 +)', -90, 90, 1, '°', 15],
+  ['내부 안테나 (FPC)', 'FPCA_DEPTH', '프레임 안쪽 면 붙임 자리 깊이', 0, 1.5, 0.1, 'mm', 0.6],
 ];
 export const defaults = () => Object.fromEntries(DEFS.map(d => [d[1], d[7]]));
 
@@ -131,6 +137,7 @@ const add = (...c) => ({ t: 'add', c }), sub = (...c) => ({ t: 'sub', c }), and 
 const quad = (c, e, n, a, b) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [c[0] + e[0] * a / 2 * i + n[0] * b / 2 * j, c[1] + e[1] * a / 2 * i + n[1] * b / 2 * j]);
 const at3 = (x, [y, z]) => [x, y, z];
 
+export const FPCA_CLR = 10;   // 내부 안테나 ~ 금속(모니터·보드·철판) 최소 거리 — 이보다 가까우면 공진이 밀리고 이득이 준다 [추정 기준]
 export const PART_NAMES = { Front: '앞판', Bottom: '바닥판', Top: '위판', Rear: '뒷판', RearMod: '커넥터 모듈', FrameL: '왼쪽 프레임', FrameR: '오른쪽 프레임' };
 
 export function model(P) {
@@ -410,13 +417,17 @@ export function model(P) {
   const FT = P.FRAME_T, FL = P.FRAME_LIP, FRAME_OUT = rounded(R + FL);
   const stop = (WIN - P.MON_W) / 2 - P.STOP_FIT;   // 모니터를 화면 창 가운데에 세우는 멈춤턱
   const blk = [F(S0 + 6, T + 1), F(S1 - 6, T + 1), F(S1 - 6, T + MT - 1), F(S0 + 6, T + MT - 1)];
+  // 내부 FPC 안테나(사용자, 2026-12-19): 왼쪽 프레임 안쪽 면에 세워 붙인다 — 노드 안테나처럼 세로 편파, 파이(오른쪽)에서 멀다. 양쪽 프레임에 같은 붙임 자리를 파서 두 프레임이 대칭으로 남는다
+  const FA = P.FPCA_L > 0, ft = rad(P.FPCA_TILT), fe = [sin(ft), cos(ft)], fn = [-cos(ft), sin(ft)], fc = [P.FPCA_Y, P.FPCA_Z];
+  const fpcPoly = m => quad(fc, fe, fn, P.FPCA_L + 2 * m, P.FPCA_W + 2 * m);
   const frame = (face, sg) => {
     const X = d => face + sg * d;
     const body = sub(prism(FRAME_OUT, X(0), X(FT)),
       sub(prism(rounded(R + GF), X(-0.1), X(G_ + 0.01)), prism(rounded(Math.max(RI - GF, 0.2)), X(-0.2), X(G_ + 0.1))),
       ...BOLTS.map(b => cyl(at3(X(-1), b), at3(X(FT + 1), b), P.SCREW_CLR / 2)),
       ...(P.CBORE_DEPTH > 0 ? BOLTS.map(b => cyl(at3(X(FT - P.CBORE_DEPTH), b), at3(X(FT + 0.1), b), P.CBORE_D / 2)) : []));
-    return stop > 0.4 ? add(body, prism(blk, X(0), X(-stop))) : body;
+    const b2 = stop > 0.4 ? add(body, prism(blk, X(0), X(-stop))) : body;
+    return FA && P.FPCA_DEPTH > 0 ? sub(b2, prism(fpcPoly(0.5), X(-0.1), X(P.FPCA_DEPTH))) : b2;
   };
   if (stop <= 0.4) W(`모니터 폭이 안쪽 폭과 거의 같아 멈춤턱을 뺌 (남는 폭 ${(WIN - P.MON_W).toFixed(1)}mm)`, 'info');
   if (P.CBORE_DEPTH > FT - 3) W(`볼트 머리 자리가 깊어 프레임이 ${(FT - P.CBORE_DEPTH).toFixed(1)}mm 만 남음`);
@@ -426,6 +437,7 @@ export function model(P) {
   const monC = F(sc, T + MT / 2);
   const refs = { REF_monitor: prism(quad(monC, U, V, P.MON_H, P.MON_T), WIN / 2 - P.MON_W / 2, WIN / 2 + P.MON_W / 2),
     REF_ballast: box(BX0, BY0, Z_FLOOR, BX0 + BW, BY1, BZ1), REF_antenna: cyl([P.SMA_X, P3[0] + 6, P.SMA_Z - 5], [P.SMA_X, P3[0] + 6, P.SMA_Z + 95], 5) };
+  if (FA) refs.REF_fpc = prism(fpcPoly(0), -P.FPCA_DEPTH, -P.FPCA_DEPTH + 0.4);
   const tops = {};
   for (const [name, x0, w, d, hgt, , ref] of BOARDS) {
     const tz = Z_BOARD + 1.6 + hgt;
@@ -466,6 +478,20 @@ export function model(P) {
   for (const [nm, x, [y, z]] of lapPts) for (const [bn, x0, y0, z0, x1, y1, z1] of keepBoxes) if (x0 < x && x < x1 && y0 < y && y < y1 && z0 < z && z < z1) hitBy.add(`${nm} 이음 겹침판·보스가 ${bn}에 걸림`);
   for (const [nm, x, [y, z]] of lapPts) { const [s_, n_] = SN(y, z); if (sLo < s_ && s_ < sHi && n_ < nBack) hitBy.add(`${nm} 이음 겹침판·보스가 모니터 뒤 플러그 자리에 들어감`); }
   for (const t of hitBy) W(t);
+  // 내부 안테나: 몸통 안(판 안쪽 면에서 3mm), 탭·거싯 밖, 금속에서 FPCA_CLR 이상. 안테나는 X≈0(왼쪽 프레임 면)
+  let fpcClr = null;
+  if (FA) {
+    const fp = []; for (let i = 0; i <= 10; i++) for (const j of [-1, 0, 1]) { const u = (i / 10 - 0.5) * P.FPCA_L, v = j * P.FPCA_W / 2; fp.push([fc[0] + fe[0] * u + fn[0] * v, fc[1] + fe[1] * u + fn[1] * v]); }
+    if (!fp.every(p => inside(p, INNER_R, 3))) W('내부 안테나가 몸통 밖이거나 판 안쪽 면에 3mm 보다 가까움');
+    const BRr = hypot(TL / 2, TH) + 2;
+    if (fp.some(p => BOLTS.some(q => hypot(p[0] - q[0], p[1] - q[1]) < BRr))) W('내부 안테나가 프레임 탭·거싯 자리에 걸림');
+    const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy))); return hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+    const mq = quad(monC, U, V, P.MON_H, P.MON_T), inQ = p => inside(p, mq) || inside(p, [...mq].reverse());
+    const monD = Math.min(...fp.map(p => inQ(p) ? 0 : Math.min(...mq.map((q, i) => segD(p, q, mq[(i + 1) % 4])))));
+    const bxD = ([y, z], [, x0, y0, z0, x1, y1, z1]) => hypot(Math.max(x0, 0), Math.max(y0 - y, 0, y - y1), Math.max(z0 - z, 0, z - z1));   // 안테나 X = 0
+    fpcClr = [['모니터', monD], ...keepBoxes.map(bx => [bx[0], Math.min(...fp.map(p => bxD(p, bx)))])];
+    for (const [nm, d] of fpcClr) if (d < FPCA_CLR) W(`내부 안테나가 ${nm}에서 ${d.toFixed(1)}mm — ${FPCA_CLR}mm 보다 가까워 감도가 떨어짐`);
+  }
   for (const [y, z] of [[BY0, BZ1], [BY1, BZ1]]) { const [s_, n_] = SN(y, z); if (sLo < s_ && s_ < sHi && n_ < nBack) W(`무게추 철판(Y ${y.toFixed(1)}, Z ${z.toFixed(1)})이 모니터 뒤 플러그 자리에 들어감`); }
   for (let i = 0; i < BOARDS.length; i++) for (let j = i + 1; j < BOARDS.length; j++) {
     const a = BOARDS[i], b = BOARDS[j];
@@ -488,7 +514,7 @@ export function model(P) {
     panels: { Front: panelPoly([SEG.front, SEG.kick], WRAP), Bottom: panelPoly([kb]), Top: panelPoly([kt], null, WRAP), Rear: panelPoly([kr]) },
     boards: BOARDS.map(([name, x0, w, d]) => ({ name, x0, w, y0: PI_Y_REAR - d, y1: PI_Y_REAR, z0: Z_BOARD, z1: tops[name] })),
     holesR, Z_FLOOR, nBack, sLo, sHi, laps: lapPolys, lapBolts: lapBolts.length, ballast: { y0: BY0, y1: BY1, z0: Z_FLOOR, z1: BZ1, g: ballastG, bolts: bBolts.length }, rmod: { y0: REAR_IN - MFT, z0: mz0 - ML, z1: mz1 + ML, wz0: mz0, wz1: mz1 },
-    outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, tops, stop };
+    outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, tops, stop, fpc: FA ? { poly: fpcPoly(0), clr: fpcClr } : null };
   return { L, warn, bodies, refs, printMap };
 }
 
