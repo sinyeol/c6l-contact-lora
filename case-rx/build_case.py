@@ -706,7 +706,8 @@ export_step(Compound(children=list(PARTS.values()) + list(refs.values())), os.pa
 _n1 = T + MT + LT
 _band = sk([F(S0 - RW - 4, -1), F(S1 + RW + 4, -1), F(S1 + RW + 4, _n1 + 1), F(S0 - RW - 4, _n1 + 1)])
 _wall = sk([F(S0 - RW - 4, 0), F(S1 + RW + 4, 0), F(S1 + RW + 4, _n1), F(S0 - RW - 4, _n1)])
-_blk = sk(STOP_BLK)
+# one piece with the panel here, so the plug sits on the panel's inner face (no 0.2 gap) — otherwise its underside floats and needs support
+_blk = sk([F(S0 + 0.2, T - 0.01), F(S1 - 0.2, T - 0.01), F(S1 - 0.2, T + MT - 0.2), F(S0 + 0.2, T + MT - 0.2)])
 fit_lcd = front & extrude(Plane.YZ * _band, WIN, dir=(1, 0, 0))
 fit_lcd = fit_lcd + Pos(-3, 0, 0) * extrude(Plane.YZ * _wall, 3.01, dir=(1, 0, 0))
 if MX0 - g("STOP_FIT") > 0.4:
