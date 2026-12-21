@@ -41,7 +41,7 @@
  "PI_W": 85,
  "PI_D": 56,
  "PI_H_ABOVE": 20,
- "PI_X": 142,
+ "PI_X": 143,
  "PI_HOLES": [
   [
    23.5,
@@ -64,7 +64,7 @@
  "RAK_W": 40,
  "RAK_D": 56,
  "RAK_H_ABOVE": 12,
- "RAK_X": 60,
+ "RAK_X": 43,
  "RAK_HOLES_GUESS": [
   [
    4,
@@ -147,8 +147,8 @@
   ]
  },
  "SO_BASE_Z": 0,
- "BUCK_W": 40,
- "BUCK_D": 25,
+ "BUCK_W": 25,
+ "BUCK_D": 40,
  "BUCK_H_ABOVE": 14,
  "BUCK_X": 15,
  "BUCK_HOLES_GUESS": [
@@ -157,16 +157,16 @@
    3
   ],
   [
-   37,
+   22,
    3
   ],
   [
    3,
-   22
+   37
   ],
   [
-   37,
-   22
+   22,
+   37
   ]
  ],
  "DC_D": 8.2,
@@ -205,7 +205,7 @@
  "LAP_BOLT_X1": 160,
  "LAP_RB_X0": 124,
  "LAP_RB_X1": 136,
- "PI_USB_CLR": 40,
+ "PI_USB_CLR": 60,
  "FPCA_L": 70,
  "FPCA_W": 12,
  "FPCA_Y": 75,
