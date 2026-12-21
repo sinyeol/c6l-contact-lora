@@ -20,7 +20,7 @@ the inside stiffen the panels where there are no parts.
 usage: ~/.venvs/build123d/bin/python build_case.py [params.json] [outdir]
 """
 import json, math, os, sys
-from build123d import (Axis, Box, Cylinder, Cone, Circle, Polygon, Pos, Plane, Rectangle, Compound, Face, Wire, Vector,
+from build123d import (Align, Axis, Box, Cylinder, Cone, Circle, Polygon, Pos, Plane, Rectangle, Compound, Face, Wire, Vector,
                        extrude, loft, export_stl, export_step)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -458,6 +458,15 @@ lcd_w, lcd_h = g("MON_W") - g("MON_BZ_L") - g("MON_BZ_R"), g("MON_H") - 2 * g("M
 MX0 = WIN / 2 - g("MON_BZ_L") - lcd_w / 2
 MX1 = MX0 + g("MON_W")
 aw, ah = lcd_w + 2 * g("WIN_M"), lcd_h + 2 * g("WIN_M")
+# frame plug (user, 2026-12-21 "both ends must be closed"): fills the whole slot end section with 0.2 clearance
+STOP_BLK = [F(S0 + 0.2, T + 0.2), F(S1 - 0.2, T + 0.2), F(S1 - 0.2, T + MT - 0.2), F(S0 + 0.2, T + MT - 0.2)]
+# press bumps (user, 2026-12-21 "monitor wobbles front/back on touch"): low cones on the front panel's inner face over the monitor's top/bottom bezel, taller than the slot clearance
+PH = g("PRESS_H")
+if PH > 0:
+    for s_ in (S0 + g("MON_FIT") / 2 + g("MON_BZ_TB") / 2, S1 - g("MON_FIT") / 2 - g("MON_BZ_TB") / 2):
+        for i in range(5):
+            x_ = MX0 + g("MON_W") * (i + 0.5) / 5
+            front = front + Plane(origin=(x_, *F(s_, T - 0.1)), x_dir=(1, 0, 0), z_dir=(0, V[0], V[1])) * Cone(1.6, 0.4, PH + 0.1, align=(Align.CENTER, Align.CENTER, Align.MIN))
 zdir = (0, -V[0], -V[1])
 
 
@@ -606,8 +615,7 @@ def frame(stop):
     for b in BOLTS:
         body = body.cut(Plane(origin=(FT - g("CBORE_DEPTH") / 2, b[0], b[1]), z_dir=(1, 0, 0)) * Cylinder(g("CBORE_D") / 2, g("CBORE_DEPTH") + 0.02))
     if stop > 0.4:
-        blk = sk([F(S0 + 6, T + 1), F(S1 - 6, T + 1), F(S1 - 6, T + MT - 1), F(S0 + 6, T + MT - 1)])
-        body = body + extrude(Plane.YZ * blk, stop, dir=(-1, 0, 0))
+        body = body + extrude(Plane.YZ * sk(STOP_BLK), stop, dir=(-1, 0, 0))
     if FA and g("FPCA_DEPTH") > 0:
         body = body.cut(Pos(-0.1, 0, 0) * extrude(Plane.YZ * sk(fpc_poly(0.5)), g("FPCA_DEPTH") + 0.1, dir=(1, 0, 0)))
     return body
@@ -698,7 +706,7 @@ export_step(Compound(children=list(PARTS.values()) + list(refs.values())), os.pa
 _n1 = T + MT + LT
 _band = sk([F(S0 - RW - 4, -1), F(S1 + RW + 4, -1), F(S1 + RW + 4, _n1 + 1), F(S0 - RW - 4, _n1 + 1)])
 _wall = sk([F(S0 - RW - 4, 0), F(S1 + RW + 4, 0), F(S1 + RW + 4, _n1), F(S0 - RW - 4, _n1)])
-_blk = sk([F(S0 + 6, T + 1), F(S1 - 6, T + 1), F(S1 - 6, T + MT - 1), F(S0 + 6, T + MT - 1)])
+_blk = sk(STOP_BLK)
 fit_lcd = front & extrude(Plane.YZ * _band, WIN, dir=(1, 0, 0))
 fit_lcd = fit_lcd + Pos(-3, 0, 0) * extrude(Plane.YZ * _wall, 3.01, dir=(1, 0, 0))
 if MX0 - g("STOP_FIT") > 0.4:

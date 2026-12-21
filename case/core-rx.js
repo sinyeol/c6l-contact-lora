@@ -36,7 +36,8 @@ export const DEFS = [
   ['모니터', 'LIP_T', '레일 걸림턱 두께', 1, 4, 0.1, 'mm', 2],
   ['모니터', 'WIN_M', '화면 창 여유 (LCD 둘레, − 면 케이스가 LCD 가장자리를 덮음)', -2, 3, 0.1, 'mm', 0],
   ['모니터', 'MON_BACK_CLR', '모니터 뒤 플러그 자리 (뒷덮개 열고 꽂음)', 0, 40, 0.5, 'mm', 14.5],
-  ['모니터', 'STOP_FIT', '프레임 멈춤턱 ~ 모니터 틈', 0, 1.5, 0.05, 'mm', 0.3],
+  ['모니터', 'STOP_FIT', '프레임 마개 ~ 모니터 끝 틈 (좌우 흔들림)', 0, 1.5, 0.05, 'mm', 0.1],
+  ['모니터', 'PRESS_H', '누름 돌기 높이 (앞판 안쪽 → 모니터 테두리, 0 = 없음)', 0, 1.5, 0.05, 'mm', 0.6],
   ['점 그릴', 'GRILLE_D', '구멍 지름', 1.5, 5, 0.1, 'mm', 3],
   ['점 그릴', 'GRILLE_P', '구멍 간격', 3, 10, 0.1, 'mm', 6],
   ['점 그릴', 'FRONT_GRILLE_S0', '앞 그릴 시작 s (모니터 아래)', 5, 40, 0.5, 'mm', 12],
@@ -352,6 +353,12 @@ export function model(P) {
   const winHull = { t: 'hull', pts: [[aw / 2, ah / 2, T + 0.05], [aw / 2 + e2, ah / 2 + e2, -0.05]].flatMap(([hx, hs, n]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => at3(WIN / 2 + i * hx, F(sc + j * hs, n)))) };
   const fCuts = [winHull, ...lapCut.front];
   for (let s = gs0, row = 0; s <= gs1 + 1e-6; s += rowp, row++) for (const x of grilleXs(row)) { fCuts.push(cyl(at3(x, F(s, -0.5)), at3(x, F(s, T + 0.5)), gd / 2)); cnt.front++; }
+  // 누름 돌기(사용자, 2026-12-21 "터치할 때 앞뒤로 흔들림"): 앞판 안쪽 면, 모니터 위·아래 테두리 띠 가운데에 낮은 원뿔 5개씩. 슬롯 틈(MON_FIT)보다 높아 모니터를 뒤 걸림턱 쪽으로 눌러 앞뒤 틈을 없앤다. 원뿔이라 옆으로 밀어 넣을 때 타고 넘는다
+  const PH = P.PRESS_H, PR0 = 1.6, PR1 = 0.4, NP = 5;
+  const pressPts = PH > 0 ? [S0 + P.MON_FIT / 2 + P.MON_BZ_TB / 2, S1 - P.MON_FIT / 2 - P.MON_BZ_TB / 2].flatMap(s => Array.from({ length: NP }, (_, i) => [MX0 + P.MON_W * (i + 0.5) / NP, s])) : [];
+  for (const [x, s] of pressPts) fParts.push({ t: 'hull', pts: [[PR0, T - 0.1], [PR1, T + PH]].flatMap(([r, n]) => Array.from({ length: 16 }, (_, k) => at3(x + r * cos(k * π / 8), F(s + r * sin(k * π / 8), n)))) });
+  if (PH > 0 && PH <= P.MON_FIT) W(`누름 돌기(${PH}mm)가 슬롯 틈(${P.MON_FIT}mm) 이하라 모니터를 누르지 못함`, 'info');
+  if (PH > 0 && P.MON_BZ_TB / 2 + PR0 > P.MON_BZ_TB + P.WIN_M + 0.2) W('누름 돌기가 화면 창 가장자리에 걸림');
   const front = sub(add(...fParts), ...fCuts);
 
   // 바닥판
@@ -422,7 +429,8 @@ export function model(P) {
   const FT = P.FRAME_T, FL = P.FRAME_LIP, FRAME_OUT = rounded(R + FL);
   const stops = [MX0 - P.STOP_FIT, WIN - MX1 - P.STOP_FIT];   // 왼쪽·오른쪽 멈춤턱 — LCD 를 창 가운데에 세운다(모니터 테두리가 좌우 달라 두 턱 길이가 다름)
   if (MX0 < 0 || MX1 > WIN) W(`LCD 를 가운데에 두면 모니터가 안쪽 폭을 벗어남 (X ${MX0.toFixed(1)}–${MX1.toFixed(1)}, 안쪽 0–${WIN})`, 'error');
-  const blk = [F(S0 + 6, T + 1), F(S1 - 6, T + 1), F(S1 - 6, T + MT - 1), F(S0 + 6, T + MT - 1)];
+  // 프레임 마개(사용자, 2026-12-21 "양쪽 다 막아야"): 슬롯 끝 단면 전체(앞판 안쪽 면 ~ 걸림턱, 위·아래 레일 사이)를 0.2 틈만 두고 채운다 → 모니터 끝이 다 가려지고 좌우로 못 움직임
+  const SC = 0.2, blk = [F(S0 + SC, T + SC), F(S1 - SC, T + SC), F(S1 - SC, T + MT - SC), F(S0 + SC, T + MT - SC)];
   // 내부 FPC 안테나(사용자, 2026-12-19): 왼쪽 프레임 안쪽 면에 세워 붙인다 — 노드 안테나처럼 세로 편파, 파이(오른쪽)에서 멀다. 양쪽 프레임에 같은 붙임 자리를 파서 두 프레임이 대칭으로 남는다
   const FA = P.FPCA_L > 0, ft = rad(P.FPCA_TILT), fe = [sin(ft), cos(ft)], fn = [-cos(ft), sin(ft)], fc = [P.FPCA_Y, P.FPCA_Z];
   const fpcPoly = m => quad(fc, fe, fn, P.FPCA_L + 2 * m, P.FPCA_W + 2 * m);
