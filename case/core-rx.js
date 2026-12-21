@@ -26,9 +26,8 @@ export const DEFS = [
   ['모니터', 'MON_W', '모니터 폭', 220, 240, 0.1, 'mm', 232],
   ['모니터', 'MON_H', '모니터 높이', 55, 80, 0.1, 'mm', 66.3],
   ['모니터', 'MON_T', '모니터 두께', 8, 20, 0.1, 'mm', 13.8],
-  ['모니터', 'MON_BZ_L', '모니터 자체 테두리 왼쪽 (앞에서 볼 때)', 0, 15, 0.1, 'mm', 3],
-  ['모니터', 'MON_BZ_R', '모니터 자체 테두리 오른쪽', 0, 15, 0.1, 'mm', 8],
-  ['모니터', 'MON_DX', '모니터 좌우 미세 이동 (− 왼쪽, 창은 그대로)', -5, 5, 0.05, 'mm', -0.5],   // 시험 조각 결과(사용자, 2026-12-21): 모니터가 왼쪽으로 0.5 가야 LCD 가 창에 딱 맞음
+  ['모니터', 'MON_BZ_L', '모니터 자체 테두리 왼쪽 (앞에서 볼 때)', 0, 15, 0.1, 'mm', 3.5],   // 시험 조각으로 맞춘 값(사용자, 2026-12-21): 처음 실측 3 · 8 에서 모니터가 0.5 왼쪽으로 가야 맞음 → 3.5 · 7.5
+  ['모니터', 'MON_BZ_R', '모니터 자체 테두리 오른쪽', 0, 15, 0.1, 'mm', 7.5],
   ['모니터', 'MON_BZ_TB', '모니터 자체 테두리 위·아래 (각각)', 0, 10, 0.05, 'mm', 4.65],   // 보이는 LCD 높이 57 실측(사용자, 2026-12-21) → (66.3 − 57) / 2
   ['모니터', 'MON_S0', '모니터 아래 끝 (앞면 따라, 발끝 꼭짓점에서)', 15, 60, 0.5, 'mm', 32.5],
   ['모니터', 'MON_FIT', '레일 틈 (모니터 + 틈)', 0, 1.5, 0.05, 'mm', 0.4],
@@ -348,7 +347,7 @@ export function model(P) {
   const sc = S0 + P.MON_FIT / 2 + P.MON_H / 2;
   const lcdW = P.MON_W - P.MON_BZ_L - P.MON_BZ_R, lcdH = P.MON_H - 2 * P.MON_BZ_TB;
   if (lcdW < 20 || lcdH < 10) W(`모니터 테두리를 빼면 LCD 가 ${lcdW.toFixed(1)} × ${lcdH.toFixed(1)}mm 뿐`, 'error');
-  const MX0 = WIN / 2 - P.MON_BZ_L - lcdW / 2 + P.MON_DX, MX1 = MX0 + P.MON_W;
+  const MX0 = WIN / 2 - P.MON_BZ_L - lcdW / 2, MX1 = MX0 + P.MON_W;
   const aw = lcdW + 2 * P.WIN_M, ah = lcdH + 2 * P.WIN_M, e2 = T + 0.1;
   const winHull = { t: 'hull', pts: [[aw / 2, ah / 2, T + 0.05], [aw / 2 + e2, ah / 2 + e2, -0.05]].flatMap(([hx, hs, n]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => at3(WIN / 2 + i * hx, F(sc + j * hs, n)))) };
   const fCuts = [winHull, ...lapCut.front];

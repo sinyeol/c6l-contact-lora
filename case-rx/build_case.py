@@ -455,7 +455,7 @@ for s in g("RIBS_W")["front_s"]:
 # measured (user, 2026-12-21): monitor bezel left 3 / right 8 / top-bottom 4 → LCD is off-centre; the window (LCD) stays centred in the case and the monitor shifts
 sc = S0 + g("MON_FIT") / 2 + g("MON_H") / 2
 lcd_w, lcd_h = g("MON_W") - g("MON_BZ_L") - g("MON_BZ_R"), g("MON_H") - 2 * g("MON_BZ_TB")
-MX0 = WIN / 2 - g("MON_BZ_L") - lcd_w / 2 + g("MON_DX")   # fit-test fine shift (user, 2026-12-21: monitor 0.5 to the left)
+MX0 = WIN / 2 - g("MON_BZ_L") - lcd_w / 2
 MX1 = MX0 + g("MON_W")
 aw, ah = lcd_w + 2 * g("WIN_M"), lcd_h + 2 * g("WIN_M")
 zdir = (0, -V[0], -V[1])
