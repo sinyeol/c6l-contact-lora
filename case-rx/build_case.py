@@ -452,8 +452,12 @@ for s in g("RIBS_W")["front_s"]:
         continue
     r = Plane(origin=(WIN / 2, *F(s, T + (RH - SINK) / 2)), x_dir=(1, 0, 0), z_dir=(0, V[0], V[1])) * Box(RX1 - RX0, RT, RH + SINK)
     front = front + r.cut(*fk)
-sc = S0 + g("MON_FIT") / 2 + g("MON_H") / 2   # screen centred in the monitor (user, 2026-12-17)
-aw, ah = g("MON_AA_W") + 2 * g("WIN_M"), g("MON_AA_H") + 2 * g("WIN_M")
+# measured (user, 2026-12-21): monitor bezel left 3 / right 8 / top-bottom 4 → LCD is off-centre; the window (LCD) stays centred in the case and the monitor shifts
+sc = S0 + g("MON_FIT") / 2 + g("MON_H") / 2
+lcd_w, lcd_h = g("MON_W") - g("MON_BZ_L") - g("MON_BZ_R"), g("MON_H") - 2 * g("MON_BZ_TB")
+MX0 = WIN / 2 - g("MON_BZ_L") - lcd_w / 2
+MX1 = MX0 + g("MON_W")
+aw, ah = lcd_w + 2 * g("WIN_M"), lcd_h + 2 * g("WIN_M")
 zdir = (0, -V[0], -V[1])
 
 
@@ -593,7 +597,7 @@ def fpc_poly(m):
             for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
 
 
-def frame():
+def frame(stop):
     prof = sk(FRAME_OUT)
     for b in BOLTS:
         prof = prof - Pos(*b) * Circle(g("SCREW_CLR") / 2)
@@ -601,7 +605,6 @@ def frame():
     body = body.cut(extrude(Plane.YZ * GROOVE_RING, G_ + 0.01, dir=(1, 0, 0)))
     for b in BOLTS:
         body = body.cut(Plane(origin=(FT - g("CBORE_DEPTH") / 2, b[0], b[1]), z_dir=(1, 0, 0)) * Cylinder(g("CBORE_D") / 2, g("CBORE_DEPTH") + 0.02))
-    stop = (WIN - g("MON_W")) / 2 - g("STOP_FIT")         # keeps the monitor centred behind the window
     if stop > 0.4:
         blk = sk([F(S0 + 6, T + 1), F(S1 - 6, T + 1), F(S1 - 6, T + MT - 1), F(S0 + 6, T + MT - 1)])
         body = body + extrude(Plane.YZ * blk, stop, dir=(-1, 0, 0))
@@ -610,13 +613,13 @@ def frame():
     return body
 
 
-fr = frame()
-frame_r = Pos(WIN, 0, 0) * fr
-frame_l = fr.mirror(Plane.YZ)
+# stops differ left/right (monitor shifted so the LCD is centred) → build each frame with its own stop
+frame_r = Pos(WIN, 0, 0) * frame(WIN - MX1 - g("STOP_FIT"))
+frame_l = frame(MX0 - g("STOP_FIT")).mirror(Plane.YZ)
 
 # ---------------- references ----------------
 mon_c = F(sc, T + MT / 2)
-ref_mon = Plane(origin=(WIN / 2, mon_c[0], mon_c[1]), x_dir=(1, 0, 0), z_dir=zdir) * Box(g("MON_W"), g("MON_H"), g("MON_T"))
+ref_mon = Plane(origin=((MX0 + MX1) / 2, mon_c[0], mon_c[1]), x_dir=(1, 0, 0), z_dir=zdir) * Box(g("MON_W"), g("MON_H"), g("MON_T"))
 refs = {"ref_monitor": ref_mon,
         "ref_ballast": kbox(BX0, BX0 + BW, BY0, BY1, Z_FLOOR, BZ1),
         "ref_antenna": Pos(g("SMA_X"), P3[0] + 6, g("SMA_Z") + 45) * Cylinder(5, 100)}

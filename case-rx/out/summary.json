@@ -5,7 +5,7 @@
   "H": 115.7
  },
  "corner_r": 6,
- "screen_center_height": 65.8,
+ "screen_center_height": 65.1,
  "print_size_mm": {
   "Front": [
    244.0,
@@ -35,12 +35,12 @@
   "FrameL": [
    115.5,
    122.5,
-   13.7
+   16.2
   ],
   "FrameR": [
    115.5,
    122.5,
-   13.7
+   11.2
   ]
  },
  "bolts_per_side": 8,
@@ -54,15 +54,15 @@
   "rear": 66
  },
  "volume_cm3": {
-  "Front": 108.7,
+  "Front": 106.4,
   "Bottom": 87.5,
   "Top": 45.7,
   "Rear": 60.6,
   "RearMod": 12.2,
-  "FrameL": 99.5,
-  "FrameR": 99.5
+  "FrameL": 101.3,
+  "FrameR": 98.0
  },
- "pla_g_estimate": 382.0,
+ "pla_g_estimate": 381.0,
  "ballast_steel_g": 632,
  "warnings": []
 }

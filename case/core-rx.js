@@ -24,17 +24,18 @@ export const DEFS = [
   ['몸통 옆모습', 'CORNER_R', '판이 만나는 모서리 R (바깥)', 3.5, 12, 0.5, 'mm', 6],
   ['몸통 옆모습', 'FRONT_WRAP', '앞판이 위 모서리를 넘어 윗면을 감싸는 길이 (이음선 위치)', 0, 30, 0.5, 'mm', 10],
   ['모니터', 'MON_W', '모니터 폭', 220, 240, 0.1, 'mm', 232],
-  ['모니터', 'MON_H', '모니터 높이', 55, 80, 0.1, 'mm', 65],
-  ['모니터', 'MON_T', '모니터 두께', 8, 20, 0.1, 'mm', 13.5],
-  ['모니터', 'MON_AA_W', '표시 영역 폭', 200, 232, 0.01, 'mm', 218.88],
-  ['모니터', 'MON_AA_H', '표시 영역 높이', 40, 70, 0.01, 'mm', 54.72],
-  ['모니터', 'MON_S0', '모니터 아래 끝 (앞면 따라, 발끝 꼭짓점에서)', 15, 60, 0.5, 'mm', 34],
+  ['모니터', 'MON_H', '모니터 높이', 55, 80, 0.1, 'mm', 66.3],
+  ['모니터', 'MON_T', '모니터 두께', 8, 20, 0.1, 'mm', 13.8],
+  ['모니터', 'MON_BZ_L', '모니터 자체 테두리 왼쪽 (앞에서 볼 때)', 0, 15, 0.1, 'mm', 3],
+  ['모니터', 'MON_BZ_R', '모니터 자체 테두리 오른쪽', 0, 15, 0.1, 'mm', 8],
+  ['모니터', 'MON_BZ_TB', '모니터 자체 테두리 위·아래 (각각)', 0, 10, 0.1, 'mm', 4],
+  ['모니터', 'MON_S0', '모니터 아래 끝 (앞면 따라, 발끝 꼭짓점에서)', 15, 60, 0.5, 'mm', 32.5],
   ['모니터', 'MON_FIT', '레일 틈 (모니터 + 틈)', 0, 1.5, 0.05, 'mm', 0.4],
   ['모니터', 'RAIL_W', '레일 벽 두께', 1.2, 4, 0.1, 'mm', 2.4],
   ['모니터', 'LIP_W', '레일 걸림턱 돌출 (허공으로 출력)', 1, 6, 0.1, 'mm', 3],
   ['모니터', 'LIP_T', '레일 걸림턱 두께', 1, 4, 0.1, 'mm', 2],
-  ['모니터', 'WIN_M', '화면 창 여유 (표시 영역 둘레)', 0, 3, 0.1, 'mm', 0.8],
-  ['모니터', 'MON_BACK_CLR', '모니터 뒤 플러그 자리 (뒷덮개 열고 꽂음)', 0, 40, 0.5, 'mm', 15],
+  ['모니터', 'WIN_M', '화면 창 여유 (LCD 둘레, − 면 케이스가 LCD 가장자리를 덮음)', -2, 3, 0.1, 'mm', 0],
+  ['모니터', 'MON_BACK_CLR', '모니터 뒤 플러그 자리 (뒷덮개 열고 꽂음)', 0, 40, 0.5, 'mm', 14.5],
   ['모니터', 'STOP_FIT', '프레임 멈춤턱 ~ 모니터 틈', 0, 1.5, 0.05, 'mm', 0.3],
   ['점 그릴', 'GRILLE_D', '구멍 지름', 1.5, 5, 0.1, 'mm', 3],
   ['점 그릴', 'GRILLE_P', '구멍 간격', 3, 10, 0.1, 'mm', 6],
@@ -342,8 +343,12 @@ export function model(P) {
     if (!frontSOk(s, RT / 2 + 0.5)) { W(`앞판 리브(s ${s})가 둥근 모서리에 걸림 — 뺌`); continue; }
     fParts.push(sub(prism(quad(F(s, T + (RH - SINK) / 2), U, V, RT, RH + SINK), RX0, RX1), ...fk));
   }
-  const sc = S0 + P.MON_FIT / 2 + P.MON_H / 2;   // 화면은 모니터 가운데(사용자, 2026-12-17)
-  const aw = P.MON_AA_W + 2 * P.WIN_M, ah = P.MON_AA_H + 2 * P.WIN_M, e2 = T + 0.1;
+  // 실측(사용자, 2026-12-21): 모니터 232×66.3×13.8, 자체 테두리 왼 3·오른 8·위아래 4 → LCD 는 좌우 가운데가 아니다. 창(LCD)을 케이스 가운데에 두고 모니터를 옮긴다
+  const sc = S0 + P.MON_FIT / 2 + P.MON_H / 2;
+  const lcdW = P.MON_W - P.MON_BZ_L - P.MON_BZ_R, lcdH = P.MON_H - 2 * P.MON_BZ_TB;
+  if (lcdW < 20 || lcdH < 10) W(`모니터 테두리를 빼면 LCD 가 ${lcdW.toFixed(1)} × ${lcdH.toFixed(1)}mm 뿐`, 'error');
+  const MX0 = WIN / 2 - P.MON_BZ_L - lcdW / 2, MX1 = MX0 + P.MON_W;
+  const aw = lcdW + 2 * P.WIN_M, ah = lcdH + 2 * P.WIN_M, e2 = T + 0.1;
   const winHull = { t: 'hull', pts: [[aw / 2, ah / 2, T + 0.05], [aw / 2 + e2, ah / 2 + e2, -0.05]].flatMap(([hx, hs, n]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => at3(WIN / 2 + i * hx, F(sc + j * hs, n)))) };
   const fCuts = [winHull, ...lapCut.front];
   for (let s = gs0, row = 0; s <= gs1 + 1e-6; s += rowp, row++) for (const x of grilleXs(row)) { fCuts.push(cyl(at3(x, F(s, -0.5)), at3(x, F(s, T + 0.5)), gd / 2)); cnt.front++; }
@@ -415,12 +420,13 @@ export function model(P) {
 
   // ---- 옆 프레임: face = 판 끝이 닿는 안쪽 면 X, sg = 바깥 방향 ----
   const FT = P.FRAME_T, FL = P.FRAME_LIP, FRAME_OUT = rounded(R + FL);
-  const stop = (WIN - P.MON_W) / 2 - P.STOP_FIT;   // 모니터를 화면 창 가운데에 세우는 멈춤턱
+  const stops = [MX0 - P.STOP_FIT, WIN - MX1 - P.STOP_FIT];   // 왼쪽·오른쪽 멈춤턱 — LCD 를 창 가운데에 세운다(모니터 테두리가 좌우 달라 두 턱 길이가 다름)
+  if (MX0 < 0 || MX1 > WIN) W(`LCD 를 가운데에 두면 모니터가 안쪽 폭을 벗어남 (X ${MX0.toFixed(1)}–${MX1.toFixed(1)}, 안쪽 0–${WIN})`, 'error');
   const blk = [F(S0 + 6, T + 1), F(S1 - 6, T + 1), F(S1 - 6, T + MT - 1), F(S0 + 6, T + MT - 1)];
   // 내부 FPC 안테나(사용자, 2026-12-19): 왼쪽 프레임 안쪽 면에 세워 붙인다 — 노드 안테나처럼 세로 편파, 파이(오른쪽)에서 멀다. 양쪽 프레임에 같은 붙임 자리를 파서 두 프레임이 대칭으로 남는다
   const FA = P.FPCA_L > 0, ft = rad(P.FPCA_TILT), fe = [sin(ft), cos(ft)], fn = [-cos(ft), sin(ft)], fc = [P.FPCA_Y, P.FPCA_Z];
   const fpcPoly = m => quad(fc, fe, fn, P.FPCA_L + 2 * m, P.FPCA_W + 2 * m);
-  const frame = (face, sg) => {
+  const frame = (face, sg, stop) => {
     const X = d => face + sg * d;
     const body = sub(prism(FRAME_OUT, X(0), X(FT)),
       sub(prism(rounded(R + GF), X(-0.1), X(G_ + 0.01)), prism(rounded(Math.max(RI - GF, 0.2)), X(-0.2), X(G_ + 0.1))),
@@ -429,13 +435,13 @@ export function model(P) {
     const b2 = stop > 0.4 ? add(body, prism(blk, X(0), X(-stop))) : body;
     return FA && P.FPCA_DEPTH > 0 ? sub(b2, prism(fpcPoly(0.5), X(-0.1), X(P.FPCA_DEPTH))) : b2;
   };
-  if (stop <= 0.4) W(`모니터 폭이 안쪽 폭과 거의 같아 멈춤턱을 뺌 (남는 폭 ${(WIN - P.MON_W).toFixed(1)}mm)`, 'info');
+  stops.forEach((s, i) => { if (s <= 0.4) W(`${i ? '오른쪽' : '왼쪽'} 모니터 멈춤턱이 ${s.toFixed(1)}mm 라 뺌 — 모니터가 그쪽 프레임에 닿음`, 'info'); });
   if (P.CBORE_DEPTH > FT - 3) W(`볼트 머리 자리가 깊어 프레임이 ${(FT - P.CBORE_DEPTH).toFixed(1)}mm 만 남음`);
   if (P.GROOVE >= FT - 2) W('프레임 홈이 프레임 두께에 비해 깊음', 'error');
 
   // ---- 참고 형상 ----
   const monC = F(sc, T + MT / 2);
-  const refs = { REF_monitor: prism(quad(monC, U, V, P.MON_H, P.MON_T), WIN / 2 - P.MON_W / 2, WIN / 2 + P.MON_W / 2),
+  const refs = { REF_monitor: prism(quad(monC, U, V, P.MON_H, P.MON_T), MX0, MX1),
     REF_ballast: box(BX0, BY0, Z_FLOOR, BX0 + BW, BY1, BZ1), REF_antenna: cyl([P.SMA_X, P3[0] + 6, P.SMA_Z - 5], [P.SMA_X, P3[0] + 6, P.SMA_Z + 95], 5) };
   if (FA) refs.REF_fpc = prism(fpcPoly(0), -P.FPCA_DEPTH, -P.FPCA_DEPTH + 0.4);
   const tops = {};
@@ -498,7 +504,7 @@ export function model(P) {
     if (a[1] < b[1] + b[2] + 2 && b[1] < a[1] + a[2] + 2) W(`${a[0]} 과 ${b[0]} 이 X 로 겹침`);
   }
 
-  const bodies = { Front: front, Bottom: bottom, Top: top, Rear: rear, RearMod: rearMod, FrameL: frame(0, -1), FrameR: frame(WIN, 1) };
+  const bodies = { Front: front, Bottom: bottom, Top: top, Rear: rear, RearMod: rearMod, FrameL: frame(0, -1, stops[0]), FrameR: frame(WIN, 1, stops[1]) };
   const MAIN = { Front: SEG.front, Bottom: SEG.bottom, Top: SEG.top, Rear: SEG.rear, RearMod: SEG.rear };   // 모듈도 바깥면(플러그)을 베드에
   // 출력 자세: 판은 바깥면이 아래로 오게 X 축으로, 프레임은 바깥면이 아래로 오게 Y 축으로 돌린다
   const printMap = name => {
@@ -514,7 +520,7 @@ export function model(P) {
     panels: { Front: panelPoly([SEG.front, SEG.kick], WRAP), Bottom: panelPoly([kb]), Top: panelPoly([kt], null, WRAP), Rear: panelPoly([kr]) },
     boards: BOARDS.map(([name, x0, w, d]) => ({ name, x0, w, y0: PI_Y_REAR - d, y1: PI_Y_REAR, z0: Z_BOARD, z1: tops[name] })),
     holesR, Z_FLOOR, nBack, sLo, sHi, laps: lapPolys, lapBolts: lapBolts.length, ballast: { y0: BY0, y1: BY1, z0: Z_FLOOR, z1: BZ1, g: ballastG, bolts: bBolts.length }, rmod: { y0: REAR_IN - MFT, z0: mz0 - ML, z1: mz1 + ML, wz0: mz0, wz1: mz1 },
-    outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, tops, stop, fpc: FA ? { poly: fpcPoly(0), clr: fpcClr } : null };
+    outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, tops, stops, MX0, fpc: FA ? { poly: fpcPoly(0), clr: fpcClr } : null };
   return { L, warn, bodies, refs, printMap };
 }
 
