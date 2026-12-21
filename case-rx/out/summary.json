@@ -64,5 +64,13 @@
  },
  "pla_g_estimate": 381.0,
  "ballast_steel_g": 632,
+ "fit_lcd_test": {
+  "volume_cm3": 49.3,
+  "print_size_mm": [
+   243.0,
+   79.5,
+   19.2
+  ]
+ },
  "warnings": []
 }

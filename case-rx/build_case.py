@@ -693,6 +693,23 @@ for name, shp in refs.items():
     export_stl(shp, os.path.join(OUT, name + ".stl"))
 export_step(Compound(children=list(PARTS.values()) + list(refs.values())), os.path.join(OUT, "Assembly_with_refs.step"))
 
+# ---- LCD fit-test piece (user, 2026-12-21 "LCD 장착해볼수 있게"): front panel strip around the slot + left end wall with the left stop ----
+# slide the monitor in from the open right end until it hits the stop → window vs LCD alignment, rail fit and lip grip can be checked without printing the whole case
+_n1 = T + MT + LT
+_band = sk([F(S0 - RW - 4, -1), F(S1 + RW + 4, -1), F(S1 + RW + 4, _n1 + 1), F(S0 - RW - 4, _n1 + 1)])
+_wall = sk([F(S0 - RW - 4, 0), F(S1 + RW + 4, 0), F(S1 + RW + 4, _n1), F(S0 - RW - 4, _n1)])
+_blk = sk([F(S0 + 6, T + 1), F(S1 - 6, T + 1), F(S1 - 6, T + MT - 1), F(S0 + 6, T + MT - 1)])
+fit_lcd = front & extrude(Plane.YZ * _band, WIN, dir=(1, 0, 0))
+fit_lcd = fit_lcd + Pos(-3, 0, 0) * extrude(Plane.YZ * _wall, 3.01, dir=(1, 0, 0))
+if MX0 - g("STOP_FIT") > 0.4:
+    fit_lcd = fit_lcd + extrude(Plane.YZ * _blk, MX0 - g("STOP_FIT"), dir=(1, 0, 0))
+if len(fit_lcd.solids()) != 1:
+    warn.append(f"LCD 시험 조각이 {len(fit_lcd.solids())}조각으로 나뉨")
+_pp = print_pose("Front", fit_lcd)
+export_stl(_pp, os.path.join(OUT, "print_FitLCD.stl"))
+export_stl(fit_lcd, os.path.join(OUT, "FitLCD.stl"))   # assembly pose, for the preview
+fit_lcd_info = {"volume_cm3": round(fit_lcd.volume / 1000, 1), "print_size_mm": [round(v, 1) for v in (_pp.bounding_box().size.X, _pp.bounding_box().size.Y, _pp.bounding_box().size.Z)]}
+
 vol = {k: round(v.volume / 1000, 1) for k, v in PARTS.items()}
 summary = {
     "outer_mm": {"W": round(WIN + 2 * FT, 1), "D": round(DEPTH + FL, 1), "H": round(HEIGHT + FL, 1)},
@@ -705,6 +722,7 @@ summary = {
     "volume_cm3": vol,
     "pla_g_estimate": round(sum(vol.values()) * 1.24 * 0.6, 0),
     "ballast_steel_g": round(ballast_g),
+    "fit_lcd_test": fit_lcd_info,
     "warnings": warn,
 }
 json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), ensure_ascii=False, indent=1)
