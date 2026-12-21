@@ -10,7 +10,7 @@ Construction (2026-12-17): two side frames + four printed panels bolted to them 
   Bottom - standoffs for the Pi, the RAK USB board and the 12 V -> 5 V converter; M4 holes for the steel ballast plate.
   Top    - plain.
   Rear   - rear dot grille and a fixed window for the connector module.
-  RearMod - connector module (USB-C, 12 V DC jack, SMA) screwed into the rear window from outside.
+  RearMod - connector module (USB-C, 12 V DC jack, SMA) in the rear window, screwed from inside into a pad on the rear panel; printed flange-down (no supports).
 Panels meet at rounded corners (CORNER_R); each seam runs through the middle of its arc, so every
 panel owns half of each corner and still prints outer face down - except the front/top corner: the
 front panel takes its whole arc plus FRONT_WRAP mm of the top face, so no seam shows from the front. Each panel ends in a groove cut in
@@ -527,12 +527,14 @@ _, _, _, _, rw0, rw1 = seg_frame(kr)
 rear = panel_base([kr])
 for t in tab_solids("rear") + lap_add["rear"]:
     rear = rear + t
-# rear panel gets a fixed window; the connector module (plug filling the window + inner flange + screw
-# bosses) carries the connector holes, so only the module is reprinted when connectors change
-MFT, MBH, ML, MF = g("RMOD_FL_T"), g("RMOD_BOSS_H"), g("RMOD_LIP"), g("RMOD_FIT")
+# rear panel gets a fixed window + an inner pad; the connector module (plug filling the window + inner flange)
+# carries the connector holes, so only the module is reprinted when connectors change. No bosses on the module
+# (user, 2026-12-21: print without supports) — it prints flange-down and is screwed from inside into blind holes in the pad
+MFT, MPH, ML, MF = g("RMOD_FL_T"), g("RMOD_PAD_H"), g("RMOD_LIP"), g("RMOD_FIT")
+YI = REAR_IN - MPH   # pad's inner face = flange seat
 mx0 = g("RMOD_X0"); mx1 = mx0 + g("RMOD_W"); mz0 = g("RMOD_Z0"); mz1 = mz0 + g("RMOD_H")
 m_screws = [(mx0 - ML / 2, mz0 - ML / 2), (mx1 + ML / 2, mz0 - ML / 2), (mx0 - ML / 2, mz1 + ML / 2), (mx1 + ML / 2, mz1 + ML / 2)]
-yr = P3[0] - (T + MFT) / 2
+yr = P3[0] - (T + MPH + MFT) / 2
 uw, uh = g("USBC_HOLE")
 holes_r = [("USB-C", g("USBC_X"), g("USBC_Z"), max(uw + 2 * 0, g("USBC_SCREW_PITCH_GUESS") + g("USBC_SCREW_D")) / 2, uh / 2),
            ("12V DC", g("DC_X"), g("DC_Z"), g("DC_D") / 2, g("DC_D") / 2),
@@ -542,13 +544,14 @@ rkeep = lap_keep["rear"] + [kbox(mx0 - ML - RK, mx1 + ML + RK, REAR_IN - 30, P3[
 rkeep.append(kbox(-5, WIN + 5, REAR_IN - 30, P3[0] + 1, gz0 - gd / 2 - RK, gz1 + gd / 2 + RK))
 for r in ribs_for(kr, [rw0 + w for w in g("RIBS_W")["rear"]], rw0 + g("RIB_END_M"), rw1 - g("RIB_END_M"), rkeep):
     rear = rear + r
-HT = T + MFT + 1
+HT = T + MPH + MFT + 1
 ccuts = [Pos(g("USBC_X"), yr, g("USBC_Z")) * Box(uw, HT, uh)]
 for dx in (-1, 1):
     ccuts.append(Plane(origin=(g("USBC_X") + dx * g("USBC_SCREW_PITCH_GUESS") / 2, yr, g("USBC_Z")), z_dir=(0, 1, 0)) * Cylinder(g("USBC_SCREW_D") / 2, HT))
 ccuts.append(Plane(origin=(g("DC_X"), yr, g("DC_Z")), z_dir=(0, 1, 0)) * Cylinder(g("DC_D") / 2, HT))
 ccuts.append(Plane(origin=(g("SMA_X"), yr, g("SMA_Z")), z_dir=(0, 1, 0)) * Cylinder(g("SMA_D") / 2, HT))
-cuts = [kbox(mx0, mx1, REAR_IN - 0.5, P3[0] + 0.5, mz0, mz1)] + [ycyl(x, REAR_IN - 0.5, P3[0] + 0.5, z, g("RMOD_CLR") / 2) for x, z in m_screws]
+rear = rear + kbox(mx0 - ML, mx1 + ML, YI, REAR_IN + 0.01, mz0 - ML, mz1 + ML)
+cuts = [kbox(mx0, mx1, YI - 0.5, P3[0] + 0.5, mz0, mz1)] + [ycyl(x, YI - 0.1, P3[0] - 0.8, z, g("RMOD_PILOT") / 2) for x, z in m_screws]
 yr = P3[0] - T / 2
 zr, row, cnt["rear"] = gz0, 0, 0
 while zr <= gz1 + 1e-6:
@@ -559,10 +562,8 @@ while zr <= gz1 + 1e-6:
     zr += rowp; row += 1
 rear = rear.cut(*cuts, *lap_cut["rear"])
 rz0, rz1 = at(kr, rw0)[1], at(kr, rw1)[1]
-rear_mod = kbox(mx0 + MF, mx1 - MF, REAR_IN - MFT / 2, P3[0], mz0 + MF, mz1 - MF) + kbox(mx0 - ML, mx1 + ML, REAR_IN - MFT, REAR_IN, mz0 - ML, mz1 + ML)
-for x, z in m_screws:
-    rear_mod = rear_mod + ycyl(x, REAR_IN - MFT + 0.5, REAR_IN - MFT - MBH, z, g("RMOD_BOSS_D") / 2)
-rear_mod = rear_mod.cut(*[ycyl(x, REAR_IN - MFT - MBH - 0.1, REAR_IN + 0.1, z, g("RMOD_PILOT") / 2) for x, z in m_screws], *ccuts)
+rear_mod = kbox(mx0 + MF, mx1 - MF, YI - MFT / 2, P3[0], mz0 + MF, mz1 - MF) + kbox(mx0 - ML, mx1 + ML, YI - MFT, YI, mz0 - ML, mz1 + ML)
+rear_mod = rear_mod.cut(*[ycyl(x, YI - MFT - 0.1, YI + 0.1, z, g("RMOD_CLR") / 2) for x, z in m_screws], *ccuts)
 for name, x, z, hx, hz in holes_r:
     if not (mx0 + MF + 1.5 <= x - hx and x + hx <= mx1 - MF - 1.5 and mz0 + MF + 1.5 <= z - hz and z + hz <= mz1 - MF - 1.5):
         warn.append(f"{name} 구멍이 커넥터 모듈 창 밖 — 모듈에 안 뚫림")
@@ -656,7 +657,7 @@ for name, x0, w, d, hgt, holes in BOARDS:
             warn.append(f"{name} 이 탭과 가까움")
 for name, x0, w, d, hgt, holes in BOARDS:
     if x0 < mx1 + ML and mx0 - ML < x0 + w and tops[name] > mz0 - ML - 0.5:
-        warn.append(f"{name} 이 커넥터 모듈(테두리·보스)과 겹침")
+        warn.append(f"{name} 이 커넥터 모듈(테두리·받침)과 겹침")
     if x0 < BX0 + BW and BX0 < x0 + w and BY1 > PI_Y_REAR - d - 1 and BZ1 > Z_BOARD - 2.5:
         warn.append(f"무게추 철판이 {name}에 걸림")
 for y, z in ((BY0, BZ1), (BY1, BZ1)):
@@ -674,11 +675,11 @@ MAIN = {"Front": SEG["front"], "Bottom": SEG["bottom"], "Top": SEG["top"], "Rear
 
 
 def print_pose(name, shp):
-    """rotate a part so its outer face lies on the bed"""
+    """rotate a part so its outer face lies on the bed (the connector module: its flange)"""
     if name in MAIN:
         _, e, nrm, *_ = seg_frame(MAIN[name])
         ang = -90 - math.degrees(math.atan2(-nrm[1], -nrm[0]))
-        shp = shp.rotate(Axis.X, ang)
+        shp = shp.rotate(Axis.X, ang + (180 if name == "RearMod" else 0))   # module prints flange-down (no supports)
     else:
         shp = shp.rotate(Axis.Y, -90 if name == "FrameL" else 90)
     bb = shp.bounding_box()

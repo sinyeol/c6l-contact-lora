@@ -183,7 +183,7 @@ function tables(m, meshes) {
     + row('커넥터 모듈', `12V DC 잭 (패널형, 구멍 Ø${n1(P.DC_D)})`, 1)
     + row('커넥터 모듈', 'SMA 벌크헤드 + 안테나', 1)
     + (L.fpc ? row('왼쪽 프레임 안쪽 (붙임 자리)', `920MHz FPC 안테나, u.FL 케이블 <small>(길이 ≤ ${n1(P.FPCA_L)} · 폭 ≤ ${n1(P.FPCA_W)} — RAK5146 은 안테나 단자가 하나라 바깥 SMA 와 둘 중 하나만 꽂음)</small>`, 1) : '')
-    + row('커넥터 모듈 → 뒷판 (바깥에서)', `M2.5×${rmodScrewLen(P)} 셀프탭 나사 <small>(보스 구멍 Ø${n1(P.RMOD_PILOT)})</small>`, 4)
+    + row('커넥터 모듈 → 뒷판 (안쪽에서)', `M2.5×${rmodScrewLen(P)} 셀프탭 나사 <small>(모듈 테두리를 지나 뒷판 받침 구멍 Ø${n1(P.RMOD_PILOT)}에, 바깥은 막힘)</small>`, 4)
     + row('바닥판', `무게추 철판 SS400 ${P.BALLAST_W}×${P.BALLAST_D}×${P.BALLAST_T} <small>(M4 탭 2곳, 간격 ${n1(P.BALLAST_W - 2 * P.BALLAST_BOLT_IN)})</small>`, 1)
     + row('바닥판 → 철판 (바닥에서)', `M4×${ballastBoltLen(P)} 버튼헤드 볼트`, 2)
     + row('바닥판 밑', '실리콘 고무발 (미끄럼 방지)', 4)
