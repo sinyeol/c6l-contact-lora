@@ -35,12 +35,12 @@
   "FrameL": [
    115.5,
    122.5,
-   16.2
+   15.7
   ],
   "FrameR": [
    115.5,
    122.5,
-   11.2
+   11.7
   ]
  },
  "bolts_per_side": 8,
@@ -59,13 +59,13 @@
   "Top": 45.7,
   "Rear": 60.6,
   "RearMod": 12.2,
-  "FrameL": 101.3,
-  "FrameR": 98.0
+  "FrameL": 101.0,
+  "FrameR": 98.3
  },
  "pla_g_estimate": 381.0,
  "ballast_steel_g": 632,
  "fit_lcd_test": {
-  "volume_cm3": 49.3,
+  "volume_cm3": 49.0,
   "print_size_mm": [
    243.0,
    79.5,
