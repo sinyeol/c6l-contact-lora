@@ -37,28 +37,28 @@
  "CBORE_D": 6.5,
  "CBORE_DEPTH": 4,
  "SO_D": 6,
- "SO_H": 4,
+ "SO_H": 5,
  "SO_HOLE": 2.2,
- "PI_W": 56,
- "PI_D": 85,
- "PI_H_ABOVE": 16,
- "PI_X": 164,
+ "PI_W": 85,
+ "PI_D": 56,
+ "PI_H_ABOVE": 20,
+ "PI_X": 143,
  "PI_HOLES": [
   [
-   3.5,
-   23.5
+   23.5,
+   3.5
   ],
   [
-   52.5,
-   23.5
+   81.5,
+   3.5
   ],
   [
-   3.5,
-   81.5
+   23.5,
+   52.5
   ],
   [
-   52.5,
-   81.5
+   81.5,
+   52.5
   ]
  ],
  "PI_REAR_GAP": 10,
@@ -199,36 +199,11 @@
  "LAP_BOLT_X1": 160,
  "LAP_RB_X0": 124,
  "LAP_RB_X1": 136,
+ "PI_USB_CLR": 60,
  "FPCA_L": 70,
  "FPCA_W": 12,
  "FPCA_Y": 75,
  "FPCA_Z": 42,
  "FPCA_TILT": 15,
- "FPCA_DEPTH": 0.6,
- "PI_SIDE_CLR": 15,
- "PI_FRONT_L": 20,
- "PI_H_FRONT": 8.5,
- "PI_PORT_OVH": 2.5,
- "PI_PORT_IN": 1,
- "PI_PORT_M": 0.75,
- "PI_PORTS": [
-  [
-   "USB 2.0",
-   47,
-   14,
-   16
-  ],
-  [
-   "USB 3.0",
-   29,
-   14,
-   16
-  ],
-  [
-   "이더넷",
-   10.25,
-   16,
-   13.5
-  ]
- ]
+ "FPCA_DEPTH": 0.6
 }
