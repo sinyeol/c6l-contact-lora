@@ -7,6 +7,7 @@ square to the front face, a top falling 30 degrees to the rear, wood-colour side
 Construction (2026-12-17): two side frames + four printed panels bolted to them with M3 screws.
   Front  - front face + kick in one piece (they meet at 90 degrees, so it prints face down with no
            supports); screen window, front dot grille, monitor slot rails.
+  Shield - plate behind the front grille so the parts do not show through it; two M2.5 screws into bosses on the front panel.
   Bottom - standoffs for the Pi, the RAK USB board and the 12 V -> 5 V converter.
   Top    - plain.
   Rear   - rear dot grille and a fixed window for the connector module.
@@ -478,6 +479,28 @@ while s <= gs1 + 1e-6:
         cuts.append(Plane(origin=(x, y, z), z_dir=(0, V[0], V[1])) * Cylinder(gd / 2, T + 1)); cnt["front"] += 1
         x += gp
     s += rowp; row += 1
+# front grille shield (user, 2026-12-27 "the parts show through the grille"): a plate SHIELD_GAP behind the front panel's inner face
+# hides the grille. The lower monitor rail closes the top; the bottom stays open so air from the grille turns under the plate.
+# Two bosses on the front panel (between the grille ends and the tab gussets), M2.5 self-tap from inside; the plate's top rests on the s 28.5 rib.
+SG = g("SHIELD_GAP"); sh_n0 = T + SG; sh_n1 = sh_n0 + g("SHIELD_T")
+sh_s0, sh_s1 = gs0 - gd / 2 - g("SHIELD_OV"), S0 - RW - 0.5
+gx0 = g("GRILLE_X_M") - gd / 2; sh_bs = sh_s0 + g("SO_D") / 2 + 0.5; sh_b = [(LX0 + gx0) / 2, WIN - (LX0 + gx0) / 2]
+shield = prism_x([F(sh_s0, sh_n0), F(sh_s1, sh_n0), F(sh_s1, sh_n1), F(sh_s0, sh_n1)], LX0, WIN - LX0) & prism_x(contour(RI - 0.3), LX0 - 1, WIN - LX0 + 1)
+shield = shield.cut(*[cyl_ab((x, *F(sh_bs, sh_n0 - 0.5)), (x, *F(sh_bs, sh_n1 + 0.5)), g("RMOD_CLR") / 2) for x in sh_b])
+for x in sh_b:
+    front = front + cyl_ab((x, *F(sh_bs, T - SINK)), (x, *F(sh_bs, sh_n0)), g("SO_D") / 2)
+    cuts.append(cyl_ab((x, *F(sh_bs, 0.8)), (x, *F(sh_bs, sh_n0 + 0.5)), g("SO_HOLE") / 2))   # keeps 0.8 of the front face — no hole shows outside
+if gx0 - LX0 < g("SO_D"):
+    warn.append(f"가림판 기둥 자리(탭 거싯 ~ 그릴 끝 {gx0 - LX0:.1f}mm)가 기둥 지름 {g('SO_D')}mm 보다 좁음")
+if sh_s1 < gs1 + gd / 2 + 1:
+    warn.append("가림판이 그릴 위쪽 구멍을 다 못 가림 — 모니터 레일이 그릴에 너무 가까움")
+if SG < RH:
+    warn.append(f"가림판이 앞판 리브에 걸림 (띄움 {SG} < 리브 높이 {RH})")
+if not front_s_ok(sh_bs, g("SO_D") / 2):
+    warn.append("가림판 기둥이 앞판 둥근 모서리에 걸림")
+for s_ in g("TABS_W")["front_s"]:
+    if abs(s_ - sh_bs) < TL / 2 + g("SO_D") / 2:
+        warn.append(f"가림판 기둥이 앞판 탭(s {s_}) 인서트 박을 자리를 막음")
 front = front.cut(*cuts, *lap_cut["front"])
 
 # bottom
@@ -644,8 +667,8 @@ for i in range(len(BOARDS)):
         if a[1] < b[1] + b[2] + 2 and b[1] < a[1] + a[2] + 2:
             warn.append(f"{a[0]} 과 {b[0]} 이 X 로 겹침")
 
-PARTS = {"Front": front, "Bottom": bottom, "Top": top, "Rear": rear, "RearMod": rear_mod, "FrameL": frame_l, "FrameR": frame_r}
-MAIN = {"Front": SEG["front"], "Bottom": SEG["bottom"], "Top": SEG["top"], "Rear": SEG["rear"], "RearMod": SEG["rear"]}
+PARTS = {"Front": front, "Shield": shield, "Bottom": bottom, "Top": top, "Rear": rear, "RearMod": rear_mod, "FrameL": frame_l, "FrameR": frame_r}
+MAIN = {"Front": SEG["front"], "Shield": SEG["front"], "Bottom": SEG["bottom"], "Top": SEG["top"], "Rear": SEG["rear"], "RearMod": SEG["rear"]}
 
 
 def print_pose(name, shp):

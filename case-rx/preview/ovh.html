@@ -8,7 +8,7 @@ function parse(buf){const dv=new DataView(buf);const n=dv.getUint32(80,true);con
   const nn=b.clone().sub(a).cross(c.clone().sub(a)).normalize();const cz=(a.z+b.z+c.z)/3;const bad=nn.z<-0.72&&cz>zmin+0.3;
   for(let k=0;k<3;k++){col[i*9+k*3]=bad?0.9:0.85;col[i*9+k*3+1]=bad?0.15:0.83;col[i*9+k*3+2]=bad?0.15:0.78}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g}
-const P=['Front','Bottom','Top','Rear','RearMod','FrameR','FitLCD'];
+const P=['Front','Shield','Bottom','Top','Rear','RearMod','FrameR','FitLCD'];
 for(const name of P){for(const cam of [[0.3,-1,-0.7],[-0.3,1,-0.7]]){
  const d=document.createElement('div');const r=new THREE.WebGLRenderer({antialias:true});r.setSize(700,420);r.setClearColor(0x2f3440);d.appendChild(r.domElement);const sp=document.createElement('span');sp.textContent=name+' (출력 자세, 아래에서 봄 — 빨강 = 45° 넘는 돌출)';d.appendChild(sp);document.body.appendChild(d);
  const g=parse(await (await fetch('../out/print_'+name+'.stl')).arrayBuffer());const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.8,side:THREE.DoubleSide}));

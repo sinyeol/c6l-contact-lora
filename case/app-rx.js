@@ -1,7 +1,7 @@
 // 수신기 케이스 화면(index5.html) — app2.js 의 틀(사이드바·3D·표)을 따르고, 평면도 대신 옆모습을 그린다. 계산은 core-rx.js.
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { DEFS, defaults, model, printSize, boltLen, lapBoltLen, rmodScrewLen, paramsJson, fromParamsJson, PART_NAMES, BED } from './core-rx.js';
+import { DEFS, defaults, model, printSize, boltLen, lapBoltLen, rmodScrewLen, shieldScrewLen, paramsJson, fromParamsJson, PART_NAMES, BED } from './core-rx.js';
 import { initCsg, meshOf, stl } from './csg.js';
 
 const KEY = 'c6lrx.params.v1', LOCK_KEY = 'c6lrx.lock', UI_KEY = 'c6lrx.ui.closed';
@@ -76,7 +76,7 @@ function buildControls() {
 const syncControls = () => { for (const k in P) for (const el of $('controls').querySelectorAll(`[data-key="${k}"]`)) el.value = P[k]; refreshSide(); };
 
 // ---- 3D ----
-const COL = { Front: 0xE8E4DA, Bottom: 0xDCD8CE, Top: 0xE8E4DA, Rear: 0xD9D5CB, RearMod: 0x8f969e, FrameL: 0xC9A27A, FrameR: 0xC9A27A,
+const COL = { Front: 0xE8E4DA, Shield: 0x2b2b2e, Bottom: 0xDCD8CE, Top: 0xE8E4DA, Rear: 0xD9D5CB, RearMod: 0x8f969e, FrameL: 0xC9A27A, FrameR: 0xC9A27A,
   REF_monitor: 0x111216, REF_pi: 0x1f7a3a, REF_rak: 0x2f5bbf, REF_buck: 0xb8862b, REF_antenna: 0x1a1a1a, REF_fpc: 0xc8a032 };
 function createView(el) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -130,6 +130,7 @@ function sideSvg(L) {
   s += `<path class="frame-rx" d="${path(L.FRAME_OUT)}"/>`;
   for (const pp of Object.values(L.panels)) s += `<path class="panel-rx" d="${path(pp)}"/>`;
   for (const lp of L.laps) s += `<path class="lap-rx" d="${path(lp)}"/>`;
+  s += `<path class="shield-rx" d="${path(L.shield)}"/>`;
   s += `<path class="panel-rx" d="${path(L.railLo)}"/><path class="panel-rx" d="${path(L.railHi)}"/>`;
   const F = L.F, nb = [F(L.sLo, L.nb0), F(L.sHi, L.nb0), F(L.sHi, L.nBack), F(L.sLo, L.nBack)];
   s += `<path class="zone" d="${path(nb)}"/>` + lbl(F((L.sLo + L.sHi) / 2, (L.nb0 + L.nBack) / 2), '플러그 자리', `transform="rotate(${-P.THETA} ${F((L.sLo + L.sHi) / 2, (L.nb0 + L.nBack) / 2)[0]} ${fz(F((L.sLo + L.sHi) / 2, (L.nb0 + L.nBack) / 2)[1]) + 1})"`);
@@ -182,6 +183,7 @@ function tables(m, meshes) {
     + row('커넥터 모듈', 'SMA 벌크헤드 + 안테나', 1)
     + (L.fpc ? row('왼쪽 프레임 안쪽 (붙임 자리)', `920MHz FPC 안테나, u.FL 케이블 <small>(길이 ≤ ${n1(P.FPCA_L)} · 폭 ≤ ${n1(P.FPCA_W)} — RAK5146 은 안테나 단자가 하나라 바깥 SMA 와 둘 중 하나만 꽂음)</small>`, 1) : '')
     + row('커넥터 모듈 → 뒷판 (안쪽에서)', `M2.5×${rmodScrewLen(P)} 셀프탭 나사 <small>(모듈 테두리를 지나 뒷판 받침 구멍 Ø${n1(P.RMOD_PILOT)}에, 바깥은 막힘)</small>`, 4)
+    + row('앞 그릴 가림판 → 앞판 기둥 (안쪽에서)', `M2.5×${shieldScrewLen(P)} 셀프탭 나사 <small>(기둥 구멍 Ø${n1(P.SO_HOLE)}, 앞면은 막힘 — 가림판은 검은색으로 뽑으면 그릴 너머가 어둡게 보임)</small>`, 2)
     + row('바닥판 밑', '실리콘 고무발 (미끄럼 방지)', 4)
     + row('바닥판', '라즈베리파이 · RAK5146 USB · 12V→5V 변환기', '각 1')
     + row('변환기 → 파이', '5V 전선을 GPIO 5V·GND 핀(2·6번)에 <small>(파이 USB-C 플러그를 안 써서 뒤 여유를 아낌)</small>', 1)

@@ -32,6 +32,9 @@
   72
  ],
  "GRILLE_X_M": 22,
+ "SHIELD_GAP": 6,
+ "SHIELD_T": 2,
+ "SHIELD_OV": 1.5,
  "INSERT_HOLE": 4.2,
  "SCREW_CLR": 3.4,
  "CBORE_D": 6.5,

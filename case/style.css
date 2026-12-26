@@ -84,3 +84,4 @@ tr.w-info td { background: #eef5f9; color: var(--info); font-style: italic; }
 .fpc-rx { fill: #c8a032; fill-opacity: .55; stroke: #8a6d1a; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .rmod-rx { fill: #8f969e; fill-opacity: .6; stroke: #5b6068; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .lap-rx { fill: #b9785a; fill-opacity: .75; stroke: none; }
+.shield-rx { fill: #2b2b2e; fill-opacity: .8; stroke: none; }

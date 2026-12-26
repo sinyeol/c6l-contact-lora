@@ -12,6 +12,11 @@
    122.0,
    30.0
   ],
+  "Shield": [
+   212.0,
+   20.6,
+   2.0
+  ],
   "Bottom": [
    244.0,
    104.9,
@@ -54,7 +59,8 @@
   "rear": 66
  },
  "volume_cm3": {
-  "Front": 107.3,
+  "Front": 107.6,
+  "Shield": 8.7,
   "Bottom": 88.3,
   "Top": 45.7,
   "Rear": 65.6,
@@ -62,7 +68,7 @@
   "FrameL": 102.6,
   "FrameR": 98.9
  },
- "pla_g_estimate": 391.0,
+ "pla_g_estimate": 397.0,
  "fit_lcd_test": {
   "volume_cm3": 50.6,
   "print_size_mm": [
