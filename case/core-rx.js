@@ -44,9 +44,10 @@ export const DEFS = [
   ['점 그릴', 'REAR_GRILLE_Z0', '뒤 그릴 시작 높이 Z', 10, 100, 0.5, 'mm', 64],
   ['점 그릴', 'REAR_GRILLE_Z1', '뒤 그릴 끝 높이 Z', 10, 100, 0.5, 'mm', 72],
   ['점 그릴', 'GRILLE_X_M', '좌우 여백', 5, 60, 0.5, 'mm', 22],
-  ['앞 그릴 가림판', 'SHIELD_GAP', '앞판 안쪽 면 ~ 가림판 (공기 길, 리브 높이와 같으면 리브에 얹힘)', 3, 15, 0.5, 'mm', 6],
+  ['앞 그릴 가림판', 'SHIELD_GAP', '앞판 안쪽 면 ~ 가림판 (앞판 탭 위로 밀어 넣으려면 탭 높이 + 0.5 이상)', 6, 16, 0.5, 'mm', 11],
   ['앞 그릴 가림판', 'SHIELD_T', '가림판 두께', 1.2, 4, 0.1, 'mm', 2],
-  ['앞 그릴 가림판', 'SHIELD_OV', '가림판 아래 끝이 그릴 아래 구멍보다 내려가는 길이', 0, 8, 0.5, 'mm', 1.5],
+  ['앞 그릴 가림판', 'SHIELD_OV', '가림판 아래 끝이 그릴 아래 구멍보다 내려가는 길이 (길면 앞·바닥 이음 보스에 걸림)', 0, 8, 0.5, 'mm', 0.5],
+  ['앞 그릴 가림판', 'SHIELD_FIT', '가림판 ~ 홈 틈 (밀어 넣는 여유)', 0.1, 0.6, 0.05, 'mm', 0.2],
   ['프레임·조립', 'FRAME_T', '옆 프레임 두께', 6, 16, 0.5, 'mm', 10],
   ['프레임·조립', 'FRAME_LIP', '프레임이 판 바깥으로 나온 테두리', 0, 5, 0.1, 'mm', 2],
   ['프레임·조립', 'GROOVE', '프레임 홈 깊이 (판 끝이 들어감)', 0.5, 4, 0.1, 'mm', 2],
@@ -350,22 +351,25 @@ export function model(P) {
   for (let s = gs0, row = 0; s <= gs1 + 1e-6; s += rowp, row++) for (const x of grilleXs(row)) { fCuts.push(cyl(at3(x, F(s, -0.5)), at3(x, F(s, T + 0.5)), gd / 2)); cnt.front++; }
   // 앞 그릴 가림판(사용자, 2026-12-27 "타공 때문에 안이 다 보임"): 앞판 안쪽 면에서 SHIELD_GAP 띄운 판이 그릴 전체를 가린다.
   // 위는 모니터 아래 레일 벽이 막고, 아래는 열어 둬 그릴로 들어온 공기가 판 밑으로 돈다(아래로 비스듬히 보면 바닥판만 보임).
-  // 볼팅: 앞판 기둥 2개(그릴 좌우 끝 ~ 탭 거싯 사이)에 안쪽에서 M2.5 셀프탭. 판 위쪽은 앞판 리브(s 28.5) 위에 얹혀 떨리지 않는다
-  const SG = P.SHIELD_GAP, shN0 = T + SG, shN1 = shN0 + P.SHIELD_T, shS0 = gs0 - gd / 2 - P.SHIELD_OV, shS1 = S0 - RW - 0.5;
-  const gx0 = P.GRILLE_X_M - gd / 2, shBs = shS0 + P.SO_D / 2 + 0.5, shB = [(LX0 + gx0) / 2, WIN - (LX0 + gx0) / 2];
-  const shPoly = [F(shS0, shN0), F(shS1, shN0), F(shS1, shN1), F(shS0, shN1)];
-  const shield = sub(and(prism(shPoly, LX0, WIN - LX0), prism(contour(RI - 0.3), LX0 - 1, WIN - LX0 + 1)),
-    ...shB.map(x => cyl(at3(x, F(shBs, shN0 - 0.5)), at3(x, F(shBs, shN1 + 0.5)), P.RMOD_CLR / 2)));
-  for (const x of shB) {
-    fParts.push(cyl(at3(x, F(shBs, T - SINK)), at3(x, F(shBs, shN0)), P.SO_D / 2));
-    fCuts.push(cyl(at3(x, F(shBs, 0.8)), at3(x, F(shBs, shN0 + 0.5)), P.SO_HOLE / 2));   // 앞면 0.8 남김 — 바깥에 구멍 안 보임
-    fCuts.push(cyl(at3(x, F(shBs, shN1 + 0.5)), at3(x, F(shBs, shN1 + 60)), 4));   // 드라이버 길 Ø8 — 축이 앞면에 수직(뒤 아래로)이라 앞판→바닥 겹침판 끝을 지난다
-  }
-  if (gx0 - LX0 < P.SO_D) W(`가림판 기둥 자리(탭 거싯 ~ 그릴 끝 ${(gx0 - LX0).toFixed(1)}mm)가 기둥 지름 ${P.SO_D}mm 보다 좁음`);
+  // 끼움 슬롯(사용자, 2026-12-27 "끼움식 슬롯으로 바꿔줘"): 나사 대신 판 위·아래 끝을 앞판의 홈에 물리고, 오른쪽 프레임을 뗀 채 옆에서 X 로 밀어 넣는다.
+  // 프레임을 닫으면 좌우로 못 빠진다. 판이 앞판 탭(높이 TAB_H) 위로 지나가야 해서 띄움 > 탭 높이.
+  // 위 홈은 레일 벽에 붙여 폭 전체, 아래 홈은 짧은 덩어리 3개(사이로 공기). 판 끝 뒤 모서리와 홈 윗면을 45° 로 깎아 수평 처마가 없다 → 앞판(앞면이 베드)도 서포트 없이 나온다
+  const SG = P.SHIELD_GAP, SF = P.SHIELD_FIT, ST = P.SHIELD_T, shN0 = T + SG, shN1 = shN0 + ST, shS0 = gs0 - gd / 2 - P.SHIELD_OV, shS1 = S0 - RW - SF - 0.3;
+  const shK = Math.max(Math.min(ST - 0.4, 1.6), 0.4), shX0 = 0.5, c2 = SF * Math.SQRT2, LIPH = 1.5, HW = 2, gTop = gs1 + gd / 2 + 0.3, gBot = gs0 - gd / 2 - 0.3;   // 판 끝 깎기, 프레임 틈, 홈 입술·벽 두께, 그릴 구멍 가장자리
+  const shSN = [[shS0, shN0], [shS1, shN0], [shS1, shN1 - shK], [shS1 - shK, shN1], [shS0 + shK, shN1], [shS0, shN1 - shK]], shPoly = shSN.map(p => F(...p));
+  const shield = and(prism(shPoly, shX0, WIN - shX0), prism(contour(RI - 0.3), -1, WIN + 1));
+  // 위 홈: 판의 45° 면(s+n = shS1+shN1−shK)을 SF 만큼 띄운 면이 홈 윗면. 앞판에 닿는 발은 그릴 구멍 위에서 시작하고 45° 로 넓어진다
+  const kT = shS1 + shN1 - shK + c2, mT = kT - shN1 - SF, fT = Math.max(mT - 2, gTop);
+  const holdTop = [[fT, T - SINK], [S0 - RW + 0.5, T - SINK], [S0 - RW + 0.5, shN1 + LIPH], [mT, shN1 + LIPH], [mT, shN1 + SF], [shS1 + SF, kT - shS1 - SF], [shS1 + SF, shN0 - SF], [mT - 2, shN0 - SF], [mT - 2, T + 0.5 + fT - (mT - 2)], [fT, T + 0.5]];
+  // 아래 홈: 45° 면 n−s = shN1−shK−shS0 을 SF 만큼 띄움. 발은 그릴 구멍 아래에서 끝나고 45° 로 넓어진다
+  const kB = shN1 - shK - shS0 + c2, mB = shN1 + SF - kB, fB = Math.min(mB + 2, gBot);
+  const holdBot = [[shS0 - SF - HW, T - SINK], [fB, T - SINK], [fB, T + 0.5], [mB + 2, T + 0.5 + (mB + 2 - fB)], [mB + 2, shN0 - SF], [shS0 - SF, shN0 - SF], [shS0 - SF, shS0 - SF + kB], [mB, shN1 + SF], [mB, shN1 + LIPH], [shS0 - SF - HW, shN1 + LIPH]];
+  const holdXs = [WIN / 6, WIN / 2, WIN * 5 / 6], HWX = 10;
+  fParts.push(and(prism(holdTop.map(p => F(...p)), LX0, WIN - LX0), outerP), ...holdXs.map(x => prism(holdBot.map(p => F(...p)), x - HWX / 2, x + HWX / 2)));
   if (shS1 < gs1 + gd / 2 + 1) W('가림판이 그릴 위쪽 구멍을 다 못 가림 — 모니터 레일이 그릴에 너무 가까움');
-  if (SG < RH) W(`가림판이 앞판 리브에 걸림 (띄움 ${SG} < 리브 높이 ${RH})`);
-  if (!frontSOk(shBs, P.SO_D / 2)) W('가림판 기둥이 앞판 둥근 모서리에 걸림');
-  for (const s of TABS_W.front_s) if (Math.abs(s - shBs) < TL / 2 + P.SO_D / 2) W(`가림판 기둥이 앞판 탭(s ${s}) 인서트 박을 자리를 막음`);
+  if (SG < P.TAB_H + 0.5) W(`가림판이 앞판 탭 위로 못 지나감 — 옆으로 밀어 넣을 수 없음 (띄움 ${SG} < 탭 높이 ${P.TAB_H} + 0.5)`);
+  if (shS0 - SF - HW < T + 1) W('가림판 아래 홈이 발끝 벽에 붙어 공기 길이 막힘 — 그릴을 올리거나 가림판 아래 길이를 줄일 것');
+  if (shN1 + LIPH > T + MT + LT) W('가림판 위 홈이 모니터 레일보다 뒤로 튀어나옴 — 띄움을 줄일 것');
   const front = sub(add(...fParts), ...fCuts);
 
   // 바닥판
@@ -519,7 +523,7 @@ export function model(P) {
     panels: { Front: panelPoly([SEG.front, SEG.kick], WRAP), Bottom: panelPoly([kb]), Top: panelPoly([kt], null, WRAP), Rear: panelPoly([kr]) },
     boards: BOARDS.map(([name, x0, w, d]) => ({ name, x0, w, y0: PI_Y_REAR - d, y1: PI_Y_REAR, z0: Z_BOARD, z1: tops[name] })),
     holesR, Z_FLOOR, nBack, sLo, sHi, laps: lapPolys, lapBolts: lapBolts.length, rmod: { y0: YI - MFT, z0: mz0 - ML, z1: mz1 + ML, wz0: mz0, wz1: mz1 },
-    outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, tops, stops, MX0, fpc: FA ? { poly: fpcPoly(0), clr: fpcClr } : null, shield: shPoly, shieldScrew: shB.map(x => [at3(x, F(shBs, shN1)), at3(x, F(shBs, shN1 + 1))]) };
+    outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, tops, stops, MX0, fpc: FA ? { poly: fpcPoly(0), clr: fpcClr } : null, shield: shPoly };
   return { L, warn, bodies, refs, printMap };
 }
 
@@ -532,7 +536,6 @@ export function printSize(mesh, map) {
 // M3 볼트 길이: 프레임(머리 자리 뺀 나머지) + 인서트 물림(탭 두께 − 0.5) 이하의 표준 길이
 export const lapBoltLen = P => [6, 8, 10, 12].filter(l => l <= P.T + P.LAP_FIT + P.LAP_T + P.LAP_BOSS_H - 0.5).pop() ?? 6;   // M3 접시머리(머리 포함 길이): 판 + 틈 + 겹침판 + 보스
 export const rmodScrewLen = P => [4, 5, 6, 8, 10].filter(l => l <= P.RMOD_FL_T + P.RMOD_PAD_H + P.T - 0.8 - 0.3).pop() ?? 4;   // M2.5 셀프탭: 모듈 테두리 + 받침 + 뒷판(바깥 0.8 남김)
-export const shieldScrewLen = P => [4, 5, 6, 8, 10].filter(l => l <= P.SHIELD_T + P.SHIELD_GAP + P.T - 0.8 - 0.3).pop() ?? 4;   // M2.5 셀프탭: 가림판 + 기둥 + 앞판(바깥 0.8 남김)
 export const boltLen = P => [6, 8, 10, 12, 14, 16, 20].filter(l => l <= P.FRAME_T - P.CBORE_DEPTH + P.TAB_T - 0.5).pop() ?? 6;
 
 // case-rx/params.json 모양(배열 값 포함)으로 — build_case.py 가 그대로 읽는다. 거꾸로 fromParamsJson 은 그 파일을 이 툴 값으로

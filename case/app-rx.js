@@ -1,7 +1,7 @@
 // 수신기 케이스 화면(index5.html) — app2.js 의 틀(사이드바·3D·표)을 따르고, 평면도 대신 옆모습을 그린다. 계산은 core-rx.js.
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { DEFS, defaults, model, printSize, boltLen, lapBoltLen, rmodScrewLen, shieldScrewLen, paramsJson, fromParamsJson, PART_NAMES, BED } from './core-rx.js';
+import { DEFS, defaults, model, printSize, boltLen, lapBoltLen, rmodScrewLen, paramsJson, fromParamsJson, PART_NAMES, BED } from './core-rx.js';
 import { initCsg, meshOf, stl } from './csg.js';
 
 const KEY = 'c6lrx.params.v1', LOCK_KEY = 'c6lrx.lock', UI_KEY = 'c6lrx.ui.closed';
@@ -183,7 +183,7 @@ function tables(m, meshes) {
     + row('커넥터 모듈', 'SMA 벌크헤드 + 안테나', 1)
     + (L.fpc ? row('왼쪽 프레임 안쪽 (붙임 자리)', `920MHz FPC 안테나, u.FL 케이블 <small>(길이 ≤ ${n1(P.FPCA_L)} · 폭 ≤ ${n1(P.FPCA_W)} — RAK5146 은 안테나 단자가 하나라 바깥 SMA 와 둘 중 하나만 꽂음)</small>`, 1) : '')
     + row('커넥터 모듈 → 뒷판 (안쪽에서)', `M2.5×${rmodScrewLen(P)} 셀프탭 나사 <small>(모듈 테두리를 지나 뒷판 받침 구멍 Ø${n1(P.RMOD_PILOT)}에, 바깥은 막힘)</small>`, 4)
-    + row('앞 그릴 가림판 → 앞판 기둥 (조립 전, 앞판 낱개일 때 안쪽에서)', `M2.5×${shieldScrewLen(P)} 셀프탭 나사 <small>(기둥 구멍 Ø${n1(P.SO_HOLE)}, 앞면은 막힘 — 가림판은 검은색으로 뽑으면 그릴 너머가 어둡게 보임)</small>`, 2)
+    + row('앞 그릴 가림판 → 앞판 홈 (오른쪽 프레임 떼고 옆에서 밀어 넣음)', `나사 없음 <small>(위·아래 45° 홈, 틈 ${n1(P.SHIELD_FIT)} — 프레임을 닫으면 좌우로 못 빠짐. 검은색으로 뽑으면 그릴 너머가 어둡게 보임)</small>`, '—')
     + row('바닥판 밑', '실리콘 고무발 (미끄럼 방지)', 4)
     + row('바닥판', '라즈베리파이 · RAK5146 USB · 12V→5V 변환기', '각 1')
     + row('변환기 → 파이', '5V 전선을 GPIO 5V·GND 핀(2·6번)에 <small>(파이 USB-C 플러그를 안 써서 뒤 여유를 아낌)</small>', 1)

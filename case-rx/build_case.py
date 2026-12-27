@@ -7,7 +7,7 @@ square to the front face, a top falling 30 degrees to the rear, wood-colour side
 Construction (2026-12-17): two side frames + four printed panels bolted to them with M3 screws.
   Front  - front face + kick in one piece (they meet at 90 degrees, so it prints face down with no
            supports); screen window, front dot grille, monitor slot rails.
-  Shield - plate behind the front grille so the parts do not show through it; two M2.5 screws into bosses on the front panel.
+  Shield - plate behind the front grille so the parts do not show through it; slides in along X into 45-deg grooves on the front panel (no screws).
   Bottom - standoffs for the Pi, the RAK USB board and the 12 V -> 5 V converter.
   Top    - plain.
   Rear   - rear dot grille and a fixed window for the connector module.
@@ -481,27 +481,43 @@ while s <= gs1 + 1e-6:
     s += rowp; row += 1
 # front grille shield (user, 2026-12-27 "the parts show through the grille"): a plate SHIELD_GAP behind the front panel's inner face
 # hides the grille. The lower monitor rail closes the top; the bottom stays open so air from the grille turns under the plate.
-# Two bosses on the front panel (between the grille ends and the tab gussets), M2.5 self-tap from inside; the plate's top rests on the s 28.5 rib.
-SG = g("SHIELD_GAP"); sh_n0 = T + SG; sh_n1 = sh_n0 + g("SHIELD_T")
-sh_s0, sh_s1 = gs0 - gd / 2 - g("SHIELD_OV"), S0 - RW - 0.5
-gx0 = g("GRILLE_X_M") - gd / 2; sh_bs = sh_s0 + g("SO_D") / 2 + 0.5; sh_b = [(LX0 + gx0) / 2, WIN - (LX0 + gx0) / 2]
-shield = prism_x([F(sh_s0, sh_n0), F(sh_s1, sh_n0), F(sh_s1, sh_n1), F(sh_s0, sh_n1)], LX0, WIN - LX0) & prism_x(contour(RI - 0.3), LX0 - 1, WIN - LX0 + 1)
-shield = shield.cut(*[cyl_ab((x, *F(sh_bs, sh_n0 - 0.5)), (x, *F(sh_bs, sh_n1 + 0.5)), g("RMOD_CLR") / 2) for x in sh_b])
-for x in sh_b:
-    front = front + cyl_ab((x, *F(sh_bs, T - SINK)), (x, *F(sh_bs, sh_n0)), g("SO_D") / 2)
-    cuts.append(cyl_ab((x, *F(sh_bs, 0.8)), (x, *F(sh_bs, sh_n0 + 0.5)), g("SO_HOLE") / 2))   # keeps 0.8 of the front face — no hole shows outside
-    cuts.append(cyl_ab((x, *F(sh_bs, sh_n1 + 0.5)), (x, *F(sh_bs, sh_n1 + 60)), 4))   # Ø8 driver path — the axis is normal to the face (back and down) and crosses the end of the front→bottom lap plate
-if gx0 - LX0 < g("SO_D"):
-    warn.append(f"가림판 기둥 자리(탭 거싯 ~ 그릴 끝 {gx0 - LX0:.1f}mm)가 기둥 지름 {g('SO_D')}mm 보다 좁음")
+# Slide-in slots (user, 2026-12-27 "make it a slot fit"): no screws — the plate's top and bottom edges sit in grooves on the front panel and the
+# plate slides in along X from the open side (right frame off); closing the frame stops it. It has to pass over the front tabs, so gap > TAB_H.
+# Top groove hangs on the rail wall (full width); bottom groove = 3 short blocks (air passes between). The plate's back edges and the groove
+# roofs are 45 deg, so there is no flat overhang and the front panel (face on the bed) still prints without support.
+SG, SF, ST = g("SHIELD_GAP"), g("SHIELD_FIT"), g("SHIELD_T"); sh_n0 = T + SG; sh_n1 = sh_n0 + ST
+sh_s0, sh_s1 = gs0 - gd / 2 - g("SHIELD_OV"), S0 - RW - SF - 0.3
+sh_k = max(min(ST - 0.4, 1.6), 0.4); sh_x0 = 0.5; c2 = SF * math.sqrt(2); LIPH, HW = 1.5, 2.0
+g_top, g_bot = gs1 + gd / 2 + 0.3, gs0 - gd / 2 - 0.3
+
+
+def dedup(pts):
+    out = []
+    for p_ in pts:
+        if not out or math.hypot(p_[0] - out[-1][0], p_[1] - out[-1][1]) > 1e-6:
+            out.append(p_)
+    return out if math.hypot(out[0][0] - out[-1][0], out[0][1] - out[-1][1]) > 1e-6 else out[:-1]
+
+
+sh_sn = [(sh_s0, sh_n0), (sh_s1, sh_n0), (sh_s1, sh_n1 - sh_k), (sh_s1 - sh_k, sh_n1), (sh_s0 + sh_k, sh_n1), (sh_s0, sh_n1 - sh_k)]
+shield = prism_x([F(*p_) for p_ in sh_sn], sh_x0, WIN - sh_x0) & prism_x(contour(RI - 0.3), -1, WIN + 1)
+kT = sh_s1 + sh_n1 - sh_k + c2; mT = kT - sh_n1 - SF; fT = max(mT - 2, g_top)
+hold_top = [(fT, T - SINK), (S0 - RW + 0.5, T - SINK), (S0 - RW + 0.5, sh_n1 + LIPH), (mT, sh_n1 + LIPH), (mT, sh_n1 + SF), (sh_s1 + SF, kT - sh_s1 - SF),
+            (sh_s1 + SF, sh_n0 - SF), (mT - 2, sh_n0 - SF), (mT - 2, T + 0.5 + fT - (mT - 2)), (fT, T + 0.5)]
+kB = sh_n1 - sh_k - sh_s0 + c2; mB = sh_n1 + SF - kB; fB = min(mB + 2, g_bot)
+hold_bot = [(sh_s0 - SF - HW, T - SINK), (fB, T - SINK), (fB, T + 0.5), (mB + 2, T + 0.5 + (mB + 2 - fB)), (mB + 2, sh_n0 - SF), (sh_s0 - SF, sh_n0 - SF),
+            (sh_s0 - SF, sh_s0 - SF + kB), (mB, sh_n1 + SF), (mB, sh_n1 + LIPH), (sh_s0 - SF - HW, sh_n1 + LIPH)]
+front = front + (prism_x(dedup([F(*p_) for p_ in hold_top]), LX0, WIN - LX0) & prism_x(OUTER, -1, WIN + 1))
+for x in (WIN / 6, WIN / 2, WIN * 5 / 6):
+    front = front + prism_x(dedup([F(*p_) for p_ in hold_bot]), x - 5, x + 5)
 if sh_s1 < gs1 + gd / 2 + 1:
     warn.append("가림판이 그릴 위쪽 구멍을 다 못 가림 — 모니터 레일이 그릴에 너무 가까움")
-if SG < RH:
-    warn.append(f"가림판이 앞판 리브에 걸림 (띄움 {SG} < 리브 높이 {RH})")
-if not front_s_ok(sh_bs, g("SO_D") / 2):
-    warn.append("가림판 기둥이 앞판 둥근 모서리에 걸림")
-for s_ in g("TABS_W")["front_s"]:
-    if abs(s_ - sh_bs) < TL / 2 + g("SO_D") / 2:
-        warn.append(f"가림판 기둥이 앞판 탭(s {s_}) 인서트 박을 자리를 막음")
+if SG < g("TAB_H") + 0.5:
+    warn.append(f"가림판이 앞판 탭 위로 못 지나감 — 옆으로 밀어 넣을 수 없음 (띄움 {SG} < 탭 높이 {g('TAB_H')} + 0.5)")
+if sh_s0 - SF - HW < T + 1:
+    warn.append("가림판 아래 홈이 발끝 벽에 붙어 공기 길이 막힘 — 그릴을 올리거나 가림판 아래 길이를 줄일 것")
+if sh_n1 + LIPH > T + MT + LT:
+    warn.append("가림판 위 홈이 모니터 레일보다 뒤로 튀어나옴 — 띄움을 줄일 것")
 front = front.cut(*cuts, *lap_cut["front"])
 
 # bottom
