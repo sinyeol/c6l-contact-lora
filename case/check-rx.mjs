@@ -34,6 +34,17 @@ if (!m.L.outer.every((v, i) => near(v, [sum.outer_mm.W, sum.outer_mm.D, sum.oute
 if (!near(m.L.screenZ, sum.screen_center_height)) fail('화면 중심 높이');
 if (m.L.grille.front !== sum.grille_holes.front || m.L.grille.rear !== sum.grille_holes.rear) fail('그릴 구멍 수');
 
+// 가림판 나사: 앞판만 놓고(조립 순서 1) 나사 축으로 드라이버가 들어가야 한다 — 축 Ø5 + 손잡이(보통 축75·Φ28, 짧은 축25·Φ30)
+const cyl = (a, b, r) => ({ t: 'cyl', a, b, r1: r, r2: r }), at = (p, d, t) => p.map((v, i) => v + d[i] * t);
+for (const [p0, p1] of m.L.shieldScrew) {
+  const d = p1.map((v, i) => v - p0[i]);
+  for (const [Ls, Rh] of [[75, 14], [25, 15]]) {
+    const tool = { t: 'add', c: [cyl(at(p0, d, 1.5), at(p0, d, 1.5 + Ls), 2.5), cyl(at(p0, d, 1.5 + Ls), at(p0, d, 1.5 + Ls + 100), Rh)] };
+    const v = meshOf({ t: 'and', c: [m.bodies.Front, tool] }).volume;
+    if (v > 0.5) fail(`가림판 나사(X ${p0[0].toFixed(1)}) 드라이버(축 ${Ls}) 가 앞판에 ${v.toFixed(1)}mm³ 걸림`);
+  }
+}
+
 // 슬라이더 양 끝: 하나씩 최소·최대로 — 형상 계산이 예외 없이 끝나야 한다(경고는 나와도 됨)
 let n = 0;
 for (const d of DEFS) for (const v of [d[3], d[4]]) {

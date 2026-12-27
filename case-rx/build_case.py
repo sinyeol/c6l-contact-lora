@@ -490,6 +490,7 @@ shield = shield.cut(*[cyl_ab((x, *F(sh_bs, sh_n0 - 0.5)), (x, *F(sh_bs, sh_n1 + 
 for x in sh_b:
     front = front + cyl_ab((x, *F(sh_bs, T - SINK)), (x, *F(sh_bs, sh_n0)), g("SO_D") / 2)
     cuts.append(cyl_ab((x, *F(sh_bs, 0.8)), (x, *F(sh_bs, sh_n0 + 0.5)), g("SO_HOLE") / 2))   # keeps 0.8 of the front face — no hole shows outside
+    cuts.append(cyl_ab((x, *F(sh_bs, sh_n1 + 0.5)), (x, *F(sh_bs, sh_n1 + 60)), 4))   # Ø8 driver path — the axis is normal to the face (back and down) and crosses the end of the front→bottom lap plate
 if gx0 - LX0 < g("SO_D"):
     warn.append(f"가림판 기둥 자리(탭 거싯 ~ 그릴 끝 {gx0 - LX0:.1f}mm)가 기둥 지름 {g('SO_D')}mm 보다 좁음")
 if sh_s1 < gs1 + gd / 2 + 1:

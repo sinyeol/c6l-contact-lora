@@ -359,6 +359,7 @@ export function model(P) {
   for (const x of shB) {
     fParts.push(cyl(at3(x, F(shBs, T - SINK)), at3(x, F(shBs, shN0)), P.SO_D / 2));
     fCuts.push(cyl(at3(x, F(shBs, 0.8)), at3(x, F(shBs, shN0 + 0.5)), P.SO_HOLE / 2));   // 앞면 0.8 남김 — 바깥에 구멍 안 보임
+    fCuts.push(cyl(at3(x, F(shBs, shN1 + 0.5)), at3(x, F(shBs, shN1 + 60)), 4));   // 드라이버 길 Ø8 — 축이 앞면에 수직(뒤 아래로)이라 앞판→바닥 겹침판 끝을 지난다
   }
   if (gx0 - LX0 < P.SO_D) W(`가림판 기둥 자리(탭 거싯 ~ 그릴 끝 ${(gx0 - LX0).toFixed(1)}mm)가 기둥 지름 ${P.SO_D}mm 보다 좁음`);
   if (shS1 < gs1 + gd / 2 + 1) W('가림판이 그릴 위쪽 구멍을 다 못 가림 — 모니터 레일이 그릴에 너무 가까움');
@@ -518,7 +519,7 @@ export function model(P) {
     panels: { Front: panelPoly([SEG.front, SEG.kick], WRAP), Bottom: panelPoly([kb]), Top: panelPoly([kt], null, WRAP), Rear: panelPoly([kr]) },
     boards: BOARDS.map(([name, x0, w, d]) => ({ name, x0, w, y0: PI_Y_REAR - d, y1: PI_Y_REAR, z0: Z_BOARD, z1: tops[name] })),
     holesR, Z_FLOOR, nBack, sLo, sHi, laps: lapPolys, lapBolts: lapBolts.length, rmod: { y0: YI - MFT, z0: mz0 - ML, z1: mz1 + ML, wz0: mz0, wz1: mz1 },
-    outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, tops, stops, MX0, fpc: FA ? { poly: fpcPoly(0), clr: fpcClr } : null, shield: shPoly };
+    outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, tops, stops, MX0, fpc: FA ? { poly: fpcPoly(0), clr: fpcClr } : null, shield: shPoly, shieldScrew: shB.map(x => [at3(x, F(shBs, shN1)), at3(x, F(shBs, shN1 + 1))]) };
   return { L, warn, bodies, refs, printMap };
 }
 
