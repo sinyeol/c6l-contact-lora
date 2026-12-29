@@ -1,7 +1,7 @@
 // 수신기 케이스 화면(index5.html) — app2.js 의 틀(사이드바·3D·표)을 따르고, 평면도 대신 옆모습을 그린다. 계산은 core-rx.js.
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { DEFS, defaults, changedOnly, storedParams, model, printSize, boltLen, lapBoltLen, rmodScrewLen, paramsJson, fromParamsJson, PART_NAMES, BED } from './core-rx.js';
+import { DEFS, defaults, changedOnly, storedParams, model, printSize, boltLen, lapBoltLen, paramsJson, fromParamsJson, PART_NAMES, BED } from './core-rx.js';
 import { initCsg, meshOf, stl } from './csg.js';
 
 const KEY = 'c6lrx.params.v2', KEY1 = 'c6lrx.params.v1', LOCK_KEY = 'c6lrx.lock', UI_KEY = 'c6lrx.ui.closed';
@@ -22,6 +22,7 @@ function loadParams() {
 }
 let P = loadParams(), cur = null;
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(changedOnly(P))); } catch {} };
+persist();   // 열 때 한 번 저장해 v1 옮기기를 끝낸다 — 앞으로 기본값을 고쳐도 OLD_DEFAULTS 를 늘릴 필요가 없다
 let locked = (() => { try { return localStorage.getItem(LOCK_KEY) === '1'; } catch { return false; } })();
 function applyLock() {
   for (const el of document.querySelectorAll('#controls input:not(#q), #controls select, #btn-reset, #btn-load')) el.disabled = locked;
@@ -76,7 +77,7 @@ function buildControls() {
 const syncControls = () => { for (const k in P) for (const el of $('controls').querySelectorAll(`[data-key="${k}"]`)) el.value = P[k]; refreshSide(); };
 
 // ---- 3D ----
-const COL = { Front: 0xE8E4DA, Shield: 0x2b2b2e, Bottom: 0xDCD8CE, Top: 0xE8E4DA, Rear: 0xD9D5CB, RearMod: 0x8f969e, FrameL: 0xC9A27A, FrameR: 0xC9A27A,
+const COL = { Front: 0xE8E4DA, Shield: 0x2b2b2e, Bottom: 0xDCD8CE, Top: 0xE8E4DA, Rear: 0xD9D5CB, RearMod: 0x8f969e, Deck: 0xcfd6dc, FrameL: 0xC9A27A, FrameR: 0xC9A27A,
   REF_monitor: 0x111216, REF_pi: 0x1f7a3a, REF_rak: 0x2f5bbf, REF_buck: 0xb8862b, REF_antenna: 0x1a1a1a, REF_fpc: 0xc8a032, REF_fan: 0x1a1a1a };
 function createView(el) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -138,14 +139,15 @@ function sideSvg(L) {
   const w0 = F(L.sc - L.ah / 2, -0.6), w1 = F(L.sc + L.ah / 2, -0.6);
   s += `<line class="win-rx" x1="${w0[0]}" y1="${fz(w0[1])}" x2="${w1[0]}" y2="${fz(w1[1])}"/>`;
   const sw = F(L.sc, -9); s += lbl(sw, '화면', `transform="rotate(${-P.THETA} ${sw[0]} ${fz(sw[1]) + 1})"`);
-  const rm = L.rmod; s += `<rect class="rmod-rx" x="${rm.y0}" y="${fz(rm.z1)}" width="${L.P3[0] - rm.y0}" height="${rm.z1 - rm.z0}"/>`;
+  for (const [k, [y0, z0, y1, z1]] of Object.entries(L.tb)) s += `<rect class="${k === 'wall' ? 'lap-rx' : 'rmod-rx'}" x="${y0}" y="${fz(z1)}" width="${y1 - y0}" height="${z1 - z0}"/>`;   // 단자함 벽 · 단자 판 · 선반
+  s += `<circle class="part" cx="${L.ant[0]}" cy="${fz(L.ant[1])}" r="${L.antD / 2}"/>` + lbl([L.ant[0] + 1.5, L.ant[1] - L.antD / 2 - 4], '안테나', 'style="text-anchor:start"');
   for (const b of L.boards) s += `<rect class="part board-rx" x="${b.y0}" y="${fz(b.z1)}" width="${b.y1 - b.y0}" height="${b.z1 - b.z0}"/>`;
   const bl = L.boards.reduce((a, b) => (b.z1 > a.z1 ? b : a));
   s += lbl([(bl.y0 + bl.y1) / 2, bl.z1 + 2], '보드(겹쳐 보임)');
-  if (L.fpc) { const fc = L.fpc.poly.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]); s += `<path class="fpc-rx" d="${path(L.fpc.poly)}"/>` + lbl([fc[0] + P.FPCA_W / 2 + 4, fc[1]], '안테나'); }
+  if (L.fpc) { const fc = L.fpc.poly.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]); s += `<path class="fpc-rx" d="${path(L.fpc.poly)}"/>` + lbl([fc[0] + P.FPCA_W / 2 + 4, fc[1]], 'FPC'); }
   for (const b of L.BOLTS) s += `<circle class="boss" cx="${b[0]}" cy="${fz(b[1])}" r="${P.SCREW_CLR / 2}"/>`;
   const byZ = {};   // 같은 높이 구멍(USB-C·DC 잭)은 이름을 한 줄로
-  for (const [name, , z, , hz] of L.holesR) { s += `<rect class="cut" x="${L.P3[0] - P.T}" y="${fz(z + hz)}" width="${P.T}" height="${2 * hz}"/>`; (byZ[z] ??= []).push(name); }
+  for (const [name, , z, , hz] of L.holesR) { s += `<rect class="cut" x="${L.tb.plate[0]}" y="${fz(z + hz)}" width="${P.TB_PT}" height="${2 * hz}"/>`; (byZ[z] ??= []).push(name); }
   for (const [z, ns] of Object.entries(byZ)) s += `<text class="lbl" x="${L.P3[0] + 2}" y="${fz(+z) + 1}" style="text-anchor:start">${esc(ns.join(' · '))}</text>`;
   // 치수: 깊이(아래), 높이(뒤), 화면 중심 높이
   const yb = -FL - 6, yr = D + 26;   // 높이 치수는 뒷판 구멍 이름(USB-C · 12V DC) 오른쪽에
@@ -175,19 +177,21 @@ function tables(m, meshes) {
     + row('이음 겹침판 보스 (안쪽에서 박음)', `M3 열압입 인서트 <small>(길이 ≤ ${n1(P.LAP_T + P.LAP_BOSS_H - 0.5)})</small>`, L.lapBolts)
     + row('판 이음 (바깥에서, 이음마다 2개)', `M3×${lapBoltLen(P)} 접시머리 볼트 <small>(ISO 10642)</small>`, L.lapBolts)
     + row('옆 프레임 → 판 탭 (바깥에서)', `M3×${boltLen(P)} 볼트`, 2 * L.bolts)
-    + row('보드 → 바닥판 기둥', `M2.5×6 셀프탭 나사 <small>(기둥 구멍 Ø${n1(P.SO_HOLE)})</small>`, 12)
+    + row('보드 → 바닥판·선반 기둥', `M2.5×6 셀프탭 나사 <small>(기둥 구멍 Ø${n1(P.SO_HOLE)})</small>`, 12)
     + row('앞판 레일', 'LESOWN 8.8" 1920×480 터치 모니터', 1)
     + row('모니터 → 파이', `micro↔mini HDMI FPC 케이블 <small>(파이 쪽은 ㄱ자 90° 머리 — 뒤 여유 ${n1(P.PI_REAR_GAP)}mm, 곧은 머리는 안 들어감)</small>`, 1)
-    + row('커넥터 모듈', `패널형 USB-C <small>(나사 간격 ${n1(P.USBC_SCREW_PITCH_GUESS)} 추정)</small>`, 1)
-    + row('커넥터 모듈', `12V DC 잭 (패널형, 구멍 Ø${n1(P.DC_D)})`, 1)
-    + row('커넥터 모듈', 'SMA 벌크헤드 + 안테나', 1)
-    + (L.fpc ? row('왼쪽 프레임 안쪽 (붙임 자리)', `920MHz FPC 안테나, u.FL 케이블 <small>(길이 ≤ ${n1(P.FPCA_L)} · 폭 ≤ ${n1(P.FPCA_W)} — RAK5146 은 안테나 단자가 하나라 바깥 SMA 와 둘 중 하나만 꽂음)</small>`, 1) : '')
-    + row('커넥터 모듈 → 뒷판 (안쪽에서)', `M2.5×${rmodScrewLen(P)} 셀프탭 나사 <small>(모듈 테두리를 지나 뒷판 받침 구멍 Ø${n1(P.RMOD_PILOT)}에, 바깥은 막힘)</small>`, 4)
+    + row('단자 판', `패널형 USB-C <small>(나사 간격 ${n1(P.USBC_SCREW_PITCH_GUESS)} 추정)</small>`, 1)
+    + row('단자 판', `12V DC 잭 (패널형, 구멍 Ø${n1(P.DC_D)}) <small>(플러그가 들어갈 깊이 ${n1(P.TB_DEPTH)}mm)</small>`, 1)
+    + row('위판 안쪽 안테나 자리 (3곳 중 2곳)', '920MHz 막대 안테나 + u.FL–SMA 케이블, 케이블 타이 <small>(폭 4.8 이하, 2개)</small>', 1)
+    + (L.fpc ? row('왼쪽 프레임 안쪽 (붙임 자리)', `920MHz FPC 안테나, u.FL 케이블 <small>(길이 ≤ ${n1(P.FPCA_L)} · 폭 ≤ ${n1(P.FPCA_W)} — RAK5146 은 안테나 단자가 하나라 위판 막대 안테나와 둘 중 하나만 꽂음)</small>`, 1) : '')
+    + row('단자 판 → 바닥판 단자함 홈 (위에서 끼움)', '나사 없음 <small>(선반이 위에서 눌러 잡음)</small>', '—')
+    + row('보드 선반 → 단자함 벽 (위에서)', `M2.5×8 셀프탭 나사 <small>(앞쪽 2곳, 뒤 끝은 뒷판 안쪽 턱 밑에 끼움)</small>`, 2)
     + row('앞 그릴 가림판 → 앞판 홈 (오른쪽 프레임 떼고 옆에서 밀어 넣음)', `나사 없음 <small>(위·아래 45° 홈, 틈 ${n1(P.SHIELD_FIT)} — 프레임을 닫으면 좌우로 못 빠짐. 검은색으로 뽑으면 그릴 너머가 어둡게 보임)</small>`, '—')
     + row('뒷판 팬 자리 (선택, 안쪽에서)', '40×40×10mm 5V 팬 <small>(나사 간격 32, 바람이 밖으로 나가게)</small>', 1)
     + row('팬 → 뒷판 받침', 'M3×14 볼트 + M3 열압입 인서트 <small>(길이 ≤ 4, 바깥 0.8mm 는 막힘)</small>', '각 4')
     + row('바닥판 밑', '실리콘 고무발 (미끄럼 방지)', 4)
-    + row('바닥판', '라즈베리파이 · RAK5146 USB · 12V→5V 변환기', '각 1')
+    + row('바닥판', '라즈베리파이', 1)
+    + row('보드 선반', 'RAK5146 USB · 12V→5V 변환기', '각 1')
     + row('변환기 → 파이', '5V 전선을 GPIO 5V·GND 핀(2·6번)에 <small>(파이 USB-C 플러그를 안 써서 뒤 여유를 아낌)</small>', 1)
     + '</table>';
   const warn = [...m.warn];

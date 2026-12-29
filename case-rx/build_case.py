@@ -8,10 +8,11 @@ Construction (2026-12-17): two side frames + four printed panels bolted to them 
   Front  - front face + kick in one piece (they meet at 90 degrees, so it prints face down with no
            supports); screen window, front dot grille, monitor slot rails.
   Shield - plate behind the front grille so the parts do not show through it; slides in along X into 45-deg grooves on the front panel (no screws).
-  Bottom - standoffs for the Pi, the RAK USB board and the 12 V -> 5 V converter.
-  Top    - plain.
-  Rear   - rear dot grille and a fixed window for the connector module.
-  RearMod - connector module (USB-C, 12 V DC jack, SMA) in the rear window, screwed from inside into a pad on the rear panel; printed flange-down (no supports).
+  Bottom - standoffs for the Pi + the two walls of the terminal bay, slotted for the terminal plate.
+  Top    - two ribs with three cable-tie seats between them for a rod antenna inside the case.
+  Rear   - rear dot grille, fan seat, the open window of the terminal bay and a ledge that holds the deck's rear edge down.
+  RearMod - terminal plate (USB-C, 12 V DC jack), a flat plate dropped into the bay's slots 40 mm inside the rear face; the deck holds it down.
+  Deck   - lid of the terminal bay; carries the RAK USB board and the 12 V -> 5 V converter.
 Panels meet at rounded corners (CORNER_R); one panel owns each whole arc and the next starts with a square
 cut where it ends, so every panel prints outer face down: front = top, foot and kick/bottom, bottom = lower
 rear, rear = upper rear. At the top the front panel also takes FRONT_WRAP mm of the top face, so no seam shows
@@ -296,13 +297,22 @@ def tab_solids(name):
     return out
 
 
-# ---- boards on the bottom panel ----
+# ---- terminal bay + boards ----
+# The connectors sit TB_DEPTH inside the rear face, so plugged-in plugs do not stick out of the case (user, 2026-12-29). A flat terminal plate drops
+# into slots in two walls on the bottom panel; the board deck is the lid that holds it down. Lift the plate out to turn the connector nuts
 Z_FLOOR = T
-Z_BOARD = Z_FLOOR + g("SO_H")
 PI_Y_REAR = REAR_IN - g("PI_REAR_GAP")
-BOARDS = [("파이", g("PI_X"), g("PI_W"), g("PI_D"), g("PI_H_ABOVE"), g("PI_HOLES")),
-          ("RAK 보드", g("RAK_X"), g("RAK_W"), g("RAK_D"), g("RAK_H_ABOVE"), g("RAK_HOLES_GUESS")),
-          ("12V→5V 변환기", g("BUCK_X"), g("BUCK_W"), g("BUCK_D"), g("BUCK_H_ABOVE"), g("BUCK_HOLES_GUESS"))]
+TW, TS, TF = g("TB_WALL"), g("TB_SLOT"), g("TB_FIT")
+tx0 = g("TB_X0"); ti0 = tx0 + TW; ti1 = ti0 + g("TB_W"); tx1 = ti1 + TW   # wall outer / inner X
+tzc = Z_FLOOR + g("TB_H")                                                # bay ceiling = underside of the deck
+py1 = P3[0] - g("TB_DEPTH"); py0 = py1 - g("TB_PT")                       # plate outer / inner face
+zDk, yDk = tzc + g("DECK_T"), REAR_IN - g("DECK_GAP")
+dkS = min(yDk - max(g("RAK_D"), g("BUCK_D")) - 3, py0 - TF - 3.5)          # deck screws, in front of the boards
+dky0, dky1 = dkS - 3.5, REAR_IN - 0.2
+dkx1 = max(tx1, g("RAK_X") + g("RAK_W") + 2, g("BUCK_X") + g("BUCK_W") + 2)
+BOARDS = [("파이", g("PI_X"), g("PI_W"), g("PI_D"), g("PI_H_ABOVE"), g("PI_HOLES"), Z_FLOOR, PI_Y_REAR),
+          ("RAK 보드", g("RAK_X"), g("RAK_W"), g("RAK_D"), g("RAK_H_ABOVE"), g("RAK_HOLES_GUESS"), zDk, yDk),
+          ("12V→5V 변환기", g("BUCK_X"), g("BUCK_W"), g("BUCK_D"), g("BUCK_H_ABOVE"), g("BUCK_HOLES_GUESS"), zDk, yDk)]
 
 # ---- ribs ----
 RT, RH, RK = g("RIB_T"), g("RIB_H"), g("RIB_KEEP")
@@ -413,7 +423,7 @@ wrap_u = _iw + max(0.0, 1 - WRAP / max(seg_len(_Cw, _iw), 1e-9))
 GLx = g("GUSSET_L")
 LX0 = TTk + max(GLx, 0) + 1; LX1 = WIN - LX0
 SEAMS = [("앞·바닥", "front", "bottom", 0 * KA + KA - 1, 1, (g("LAP_BOLT_X0"), g("LAP_BOLT_X1"))),
-         ("바닥·뒤", "bottom", "rear", 1 * KA + KA - 1, 1, (g("LAP_RB_X0"), g("LAP_RB_X1"))),
+         ("바닥·뒤", "bottom", "rear", 1 * KA + KA - 1, 1, (g("LAP_RB_X0"), g("LAP_RB_X1"))),   # no lap across the terminal bay: its walls close the seam there
          ("뒤·위", "rear", "top", 2 * KA + KA - 1, 1, (g("LAP_BOLT_X0"), g("LAP_BOLT_X1"))),
          ("앞·위", "front", "top", wrap_u, -1, (g("LAP_BOLT_X0"), g("LAP_BOLT_X1")))]
 lap_add = {k: [] for k in ("front", "bottom", "rear", "top")}
@@ -426,7 +436,9 @@ for nm, A, B, u, d, xs in SEAMS:
     Ct = contour(r_top)
     u_end, u_root = advance(Ct, u, g("LAP_L"), d), advance(Ct, u, LAPR, -d)
     tongue, root = band(r_bot, r_top, u_root, u_end, d), band(r_top - 0.3, RI + SINK, advance(Ct, u_root, SINK, -d), u, d)   # root starts SINK earlier so the lap's thin start touches the panel
-    lap_add[A] += [prism_x(tongue, LX0, LX1), prism_x(root, LX0, LX1)]
+    spans = [(a, b) for a, b in ([(LX0, tx0 - 0.5), (tx1 + 0.5, LX1)] if nm == "바닥·뒤" else [(LX0, LX1)]) if b - a > 5]
+    for a, b in spans:
+        lap_add[A] += [prism_x(tongue, a, b), prism_x(root, a, b)]
     ub = advance(Ct, u, g("LAP_BOLT_OFF"), d)
     Ci = contour(RI); i = math.floor(ub)
     tv = unit((Ci[(i + 1) % NC][0] - Ci[i % NC][0], Ci[(i + 1) % NC][1] - Ci[i % NC][1]))
@@ -440,7 +452,7 @@ for nm, A, B, u, d, xs in SEAMS:
         k0, k1, h0, h1 = min(ws) - RK, max(ws) + RK, min(hs) - RK, max(hs) + RK
         top_keep.append(local_box(SEG[B], LX0 - RK, LX1 + RK, at(SEG[B], (k0 + k1) / 2, (h0 + h1) / 2), k1 - k0, h1 - h0))
     for x in xs:
-        if x - g("LAP_BOSS_D") / 2 < LX0 or x + g("LAP_BOSS_D") / 2 > LX1:
+        if not any(a <= x - g("LAP_BOSS_D") / 2 and x + g("LAP_BOSS_D") / 2 <= b for a, b in spans):
             warn.append(f"{nm} 이음 볼트(X {x})가 겹침판 밖")
         a3 = lambda dd: (x, *Pn(dd))
         lap_add[A].append(cyl_ab(a3(LF + LT_ - 0.5), a3(LF + LT_ + LBH), g("LAP_BOSS_D") / 2))
@@ -535,15 +547,26 @@ for t in tab_solids("bottom"):
     bottom = bottom + t
 for l_ in lap_add["bottom"]:
     bottom = bottom + l_
-for name, x0, w, d, hgt, holes in BOARDS:
+deck = kbox(tx0, dkx1, dky0, dky1, tzc, zDk)
+for name, x0, w, d, hgt, holes, z0, yR in BOARDS:
     for hx, hy in holes:
-        x, y = x0 + hx, PI_Y_REAR - hy
-        so = Pos(x, y, Z_FLOOR + g("SO_H") / 2 - 0.25) * Cylinder(g("SO_D") / 2, g("SO_H") + 0.5)
-        so = so.cut(Pos(x, y, Z_FLOOR + g("SO_H") / 2) * Cylinder(g("SO_HOLE") / 2, g("SO_H") + 1))
-        bottom = bottom + so
-        if not (TTk + 2 < x < WIN - TTk - 2):
-            warn.append(f"{name} 기둥(X {x:.1f})이 판 끝 탭과 가까움")
-bottom = bottom.cut(*lap_cut["bottom"])
+        x, y = x0 + hx, yR - hy
+        so = Pos(x, y, z0 + g("SO_H") / 2 - 0.25) * Cylinder(g("SO_D") / 2, g("SO_H") + 0.5)
+        so = so.cut(Pos(x, y, z0 + g("SO_H") / 2) * Cylinder(g("SO_HOLE") / 2, g("SO_H") + 1))
+        if z0 == Z_FLOOR:
+            bottom = bottom + so
+            if not (TTk + 2 < x < WIN - TTk - 2):
+                warn.append(f"{name} 기둥(X {x:.1f})이 판 끝 탭과 가까움")
+        else:
+            deck = deck + so
+            if not (tx0 + g("SO_D") / 2 <= x <= dkx1 - g("SO_D") / 2):
+                warn.append(f"{name} 기둥(X {x:.1f})이 선반 밖")
+# terminal bay walls (front ends carry the deck screws) + slot for the plate: walls TB_SLOT deep, floor 1 mm deep
+dk_screws = (tx0 + TW / 2, tx1 - TW / 2)
+bottom = bottom + kbox(tx0, ti0, dky0, dky1, Z_FLOOR - SINK, tzc) + kbox(ti1, tx1, dky0, dky1, Z_FLOOR - SINK, tzc)
+bottom = bottom.cut(kbox(ti0 - TS, ti1 + TS, py0 - TF / 2, py1 + TF / 2, Z_FLOOR - 1, tzc + 1),
+                    *[Pos(x, dkS, tzc - 3.5) * Cylinder(g("SO_HOLE") / 2, 9) for x in dk_screws], *lap_cut["bottom"])
+deck = deck.cut(*[Pos(x, dkS, tzc + g("DECK_T") / 2) * Cylinder(g("DECK_CLR") / 2, g("DECK_T") + 2) for x in dk_screws])
 
 # rear
 kr = SEG["rear"]
@@ -551,28 +574,16 @@ _, _, _, _, rw0, rw1 = seg_frame(kr)
 rear = panel_base([kr])
 for t in tab_solids("rear") + lap_add["rear"]:
     rear = rear + t
-# rear panel gets a fixed window + an inner pad; the connector module (rim filling the window + thin connector plate/inner flange)
-# carries the connector holes, so only the module is reprinted when connectors change. No bosses on the module
-# (user, 2026-12-21: print without supports) — it prints flange-down and is screwed from inside into blind holes in the pad
-MFT, MPH, ML, MF = g("RMOD_FL_T"), g("RMOD_PAD_H"), g("RMOD_LIP"), g("RMOD_FIT")
-MR = MF + g("RMOD_RIM")
-YI = REAR_IN - MPH   # pad's inner face = flange seat
-mx0 = g("RMOD_X0"); mx1 = mx0 + g("RMOD_W"); mz0 = g("RMOD_Z0"); mz1 = mz0 + g("RMOD_H")
-m_screws = [(mx0 - ML / 2, mz0 - ML / 2), (mx1 + ML / 2, mz0 - ML / 2), (mx0 - ML / 2, mz1 + ML / 2), (mx1 + ML / 2, mz1 + ML / 2)]
-yr = P3[0] - (T + MPH + MFT) / 2
+# window of the terminal bay, open at the panel's bottom edge, + a ledge that holds the deck's rear edge down
 uw, uh = g("USBC_HOLE")
-holes_r = [("USB-C", g("USBC_X"), g("USBC_Z"), max(uw + 2 * 0, g("USBC_SCREW_PITCH_GUESS") + g("USBC_SCREW_D")) / 2, uh / 2),
-           ("12V DC", g("DC_X"), g("DC_Z"), g("DC_D") / 2, g("DC_D") / 2),
-           ("SMA", g("SMA_X"), g("SMA_Z"), g("SMA_D") / 2, g("SMA_D") / 2)]
+holes_r = [("USB-C", g("USBC_X"), g("USBC_Z"), max(uw, g("USBC_SCREW_PITCH_GUESS") + g("USBC_SCREW_D")) / 2, uh / 2),
+           ("12V DC", g("DC_X"), g("DC_Z"), g("DC_D") / 2, g("DC_D") / 2)]
 gz0, gz1 = g("REAR_GRILLE_Z")
-HT = T + MPH + MFT + 1
-ccuts = [Pos(g("USBC_X"), yr, g("USBC_Z")) * Box(uw, HT, uh)]
-for dx in (-1, 1):
-    ccuts.append(Plane(origin=(g("USBC_X") + dx * g("USBC_SCREW_PITCH_GUESS") / 2, yr, g("USBC_Z")), z_dir=(0, 1, 0)) * Cylinder(g("USBC_SCREW_D") / 2, HT))
-ccuts.append(Plane(origin=(g("DC_X"), yr, g("DC_Z")), z_dir=(0, 1, 0)) * Cylinder(g("DC_D") / 2, HT))
-ccuts.append(Plane(origin=(g("SMA_X"), yr, g("SMA_Z")), z_dir=(0, 1, 0)) * Cylinder(g("SMA_D") / 2, HT))
-rear = rear + kbox(mx0 - ML, mx1 + ML, YI, REAR_IN + 0.01, mz0 - ML, mz1 + ML)
-cuts = [kbox(mx0, mx1, YI - 0.5, P3[0] + 0.5, mz0, mz1)] + [ycyl(x, YI - 0.1, P3[0] - 0.8, z, g("RMOD_PILOT") / 2) for x, z in m_screws]
+ccuts = [kbox(g("USBC_X") - uw / 2, g("USBC_X") + uw / 2, py0 - 0.5, py1 + 0.5, g("USBC_Z") - uh / 2, g("USBC_Z") + uh / 2)]
+ccuts += [ycyl(g("USBC_X") + dx * g("USBC_SCREW_PITCH_GUESS") / 2, py0 - 0.5, py1 + 0.5, g("USBC_Z"), g("USBC_SCREW_D") / 2) for dx in (-1, 1)]
+ccuts.append(ycyl(g("DC_X"), py0 - 0.5, py1 + 0.5, g("DC_Z"), g("DC_D") / 2))
+rear = rear + kbox(tx0 + 1, dkx1 - 1, REAR_IN - 3, REAR_IN + 0.01, zDk + 0.2, zDk + 2.2)
+cuts = [kbox(ti0, ti1, REAR_IN - 1, P3[0] + 0.5, 0, tzc)]
 # fan seat (user, 2026-12-29): a 40 mm fan above the Pi, screwed from inside into blind insert holes. The pad closes the gap all round the fan
 # frame so air cannot leak past it. Without a fan the holes are plain vents
 FX, FZ, FH = g("FAN_X"), g("FAN_Z"), g("FAN_W") / 2
@@ -588,8 +599,6 @@ for j in range(-fan_n, fan_n + 1):
         dx, dz = (i + (j & 1) / 2) * fp, j * fp * math.sqrt(3) / 2
         if math.hypot(dx, dz) + gd / 2 <= FR + 1e-6:
             cuts.append(ycyl(FX + dx, YF - 0.5, P3[0] + 0.5, FZ + dz, gd / 2)); cnt["fan"] += 1
-if FAN_BOX[0] < mx1 + ML + 1 and mx0 - ML - 1 < FAN_BOX[3] and FAN_BOX[2] < mz1 + ML + 1 and mz0 - ML - 1 < FAN_BOX[5]:
-    warn.append("팬 자리가 커넥터 모듈과 겹침")
 yr = P3[0] - T / 2
 zr, row, cnt["rear"] = gz0, 0, 0
 while zr <= gz1 + 1e-6:
@@ -600,18 +609,15 @@ while zr <= gz1 + 1e-6:
     zr += rowp; row += 1
 rear = rear.cut(*cuts, *lap_cut["rear"])
 rz0, rz1 = at(kr, rw0)[1], at(kr, rw1)[1]
-rear_mod = kbox(mx0 + MF, mx1 - MF, YI - MFT / 2, P3[0], mz0 + MF, mz1 - MF) + kbox(mx0 - ML, mx1 + ML, YI - MFT, YI, mz0 - ML, mz1 + ML)
-# connectors sit on RMOD_FL_T only (user, 2026-12-29: 8 mm solid was too thick for the SMA / DC jack nuts); the rim keeps the plate stiff
-rear_mod = rear_mod.cut(kbox(mx0 + MR, mx1 - MR, YI, P3[0] + 0.5, mz0 + MR, mz1 - MR), *[ycyl(x, YI - MFT - 0.1, YI + 0.1, z, g("RMOD_CLR") / 2) for x, z in m_screws], *ccuts)
+# flat thin plate (user, 2026-12-29): 8 mm solid was too thick for the jack nuts, and a rim around it left no room to turn them
+rear_mod = kbox(ti0 - TS + TF, ti1 + TS - TF, py0, py1, Z_FLOOR - 1 + TF, tzc - 0.15).cut(*ccuts)
 for name, x, z, hx, hz in holes_r:
-    if not (mx0 + MR + 1.5 <= x - hx and x + hx <= mx1 - MR - 1.5 and mz0 + MR + 1.5 <= z - hz and z + hz <= mz1 - MR - 1.5):
-        warn.append(f"{name} 구멍이 커넥터 모듈의 얇은 단자 판 밖")
-if not (rz0 + 0.5 <= mz0 - ML and mz1 + ML <= rz1 - 0.5):
-    warn.append(f"커넥터 모듈이 뒷판 곧은 부분({rz0:.1f}–{rz1:.1f}) 밖")
-if mx0 - ML < TTk + 1 or mx1 + ML > WIN - TTk - 1:
-    warn.append("커넥터 모듈이 판 끝 탭 자리에 걸림")
-if gz0 - gd / 2 - 1 < mz1 + ML and mz0 - ML < gz1 + gd / 2 + 1:
-    warn.append("커넥터 모듈이 뒤 그릴 줄과 겹침")
+    if not (ti0 + 2.5 <= x - hx and x + hx <= ti1 - 2.5 and rz0 + 3 <= z - hz and z + hz <= tzc - 3):
+        warn.append(f"{name} 구멍이 단자함 벽·창 가장자리에 너무 가까움")
+if tx0 < LX0 or tx1 > WIN - LX0:
+    warn.append("단자함이 판 끝 탭 자리에 걸림")
+if zDk + 2.2 > gz0 - gd / 2 - 1:
+    warn.append("선반을 누르는 턱이 뒤 그릴 줄과 겹침")
 if not (rz0 < gz0 - gd / 2 and gz1 + gd / 2 < rz1):
     warn.append("뒤 그릴이 뒷판 곧은 부분 밖")
 
@@ -625,7 +631,15 @@ for t in tab_solids("top") + lap_add["top"]:
     top = top + t
 for f in g("RIBS_W")["top"]:   # only the top panel needs ribs: the others are far stiffer from their bent corners and rails (user, 2026-12-29)
     top = top + local_box(kt, RX0, RX1, at(kt, tw0 + (tw1 - tw0) * f, (RH - SINK) / 2), RT, RH + SINK).cut(*top_keep)
-top = top.cut(*lap_cut["top"])
+# antenna seats (user, 2026-12-29: antenna goes inside): blocks between the two ribs, a cable-tie tunnel just above the panel, a shallow cradle on top
+wr = [tw0 + (tw1 - tw0) * f for f in g("RIBS_W")["top"]]
+wm = (wr[0] + wr[-1]) / 2
+ant_c, ant_g = at(kt, wm, RH - 1.5 + g("ANT_D") / 2), at(kt, wm, RH - 1.5 + g("ANT_D") / 2 + 1)
+TL2, TWd, THt = g("TIE_L") / 2, g("TIE_W"), g("TIE_H")
+for x in g("TIE_XS"):
+    top = top + local_box(kt, x - TL2, x + TL2, at(kt, wm, (RH - SINK) / 2), wr[-1] - wr[0], RH + SINK).cut(*top_keep)
+top = top.cut(*[local_box(kt, x - TWd / 2, x + TWd / 2, at(kt, wm, THt / 2), wr[-1] - wr[0] + RT + 2, THt) for x in g("TIE_XS")],
+              *[Plane(origin=(x, *ant_g), z_dir=(1, 0, 0)) * Cylinder(g("ANT_D") / 2 + 1, 4 * TL2) for x in g("TIE_XS")], *lap_cut["top"])
 
 # ---------------- side frames ----------------
 FT, FL = g("FRAME_T"), g("FRAME_LIP")
@@ -669,23 +683,24 @@ frame_l = frame(MX0 - g("STOP_FIT")).mirror(Plane.YZ)
 mon_c = F(sc, T + MT / 2)
 ref_mon = Plane(origin=((MX0 + MX1) / 2, mon_c[0], mon_c[1]), x_dir=(1, 0, 0), z_dir=zdir) * Box(g("MON_W"), g("MON_H"), g("MON_T"))
 refs = {"ref_monitor": ref_mon,
-        "ref_antenna": Pos(g("SMA_X"), P3[0] + 6, g("SMA_Z") + 45) * Cylinder(5, 100)}
+        "ref_antenna": Plane(origin=((g("TIE_XS")[0] + g("TIE_XS")[1]) / 2, *ant_c), z_dir=(1, 0, 0)) * Cylinder(g("ANT_D") / 2, g("ANT_L"))}
 if FA:   # sits in the left frame's pocket (left frame = mirror of X 0..FT, so the pocket floor is at X = -FPCA_DEPTH)
     refs["ref_fpc"] = Pos(-g("FPCA_DEPTH"), 0, 0) * extrude(Plane.YZ * sk(fpc_poly(0)), 0.4, dir=(1, 0, 0))
 refs["ref_fan"] = kbox(FX - FH, FX + FH, YF - g("FAN_T"), YF, FZ - FH, FZ + FH).cut(ycyl(FX, YF - g("FAN_T") - 1, YF + 1, FZ, FR))
 tops = {}
-for name, x0, w, d, hgt, holes in BOARDS:
-    top_z = Z_BOARD + 1.6 + hgt
+for name, x0, w, d, hgt, holes, z0, yR in BOARDS:
+    zb = z0 + g("SO_H")
+    top_z = zb + 1.6 + hgt
     tops[name] = top_z
     refs[{"파이": "ref_pi", "RAK 보드": "ref_rak"}.get(name, "ref_buck")] = \
-        Pos(x0 + w / 2, PI_Y_REAR - d / 2, (Z_BOARD + top_z) / 2) * Box(w, d, top_z - Z_BOARD)
+        Pos(x0 + w / 2, yR - d / 2, (zb + top_z) / 2) * Box(w, d, top_z - zb)
 
 # ---------------- checks ----------------
 s_lo, s_hi = S0 - RW - 1, S1 + RW + 1
 n_back = T + MT + LT + g("MON_BACK_CLR")
-for name, x0, w, d, hgt, holes in BOARDS:
-    yf, yb = PI_Y_REAR - d, PI_Y_REAR
-    for (y, z) in ((yf, tops[name]), (yb, tops[name]), (yf, Z_BOARD)):
+for name, x0, w, d, hgt, holes, z0, yR in BOARDS:
+    yf, yb = yR - d, yR
+    for (y, z) in ((yf, tops[name]), (yb, tops[name]), (yf, z0 + g("SO_H"))):
         s_, n_ = SN(y, z)
         if s_lo < s_ < s_hi and n_ < n_back:
             warn.append(f"{name} 모서리(Y {y:.1f}, Z {z:.1f})가 모니터 뒤 {g('MON_BACK_CLR')}mm 플러그 자리에 들어감")
@@ -694,10 +709,8 @@ for name, x0, w, d, hgt, holes in BOARDS:
     for b in BOLTS:
         if x0 < TTk + 1 and yf - 6 < b[0] < yb + 6 and b[1] < tops[name] + 6:
             warn.append(f"{name} 이 탭과 가까움")
-for name, x0, w, d, hgt, holes in BOARDS:
-    if x0 < mx1 + ML and mx0 - ML < x0 + w and tops[name] > mz0 - ML - 0.5:
-        warn.append(f"{name} 이 커넥터 모듈(테두리·받침)과 겹침")
-    if x0 < FAN_BOX[3] and FAN_BOX[0] < x0 + w and FAN_BOX[1] < PI_Y_REAR and FAN_BOX[2] < tops[name]:
+for name, x0, w, d, hgt, holes, z0, yR in BOARDS:
+    if x0 < FAN_BOX[3] and FAN_BOX[0] < x0 + w and FAN_BOX[1] < yR and FAN_BOX[2] < tops[name]:
         warn.append(f"{name} 이 팬 자리와 겹침")
 for i in range(len(BOARDS)):
     for j in range(i + 1, len(BOARDS)):
@@ -705,17 +718,17 @@ for i in range(len(BOARDS)):
         if a[1] < b[1] + b[2] + 2 and b[1] < a[1] + a[2] + 2:
             warn.append(f"{a[0]} 과 {b[0]} 이 X 로 겹침")
 
-PARTS = {"Front": front, "Shield": shield, "Bottom": bottom, "Top": top, "Rear": rear, "RearMod": rear_mod, "FrameL": frame_l, "FrameR": frame_r}
+PARTS = {"Front": front, "Shield": shield, "Bottom": bottom, "Top": top, "Rear": rear, "RearMod": rear_mod, "Deck": deck, "FrameL": frame_l, "FrameR": frame_r}
 MAIN = {"Front": SEG["front"], "Shield": SEG["front"], "Bottom": SEG["bottom"], "Top": SEG["top"], "Rear": SEG["rear"], "RearMod": SEG["rear"]}
 
 
 def print_pose(name, shp):
-    """rotate a part so its outer face lies on the bed (the connector module: its flange)"""
+    """rotate a part so its outer face lies on the bed"""
     if name in MAIN:
         _, e, nrm, *_ = seg_frame(MAIN[name])
         ang = -90 - math.degrees(math.atan2(-nrm[1], -nrm[0]))
-        shp = shp.rotate(Axis.X, ang + (180 if name == "RearMod" else 0))   # module prints flange-down (no supports)
-    else:
+        shp = shp.rotate(Axis.X, ang)
+    elif name != "Deck":   # the deck already lies on its underside
         shp = shp.rotate(Axis.Y, -90 if name == "FrameL" else 90)
     bb = shp.bounding_box()
     return Pos(-(bb.min.X + bb.max.X) / 2, -(bb.min.Y + bb.max.Y) / 2, -bb.min.Z) * shp

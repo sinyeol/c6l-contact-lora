@@ -4,12 +4,16 @@
 // 좌표: X = 폭(앞에서 볼 때 왼→오, 0..W_IN 이 안쪽), Y = 깊이(앞→뒤), Z = 높이. 옆모습 2D 점은 [Y, Z].
 // 기본값은 case-rx/params.json 과 같아야 한다(node case/check-rx.mjs 가 비교). 배열 값(보드 구멍·탭·리브 위치)은 아래 상수.
 const PI_HOLES = [[23.5, 3.5], [81.5, 3.5], [23.5, 52.5], [81.5, 52.5]];   // HDMI 가 뒤를 보면 USB-A·이더넷은 왼쪽(X 작은 쪽), 구멍은 오른쪽 끝에서 3.5
-const RAK_HOLES = [[4, 4], [36, 4], [4, 52], [36, 52]];         // [추정] 실측 전 — 세로로 눕혀(폭 40 · 깊이 56) 파이 왼쪽 플러그 자리를 비움
+const RAK_HOLES = [[4, 4], [52, 4], [4, 36], [52, 36]];         // [추정] 실측 전 — 가로로 눕혀(폭 56 · 깊이 40) 보드 선반에 올림
 const BUCK_HOLES = [[3, 3], [22, 3], [3, 37], [22, 37]];        // [추정] 실측 전 — 세로로 세움(폭 25·깊이 40)
 const TABS_W = { bottom: [0.15, 0.85], rear: [0.2, 0.8], top: [0.2, 0.8], front_s: [22, 114] };   // 판 곧은 구간의 비율(앞판은 s mm)
 const RIBS_W = { top: [0.35, 0.65] };   // 긴 리브 자리(판 곧은 구간의 비율). 앞·바닥·뒷판은 꺾인 모서리·레일이 훨씬 단단해 리브를 뺐다(사용자, 2026-12-29)
 // 뒷판 팬 자리: 팬 크기, 나사 간격, 두께, 팬 앞 구멍 간격
 const FAN = { FAN_W: 40, FAN_PITCH: 32, FAN_T: 10, FAN_GP: 4.2 };
+// 단자함: 벽 두께, 단자 판이 끼는 홈 깊이·틈, 선반 나사 통과 구멍(M2.5)
+const TB = { TB_WALL: 6, TB_SLOT: 2, TB_FIT: 0.2, DECK_CLR: 2.8 };
+// 위판 안쪽 안테나 자리(리브 두 줄 사이): X 위치, 케이블 타이 구멍 폭·높이(타이 4.8 이하), 블록 길이, 안테나 막대 지름·길이 [추정]
+const ANT = { TIE_XS: [60, 120, 180], TIE_W: 5.2, TIE_H: 2.2, TIE_L: 10, ANT_D: 10, ANT_L: 110 };
 const KO = { bottom: '바닥판', rear: '뒷판', top: '위판' };
 const ARC_N = 10, BED_R = 1, SINK = 0.5;   // 탭·리브를 판 안쪽 면에 SINK 만큼 묻는다 — 면끼리 맞닿기만 하면 합쳐지지 않고 떠 있는 조각이 된다(2026-12-17 발견)
 export const BED = 256;   // 뱀부랩 X1C
@@ -69,32 +73,36 @@ export const DEFS = [
   ['보드 (바닥판)', 'SO_D', '기둥 지름', 4, 9, 0.5, 'mm', 6],
   ['보드 (바닥판)', 'SO_H', '기둥 높이', 2, 12, 0.5, 'mm', 5],
   ['보드 (바닥판)', 'SO_HOLE', '기둥 구멍 (M2.5 셀프탭)', 1.6, 3, 0.05, 'mm', 2.2],
-  ['보드 (바닥판)', 'PI_REAR_GAP', '보드 뒤 끝 ~ 뒷판 안쪽 (파이 뒤 micro HDMI 플러그 자리)', 0, 30, 0.5, 'mm', 10],
+  ['보드 (바닥판)', 'PI_REAR_GAP', '파이 뒤 끝 ~ 뒷판 안쪽 (파이 뒤 micro HDMI 플러그 자리)', 0, 30, 0.5, 'mm', 10],
   ['보드 (바닥판)', 'PI_X', '파이 왼쪽 끝 X', 0, 200, 0.5, 'mm', 143],
   ['보드 (바닥판)', 'PI_USB_CLR', '파이 왼쪽(USB-A·이더넷) 플러그 여유', 0, 80, 1, 'mm', 60],
   ['보드 (바닥판)', 'PI_W', '파이 폭 X', 60, 100, 0.5, 'mm', 85],
   ['보드 (바닥판)', 'PI_D', '파이 깊이 Y', 40, 70, 0.5, 'mm', 56],
   ['보드 (바닥판)', 'PI_H_ABOVE', '파이 부품 높이 (보드 위)', 5, 40, 0.5, 'mm', 20],
-  ['보드 (바닥판)', 'RAK_X', 'RAK 보드 왼쪽 끝 X', 0, 200, 0.5, 'mm', 43],
-  ['보드 (바닥판)', 'RAK_W', 'RAK 보드 폭 X [추정]', 30, 90, 0.5, 'mm', 40],
-  ['보드 (바닥판)', 'RAK_D', 'RAK 보드 깊이 Y [추정]', 20, 70, 0.5, 'mm', 56],
-  ['보드 (바닥판)', 'RAK_H_ABOVE', 'RAK 부품 높이 [추정]', 3, 30, 0.5, 'mm', 12],
-  ['보드 (바닥판)', 'BUCK_X', '12V→5V 변환기 왼쪽 끝 X', 0, 200, 0.5, 'mm', 15],
-  ['보드 (바닥판)', 'BUCK_W', '변환기 폭 X [추정]', 20, 70, 0.5, 'mm', 25],
-  ['보드 (바닥판)', 'BUCK_D', '변환기 깊이 Y [추정]', 15, 50, 0.5, 'mm', 40],
-  ['보드 (바닥판)', 'BUCK_H_ABOVE', '변환기 부품 높이 [추정]', 3, 30, 0.5, 'mm', 14],
-  ['뒷판 단자', 'USBC_X', 'USB-C 중심 X', 10, 230, 0.5, 'mm', 38],
-  ['뒷판 단자', 'USBC_Z', 'USB-C 중심 높이 Z', 5, 90, 0.5, 'mm', 43],
-  ['뒷판 단자', 'USBC_HOLE_W', 'USB-C 구멍 폭', 8, 14, 0.1, 'mm', 9.4],
-  ['뒷판 단자', 'USBC_HOLE_H', 'USB-C 구멍 높이', 3, 7, 0.1, 'mm', 3.6],
-  ['뒷판 단자', 'USBC_SCREW_PITCH_GUESS', 'USB-C 나사 간격 [추정]', 12, 30, 0.5, 'mm', 20],
-  ['뒷판 단자', 'USBC_SCREW_D', 'USB-C 나사 구멍', 2, 4, 0.1, 'mm', 3.2],
-  ['뒷판 단자', 'DC_X', '12V DC 잭 중심 X', 10, 230, 0.5, 'mm', 66],
-  ['뒷판 단자', 'DC_Z', '12V DC 잭 중심 높이 Z', 5, 90, 0.5, 'mm', 43],
-  ['뒷판 단자', 'DC_D', 'DC 잭 구멍 지름', 5, 14, 0.1, 'mm', 8.2],
-  ['뒷판 단자', 'SMA_X', 'SMA 안테나 중심 X', 10, 230, 0.5, 'mm', 94],
-  ['뒷판 단자', 'SMA_Z', 'SMA 중심 높이 Z', 5, 90, 0.5, 'mm', 43],
-  ['뒷판 단자', 'SMA_D', 'SMA 구멍 지름', 5, 9, 0.1, 'mm', 6.6],
+  ['보드 (선반)', 'RAK_X', 'RAK 보드 왼쪽 끝 X', 0, 200, 0.5, 'mm', 17],
+  ['보드 (선반)', 'RAK_W', 'RAK 보드 폭 X [추정]', 30, 90, 0.5, 'mm', 56],
+  ['보드 (선반)', 'RAK_D', 'RAK 보드 깊이 Y [추정]', 20, 70, 0.5, 'mm', 40],
+  ['보드 (선반)', 'RAK_H_ABOVE', 'RAK 부품 높이 [추정]', 3, 30, 0.5, 'mm', 12],
+  ['보드 (선반)', 'BUCK_X', '12V→5V 변환기 왼쪽 끝 X', 0, 200, 0.5, 'mm', 78],
+  ['보드 (선반)', 'BUCK_W', '변환기 폭 X [추정]', 20, 70, 0.5, 'mm', 25],
+  ['보드 (선반)', 'BUCK_D', '변환기 깊이 Y [추정]', 15, 50, 0.5, 'mm', 40],
+  ['보드 (선반)', 'BUCK_H_ABOVE', '변환기 부품 높이 [추정]', 3, 30, 0.5, 'mm', 14],
+  ['보드 (선반)', 'DECK_T', '선반 두께', 2, 5, 0.1, 'mm', 3],
+  ['보드 (선반)', 'DECK_GAP', '선반 보드 뒤 끝 ~ 뒷판 안쪽', 3.5, 20, 0.5, 'mm', 4],
+  ['단자함', 'TB_X0', '함 왼쪽 끝 X (벽 바깥)', 14, 180, 0.5, 'mm', 14],
+  ['단자함', 'TB_W', '함 안쪽 폭 X (= 뒷판 창 폭)', 36, 120, 0.5, 'mm', 49],
+  ['단자함', 'TB_H', '함 안쪽 높이 Z', 20, 40, 0.5, 'mm', 28],
+  ['단자함', 'TB_DEPTH', '뒷판 바깥면 ~ 단자 판 (플러그가 들어가는 깊이)', 10, 50, 0.5, 'mm', 40],
+  ['단자함', 'TB_PT', '단자 판 두께 (단자 너트가 물리게 3 이하)', 1.5, 3, 0.1, 'mm', 2],
+  ['단자 판', 'USBC_X', 'USB-C 중심 X', 10, 230, 0.5, 'mm', 34.5],
+  ['단자 판', 'USBC_Z', 'USB-C 중심 높이 Z', 5, 90, 0.5, 'mm', 18],
+  ['단자 판', 'USBC_HOLE_W', 'USB-C 구멍 폭', 8, 14, 0.1, 'mm', 9.4],
+  ['단자 판', 'USBC_HOLE_H', 'USB-C 구멍 높이', 3, 7, 0.1, 'mm', 3.6],
+  ['단자 판', 'USBC_SCREW_PITCH_GUESS', 'USB-C 나사 간격 [추정]', 12, 30, 0.5, 'mm', 20],
+  ['단자 판', 'USBC_SCREW_D', 'USB-C 나사 구멍', 2, 4, 0.1, 'mm', 3.2],
+  ['단자 판', 'DC_X', '12V DC 잭 중심 X', 10, 230, 0.5, 'mm', 57.5],
+  ['단자 판', 'DC_Z', '12V DC 잭 중심 높이 Z', 5, 90, 0.5, 'mm', 18],
+  ['단자 판', 'DC_D', 'DC 잭 구멍 지름', 5, 14, 0.1, 'mm', 8.2],
   ['판 겹침·볼트', 'LAP_L', '이음 겹침판 길이 (이음선에서 옆 판 쪽으로)', 8, 25, 0.5, 'mm', 14],
   ['판 겹침·볼트', 'LAP_T', '겹침판 두께', 1.2, 3, 0.1, 'mm', 2],
   ['판 겹침·볼트', 'LAP_FIT', '겹침판 ~ 옆 판 틈', 0, 0.5, 0.05, 'mm', 0.2],
@@ -106,17 +114,6 @@ export const DEFS = [
   ['판 겹침·볼트', 'LAP_BOLT_X1', '이음 볼트 X ②', 120, 220, 0.5, 'mm', 160],
   ['판 겹침·볼트', 'LAP_RB_X0', '바닥·뒤 이음 볼트 X ①', 20, 220, 0.5, 'mm', 80],
   ['판 겹침·볼트', 'LAP_RB_X1', '바닥·뒤 이음 볼트 X ②', 20, 220, 0.5, 'mm', 160],
-  ['커넥터 모듈', 'RMOD_X0', '뒷판 창 왼쪽 끝 X', 5, 200, 0.5, 'mm', 22],
-  ['커넥터 모듈', 'RMOD_W', '뒷판 창 폭 X', 20, 200, 0.5, 'mm', 84],
-  ['커넥터 모듈', 'RMOD_Z0', '뒷판 창 아래 끝 Z', 5, 70, 0.5, 'mm', 32],
-  ['커넥터 모듈', 'RMOD_H', '뒷판 창 높이 Z', 10, 60, 0.5, 'mm', 22],
-  ['커넥터 모듈', 'RMOD_LIP', '모듈 테두리 (창 밖으로 겹침)', 5, 12, 0.5, 'mm', 7],
-  ['커넥터 모듈', 'RMOD_FL_T', '단자가 붙는 판·테두리 두께 (단자 너트가 물리게 3 이하)', 1.5, 4, 0.1, 'mm', 2],
-  ['커넥터 모듈', 'RMOD_RIM', '모듈 둘레 벽 두께 (판이 안 휘게)', 1.5, 4, 0.1, 'mm', 2],
-  ['커넥터 모듈', 'RMOD_FIT', '모듈 ~ 창 틈 (한쪽)', 0, 0.6, 0.05, 'mm', 0.2],
-  ['커넥터 모듈', 'RMOD_PAD_H', '뒷판 안쪽 받침 두께 (모듈 테두리가 앉는 자리, 나사 물림 = 뒷판 + 받침)', 1, 8, 0.5, 'mm', 3],
-  ['커넥터 모듈', 'RMOD_PILOT', '받침 나사 구멍 (M2.5 셀프탭, 바깥은 막힘)', 1.6, 3, 0.05, 'mm', 2.2],
-  ['커넥터 모듈', 'RMOD_CLR', '모듈 테두리 나사 통과 구멍', 2.6, 3.4, 0.05, 'mm', 2.8],
   ['뒷판 팬 자리', 'FAN_X', '팬 중심 X', 30, 210, 0.5, 'mm', 201],
   ['뒷판 팬 자리', 'FAN_Z', '팬 중심 높이 Z', 35, 60, 0.5, 'mm', 51],
   ['뒷판 팬 자리', 'FAN_PAD_H', '받침 두께 (팬이 앉는 자리, 인서트 물림 = 뒷판 + 받침)', 2, 6, 0.5, 'mm', 3],
@@ -129,7 +126,7 @@ export const DEFS = [
 ];
 export const defaults = () => Object.fromEntries(DEFS.map(d => [d[1], d[7]]));
 // 브라우저 저장값: 기본값과 다른 것만 둔다(v2). v1 은 값 전체를 저장해서 그 뒤 고친 기본값이 화면에 안 나왔다 → v1 에 남은 옛 기본값(2026-12-29 이전)은 버린다.
-const OLD_DEFAULTS = { MON_H: [65], MON_T: [13.5], MON_BZ_L: [3], MON_BZ_R: [8], MON_BZ_TB: [4], MON_S0: [32.5, 34], WIN_M: [0.8], MON_BACK_CLR: [15], STOP_FIT: [0.3], FRONT_GRILLE_S0: [12], FRONT_GRILLE_S1: [24], REAR_GRILLE_Z0: [62], REAR_GRILLE_Z1: [70], SHIELD_GAP: [6], SHIELD_OV: [1.5], SO_H: [4], PI_REAR_GAP: [4], PI_X: [164, 142], PI_USB_CLR: [40], PI_W: [56], PI_D: [85], PI_H_ABOVE: [16], RAK_X: [60, 58], RAK_W: [60], RAK_D: [40], BUCK_X: [8], BUCK_W: [40], BUCK_D: [25], USBC_X: [30], USBC_Z: [24], DC_X: [58], DC_Z: [24], SMA_X: [86, 205], SMA_Z: [52], LAP_RB_X0: [124], LAP_RB_X1: [136], RMOD_X0: [14] };
+const OLD_DEFAULTS = { MON_H: [65], MON_T: [13.5], MON_BZ_L: [3], MON_BZ_R: [8], MON_BZ_TB: [4], MON_S0: [32.5, 34], WIN_M: [0.8], MON_BACK_CLR: [15], STOP_FIT: [0.3], FRONT_GRILLE_S0: [12], FRONT_GRILLE_S1: [24], REAR_GRILLE_Z0: [62], REAR_GRILLE_Z1: [70], SHIELD_GAP: [6], SHIELD_OV: [1.5], SO_H: [4], PI_REAR_GAP: [4], PI_X: [164, 142], PI_USB_CLR: [40], PI_W: [56], PI_D: [85], PI_H_ABOVE: [16], RAK_X: [60, 58, 43], RAK_W: [60, 40], RAK_D: [56], BUCK_X: [8, 15], BUCK_W: [40], BUCK_D: [25], USBC_X: [30, 38], USBC_Z: [24, 43], DC_X: [58, 66], DC_Z: [24, 43], LAP_RB_X0: [124], LAP_RB_X1: [136] };
 export const changedOnly = P => { const D = defaults(); return Object.fromEntries(Object.entries(P).filter(([k, v]) => v !== D[k])); };
 export const storedParams = (v2, v1) => v2 ?? Object.fromEntries(Object.entries(v1 ?? {}).filter(([k, v]) => !OLD_DEFAULTS[k]?.includes(v)));
 
@@ -144,7 +141,7 @@ const quad = (c, e, n, a, b) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]
 const at3 = (x, [y, z]) => [x, y, z];
 
 export const FPCA_CLR = 10;   // 내부 안테나 ~ 금속(모니터·보드) 최소 거리 — 이보다 가까우면 공진이 밀리고 이득이 준다 [추정 기준]
-export const PART_NAMES = { Front: '앞판', Shield: '앞 그릴 가림판', Bottom: '바닥판', Top: '위판', Rear: '뒷판', RearMod: '커넥터 모듈', FrameL: '왼쪽 프레임', FrameR: '오른쪽 프레임' };
+export const PART_NAMES = { Front: '앞판', Shield: '앞 그릴 가림판', Bottom: '바닥판', Top: '위판', Rear: '뒷판', RearMod: '단자 판', Deck: '보드 선반', FrameL: '왼쪽 프레임', FrameR: '오른쪽 프레임' };
 
 export function model(P) {
   const warn = [], W = (t, lv = 'warn') => warn.push([lv, t]);
@@ -273,11 +270,14 @@ export function model(P) {
   }), ...gussetWebs(name).map(w => ({ t: 'hull', pts: [[0, 0], [0, 1], [1, 0]].flatMap(([t, hf]) => [-GT / 2, GT / 2].map(d => webPt(w, t, hf, d))) }))];
   if (GL > 0 && TL - 2 * GT < P.INSERT_HOLE + 3) W(`거싯 사이(${(TL - 2 * GT).toFixed(1)}mm)가 좁아 인서트를 박기 어려움`);
 
-  // ---- 바닥판 보드 ----
-  const Z_FLOOR = T, Z_BOARD = Z_FLOOR + P.SO_H, PI_Y_REAR = REAR_IN - P.PI_REAR_GAP;
-  const BOARDS = [['파이', P.PI_X, P.PI_W, P.PI_D, P.PI_H_ABOVE, PI_HOLES, 'REF_pi'],
-    ['RAK 보드', P.RAK_X, P.RAK_W, P.RAK_D, P.RAK_H_ABOVE, RAK_HOLES, 'REF_rak'],
-    ['12V→5V 변환기', P.BUCK_X, P.BUCK_W, P.BUCK_D, P.BUCK_H_ABOVE, BUCK_HOLES, 'REF_buck']];
+  // ---- 단자함 + 보드 ----
+  // 단자를 뒷판에서 TB_DEPTH 만큼 안으로 넣어 꽂은 플러그가 뒷판 밖으로 안 나온다(사용자, 2026-12-29). 바닥판의 벽 2장 사이 홈에 단자 판을 위에서 끼우고, 보드 선반이 뚜껑이 되어 판을 눌러 잡는다 — 판만 빼서 너트를 조인다
+  const Z_FLOOR = T, PI_Y_REAR = REAR_IN - P.PI_REAR_GAP, { TB_WALL: TW, TB_SLOT: TS, TB_FIT: TF } = TB;
+  const tx0 = P.TB_X0, ti0 = tx0 + TW, ti1 = ti0 + P.TB_W, tx1 = ti1 + TW, tzc = Z_FLOOR + P.TB_H, py1 = P3[0] - P.TB_DEPTH, py0 = py1 - P.TB_PT;   // 벽 바깥·안쪽 X, 천장 Z, 단자 판 바깥·안쪽 면 Y
+  const zDk = tzc + P.DECK_T, yDk = REAR_IN - P.DECK_GAP, dkS = Math.min(yDk - Math.max(P.RAK_D, P.BUCK_D) - 3, py0 - TF - 3.5), dky0 = dkS - 3.5, dky1 = REAR_IN - 0.2, dkx1 = Math.max(tx1, P.RAK_X + P.RAK_W + 2, P.BUCK_X + P.BUCK_W + 2);   // dkS: 선반 나사 Y(보드 앞)
+  const BOARDS = [['파이', P.PI_X, P.PI_W, P.PI_D, P.PI_H_ABOVE, PI_HOLES, 'REF_pi', Z_FLOOR, PI_Y_REAR],
+    ['RAK 보드', P.RAK_X, P.RAK_W, P.RAK_D, P.RAK_H_ABOVE, RAK_HOLES, 'REF_rak', zDk, yDk],
+    ['12V→5V 변환기', P.BUCK_X, P.BUCK_W, P.BUCK_D, P.BUCK_H_ABOVE, BUCK_HOLES, 'REF_buck', zDk, yDk]];
 
   // ---- 판 이음 겹침판 + 볼트 2개씩 (사용자, 2026-12-17) ----
   // 판 A 가 이음선 너머로 얇은 판(LAP_T)을 뻗어 옆 판 B 의 안쪽 면에 겹친다 → 틈으로 안이 안 보임. 겹침판 안쪽에 인서트 보스, B 바깥에서 M3 접시머리 볼트.
@@ -304,7 +304,7 @@ export function model(P) {
   const LX0 = TTk + Math.max(GL, 0) + 1, LX1 = WIN - LX0;
   const SEAMS = [
     { nm: '앞·바닥', A: 'front', B: 'bottom', u: off(0) + KA - 1, dir: 1, xs: [P.LAP_BOLT_X0, P.LAP_BOLT_X1] },
-    { nm: '바닥·뒤', A: 'bottom', B: 'rear', u: off(1) + KA - 1, dir: 1, xs: [P.LAP_RB_X0, P.LAP_RB_X1] },
+    { nm: '바닥·뒤', A: 'bottom', B: 'rear', u: off(1) + KA - 1, dir: 1, xs: [P.LAP_RB_X0, P.LAP_RB_X1], gap: [tx0 - 0.5, tx1 + 0.5] },   // 단자함 자리는 겹침판을 비운다(함 벽이 대신 막음)
     { nm: '뒤·위', A: 'rear', B: 'top', u: off(2) + KA - 1, dir: 1, xs: [P.LAP_BOLT_X0, P.LAP_BOLT_X1] },
     { nm: '앞·위', A: 'front', B: 'top', u: wrapU, dir: -1, xs: [P.LAP_BOLT_X0, P.LAP_BOLT_X1] }];
   const lapAdd = { front: [], bottom: [], rear: [], top: [] }, lapCut = { front: [], bottom: [], rear: [], top: [] }, topKeep = [];
@@ -314,7 +314,8 @@ export function model(P) {
   for (const sm of SEAMS) {
     const Ct = contour(rTop), uEnd = advance(Ct, sm.u, P.LAP_L, sm.dir), uRoot = advance(Ct, sm.u, LAPR, -sm.dir);
     const tongue = band(rBot, rTop, uRoot, uEnd, sm.dir), root = band(rTop - 0.3, RI + SINK, advance(Ct, uRoot, SINK, -sm.dir), sm.u, sm.dir);   // 뿌리는 SINK 먼저 시작해야 겹침판 첫머리가 판에서 안 뜬다
-    lapAdd[sm.A].push(prism(tongue, LX0, LX1), prism(root, LX0, LX1));
+    const spans = (sm.gap ? [[LX0, sm.gap[0]], [sm.gap[1], LX1]] : [[LX0, LX1]]).filter(([a, b]) => b - a > 5);
+    for (const [a, b] of spans) lapAdd[sm.A].push(prism(tongue, a, b), prism(root, a, b));
     lapPolys.push(tongue, root);
     const ub = advance(Ct, sm.u, P.LAP_BOLT_OFF, sm.dir), Ci = contour(RI), i = Math.floor(ub), a = Ci[((i % NC) + NC) % NC], b = Ci[(((i + 1) % NC) + NC) % NC];
     const tv = unit([b[0] - a[0], b[1] - a[1]]), nrm = [-tv[1], tv[0]], p0 = cpt(Ci, ub), Pn = d => [p0[0] + nrm[0] * d, p0[1] + nrm[1] * d];
@@ -325,14 +326,14 @@ export function model(P) {
       topKeep.push(lbox(SEG.top, LX0 - RK, LX1 + RK, at(SEG.top, (k0 + k1) / 2, (h0 + h1) / 2), k1 - k0, h1 - h0));
     }
     for (const x of sm.xs) {
-      if (x - P.LAP_BOSS_D / 2 < LX0 || x + P.LAP_BOSS_D / 2 > LX1) W(`${sm.nm} 이음 볼트(X ${x})가 겹침판 밖`);
+      if (!spans.some(([a, b]) => a <= x - P.LAP_BOSS_D / 2 && x + P.LAP_BOSS_D / 2 <= b)) W(`${sm.nm} 이음 볼트(X ${x})가 겹침판 밖`);
       lapAdd[sm.A].push(cyl(at3(x, Pn(LF + LT_ - 0.5)), at3(x, tip), P.LAP_BOSS_D / 2));
       lapCut[sm.A].push(cyl(at3(x, Pn(LF - 0.2)), at3(x, Pn(LF + LT_ + LBH + 0.2)), P.INSERT_HOLE / 2));
       lapCut[sm.B].push(cyl(at3(x, Pn(-T - 0.5)), at3(x, Pn(LF + 0.1)), P.SCREW_CLR / 2), { t: 'cyl', a: at3(x, Pn(-T - 0.01)), b: at3(x, Pn(-T + csd)), r1: P.LAP_CSK_D / 2, r2: P.SCREW_CLR / 2 });
       lapBolts.push([sm.nm, x, p0, nrm]);
       for (const d of [LF, LF + LT_ + LBH]) for (const dx of [-1, 1]) lapPts.push([sm.nm, x + dx * P.LAP_BOSS_D / 2, Pn(d)]);
     }
-    for (const p of tongue) for (const x of [LX0, (LX0 + LX1) / 2, LX1]) lapPts.push([sm.nm, x, p]);
+    for (const p of tongue) for (const [a, b] of spans) for (const x of [a, (a + b) / 2, b]) lapPts.push([sm.nm, x, p]);
   }
 
   const RT = P.RIB_T, RH = P.RIB_H, RX0 = TTk + 1.5, RX1 = WIN - TTk - 1.5;
@@ -383,29 +384,30 @@ export function model(P) {
   // 바닥판
   const kb = SEG.bottom;
   const bParts = [panelBase([kb]), ...tabSolids('bottom'), ...lapAdd.bottom];
-  for (const [name, x0, , , , holes] of BOARDS) {
+  const dkParts = [box(tx0, dky0, tzc, dkx1, dky1, zDk)];
+  for (const [name, x0, , , , holes, , z0, yR] of BOARDS) {
     for (const [hx, hy] of holes) {
-      const x = x0 + hx, y = PI_Y_REAR - hy;
-      bParts.push(sub(cyl([x, y, Z_FLOOR - 0.5], [x, y, Z_FLOOR + P.SO_H], P.SO_D / 2), cyl([x, y, Z_FLOOR - 0.5], [x, y, Z_FLOOR + P.SO_H + 0.5], P.SO_HOLE / 2)));
-      if (!(TTk + 2 < x && x < WIN - TTk - 2)) W(`${name} 기둥(X ${x.toFixed(1)})이 판 끝 탭과 가까움`);
+      const x = x0 + hx, y = yR - hy;
+      (z0 === Z_FLOOR ? bParts : dkParts).push(sub(cyl([x, y, z0 - 0.5], [x, y, z0 + P.SO_H], P.SO_D / 2), cyl([x, y, z0 - 0.5], [x, y, z0 + P.SO_H + 0.5], P.SO_HOLE / 2)));
+      if (z0 === Z_FLOOR ? !(TTk + 2 < x && x < WIN - TTk - 2) : !(tx0 + P.SO_D / 2 <= x && x <= dkx1 - P.SO_D / 2)) W(`${name} 기둥(X ${x.toFixed(1)})이 ${z0 === Z_FLOOR ? '판 끝 탭과 가까움' : '선반 밖'}`);
     }
   }
-  const bottom = sub(add(...bParts), ...lapCut.bottom);
+  // 단자함 벽(앞 끝은 선반 나사 자리까지) + 단자 판 홈(벽 안쪽·바닥 1mm)
+  const dkScrews = [tx0 + TW / 2, tx1 - TW / 2];
+  bParts.push(box(tx0, dky0, Z_FLOOR - SINK, ti0, dky1, tzc), box(ti1, dky0, Z_FLOOR - SINK, tx1, dky1, tzc));
+  const bottom = sub(add(...bParts), box(ti0 - TS, py0 - TF / 2, Z_FLOOR - 1, ti1 + TS, py1 + TF / 2, tzc + 1),
+    ...dkScrews.map(x => cyl([x, dkS, tzc - 8], [x, dkS, tzc + 1], P.SO_HOLE / 2)), ...lapCut.bottom);
+  const deck = sub(add(...dkParts), ...dkScrews.map(x => cyl([x, dkS, tzc - 1], [x, dkS, zDk + 1], TB.DECK_CLR / 2)));
 
-  // 뒷판
-  // 뒷판(창 + 안쪽 받침) + 커넥터 모듈(창에 끼는 둘레 벽 + 안쪽 테두리와 한 판인 얇은 단자 판) — 단자를 바꿀 땐 모듈만 다시 뽑는다(사용자, 2026-12-17)
-  // 서포트 없이(사용자, 2026-12-21 "구조 바꿔줘"): 모듈은 테두리를 베드에 대고 뽑는다. 나사 기둥은 모듈에서 빼고, 뒷판 안쪽 받침(RMOD_PAD_H)에 막힌 구멍을 내 안쪽에서 테두리를 지나 조인다 — 바깥에 나사가 안 보인다
-  const kr = SEG.rear, { w0: rw0, w1: rw1 } = segFrame(kr), MFT = P.RMOD_FL_T, MPH = P.RMOD_PAD_H, YI = REAR_IN - MPH, yr0 = YI - MFT - 0.5, yr1 = P3[0] + 0.5;
-  const mx0 = P.RMOD_X0, mx1 = mx0 + P.RMOD_W, mz0 = P.RMOD_Z0, mz1 = mz0 + P.RMOD_H, ML = P.RMOD_LIP, MF = P.RMOD_FIT, MR = MF + P.RMOD_RIM;
-  const mScrews = [[mx0 - ML / 2, mz0 - ML / 2], [mx1 + ML / 2, mz0 - ML / 2], [mx0 - ML / 2, mz1 + ML / 2], [mx1 + ML / 2, mz1 + ML / 2]];
+  // 뒷판: 단자함 창(아래 끝까지 트임) + 선반 뒤 끝을 누르는 턱. 단자를 바꿀 땐 단자 판만 다시 뽑는다
+  const kr = SEG.rear, { w0: rw0, w1: rw1 } = segFrame(kr), yr0 = REAR_IN - 0.5, yr1 = P3[0] + 0.5, wz0 = at(kr, rw0)[1];
   const uw = P.USBC_HOLE_W, uh = P.USBC_HOLE_H;
-  const holesR = [['USB-C', P.USBC_X, P.USBC_Z, Math.max(uw, P.USBC_SCREW_PITCH_GUESS + P.USBC_SCREW_D) / 2, uh / 2],
-    ['12V DC', P.DC_X, P.DC_Z, P.DC_D / 2, P.DC_D / 2], ['SMA', P.SMA_X, P.SMA_Z, P.SMA_D / 2, P.SMA_D / 2]];
+  const holesR = [['USB-C', P.USBC_X, P.USBC_Z, Math.max(uw, P.USBC_SCREW_PITCH_GUESS + P.USBC_SCREW_D) / 2, uh / 2], ['12V DC', P.DC_X, P.DC_Z, P.DC_D / 2, P.DC_D / 2]];
   const gz0 = P.REAR_GRILLE_Z0, gz1 = P.REAR_GRILLE_Z1;
-  const cCuts = [box(P.USBC_X - uw / 2, yr0, P.USBC_Z - uh / 2, P.USBC_X + uw / 2, yr1, P.USBC_Z + uh / 2),
-    ...[-1, 1].map(dx => { const x = P.USBC_X + dx * P.USBC_SCREW_PITCH_GUESS / 2; return cyl([x, yr0, P.USBC_Z], [x, yr1, P.USBC_Z], P.USBC_SCREW_D / 2); }),
-    cyl([P.DC_X, yr0, P.DC_Z], [P.DC_X, yr1, P.DC_Z], P.DC_D / 2), cyl([P.SMA_X, yr0, P.SMA_Z], [P.SMA_X, yr1, P.SMA_Z], P.SMA_D / 2)];
-  const rCuts = [box(mx0, YI - 0.5, mz0, mx1, yr1, mz1), ...mScrews.map(([x, z]) => cyl([x, YI - 0.1, z], [x, P3[0] - 0.8, z], P.RMOD_PILOT / 2))];
+  const cCuts = [box(P.USBC_X - uw / 2, py0 - 0.5, P.USBC_Z - uh / 2, P.USBC_X + uw / 2, py1 + 0.5, P.USBC_Z + uh / 2),
+    ...[-1, 1].map(dx => { const x = P.USBC_X + dx * P.USBC_SCREW_PITCH_GUESS / 2; return cyl([x, py0 - 0.5, P.USBC_Z], [x, py1 + 0.5, P.USBC_Z], P.USBC_SCREW_D / 2); }),
+    cyl([P.DC_X, py0 - 0.5, P.DC_Z], [P.DC_X, py1 + 0.5, P.DC_Z], P.DC_D / 2)];
+  const rCuts = [box(ti0, REAR_IN - 1, 0, ti1, yr1, tzc)], ledge = [tx0 + 1, REAR_IN - 3, zDk + 0.2, dkx1 - 1, REAR_IN + 0.01, zDk + 2.2];
   // 팬 자리(사용자, 2026-12-29): 파이 위 뒷판에 40mm 팬을 안쪽에서 단다. 받침이 팬 테두리를 빙 둘러 막아 옆으로 새지 않고, 막힌 구멍에 인서트를 박아 바깥에 나사가 안 보인다. 팬이 없으면 그대로 환기 구멍
   const FX = P.FAN_X, FZ = P.FAN_Z, FH = FAN.FAN_W / 2, FR = FH - 1.25, YF = REAR_IN - P.FAN_PAD_H, fanBox = [FX - FH - 1, YF - FAN.FAN_T, FZ - FH - 1, FX + FH + 1, REAR_IN, FZ + FH + 1];
   const inFan = (x, z) => Math.max(Math.abs(x - FX), Math.abs(z - FZ)) < FH + 1 + gd / 2 + 0.5;   // 받침에 가려질 그릴 구멍은 뺀다
@@ -414,18 +416,13 @@ export function model(P) {
   for (let j = -fn_; j <= fn_; j++) for (let i = -fn_; i <= fn_; i++) { const dx = (i + (j & 1) / 2) * fp, dz = j * fp * Math.sqrt(3) / 2; if (hypot(dx, dz) + gd / 2 <= FR + 1e-6) { rCuts.push(cyl([FX + dx, YF - 0.5, FZ + dz], [FX + dx, yr1, FZ + dz], gd / 2)); cnt.fan++; } }
   rCuts.push(cyl([FX, YF - 0.5, FZ], [FX, REAR_IN, FZ], FR));
   for (const i of [-1, 1]) for (const j of [-1, 1]) { const x = FX + i * FAN.FAN_PITCH / 2, z = FZ + j * FAN.FAN_PITCH / 2; rCuts.push(cyl([x, YF - 0.1, z], [x, P3[0] - 0.8, z], P.INSERT_HOLE / 2)); }
-  const rear = sub(add(panelBase([kr]), box(mx0 - ML, YI, mz0 - ML, mx1 + ML, REAR_IN + 0.01, mz1 + ML), box(FX - FH - 1, YF, FZ - FH - 1, FX + FH + 1, REAR_IN + 0.01, FZ + FH + 1), ...tabSolids('rear'), ...lapAdd.rear), ...rCuts, ...lapCut.rear);
-  if (fanBox[0] < mx1 + ML + 1 && mx0 - ML - 1 < fanBox[3] && fanBox[2] < mz1 + ML + 1 && mz0 - ML - 1 < fanBox[5]) W('팬 자리가 커넥터 모듈과 겹침');
-  // 단자 자리는 바깥에서 파내 RMOD_FL_T 만 남긴다: 통짜 8mm 라 SMA·DC 잭 너트가 안 물렸다(사용자, 2026-12-29). 둘레 벽이 없으면 플러그를 꽂을 때 판이 휜다
-  const rearMod = sub(add(box(mx0 + MF, YI - MFT / 2, mz0 + MF, mx1 - MF, P3[0], mz1 - MF), box(mx0 - ML, YI - MFT, mz0 - ML, mx1 + ML, YI, mz1 + ML)),
-    ...mScrews.map(([x, z]) => cyl([x, YI - MFT - 0.1, z], [x, YI + 0.1, z], P.RMOD_CLR / 2)), box(mx0 + MR, YI, mz0 + MR, mx1 - MR, yr1, mz1 - MR), ...cCuts);
-  const rz0 = at(kr, rw0)[1], rz1 = at(kr, rw1)[1];
-  for (const [name, x, z, hx, hz] of holesR) if (!(mx0 + MR + 1.5 <= x - hx && x + hx <= mx1 - MR - 1.5 && mz0 + MR + 1.5 <= z - hz && z + hz <= mz1 - MR - 1.5)) W(`${name} 구멍이 커넥터 모듈의 얇은 단자 판 밖`);
-  if (!(rz0 + 0.5 <= mz0 - ML && mz1 + ML <= rz1 - 0.5)) W(`커넥터 모듈이 뒷판 곧은 부분(${rz0.toFixed(1)}–${rz1.toFixed(1)}) 밖`);
-  if (mx0 - ML < TTk + 1 || mx1 + ML > WIN - TTk - 1) W('커넥터 모듈이 판 끝 탭 자리에 걸림');
-  if (gz0 - gd / 2 - 1 < mz1 + ML && mz0 - ML < gz1 + gd / 2 + 1) W('커넥터 모듈이 뒤 그릴 줄과 겹침');
-  if (ML / 2 - P.RMOD_CLR / 2 < 1.5) W('모듈 테두리 나사 구멍 ~ 창 사이 벽이 1.5mm 보다 얇음');
-  if (T + MPH - 0.8 < 4) W(`모듈 나사가 뒷판에 ${(T + MPH - 0.8).toFixed(1)}mm 만 물림 (4mm 보다 짧음)`, 'info');
+  const rear = sub(add(panelBase([kr]), box(...ledge), box(FX - FH - 1, YF, FZ - FH - 1, FX + FH + 1, REAR_IN + 0.01, FZ + FH + 1), ...tabSolids('rear'), ...lapAdd.rear), ...rCuts, ...lapCut.rear);
+  const rearMod = sub(box(ti0 - TS + TF, py0, Z_FLOOR - 1 + TF, ti1 + TS - TF, py1, tzc - 0.15), ...cCuts);   // 평판 — 두꺼우면 너트가 안 물리고 벽이 있으면 너트를 못 돌린다(사용자, 2026-12-29)
+  const rz0 = wz0, rz1 = at(kr, rw1)[1];
+  for (const [name, x, z, hx, hz] of holesR) if (!(ti0 + 2.5 <= x - hx && x + hx <= ti1 - 2.5 && wz0 + 3 <= z - hz && z + hz <= tzc - 3)) W(`${name} 구멍이 단자함 벽·창 가장자리에 너무 가까움`);
+  if (tx0 < LX0 || tx1 > WIN - LX0) W('단자함이 판 끝 탭 자리에 걸림');
+  if (tx1 > P.PI_X - P.PI_USB_CLR) W(`단자함이 파이 왼쪽 USB-A·이더넷 플러그 자리(${P.PI_USB_CLR}mm)에 들어감`);
+  if (zDk + 2.2 > gz0 - gd / 2 - 1) W('선반을 누르는 턱이 뒤 그릴 줄과 겹침');
   for (let i = 0; i < holesR.length; i++) for (let j = i + 1; j < holesR.length; j++) {
     const [na, xa, za, ha, va] = holesR[i], [nb, xb, zb, hb, vb] = holesR[j];
     if (Math.abs(xa - xb) < ha + hb + 3 && Math.abs(za - zb) < va + vb + 3) W(`${na} 구멍과 ${nb} 구멍이 겹침`);
@@ -435,8 +432,14 @@ export function model(P) {
   // 위판
   const kt = SEG.top, { w0: tw0, w1: tw1 } = segFrame(kt);
   if (tw1 - tw0 < 21) W(`앞판이 윗면을 너무 많이 감쌈 — 위판 곧은 부분 ${(tw1 - tw0).toFixed(1)}mm`, 'error');
+  // 안테나 자리(사용자, 2026-12-29 "안테나는 내부에"): 리브 두 줄 사이를 블록으로 잇고, 판 바로 위로 케이블 타이 구멍을 뚫는다. 타이가 블록과 안테나를 함께 감는다
+  const wA = f => tw0 + (tw1 - tw0) * f, [wr0, wr1] = [wA(RIBS_W.top[0]), wA(RIBS_W.top.at(-1))], wm = (wr0 + wr1) / 2, antPt = at(kt, wm, RH - 1.5 + ANT.ANT_D / 2 + 1);   // 홈 반지름은 막대보다 1 크다
+  const antC = at(kt, wm, RH - 1.5 + ANT.ANT_D / 2);
   const top = sub(add(panelBase([kt], null, WRAP), ...tabSolids('top'), ...lapAdd.top,
-    ...RIBS_W.top.map(f => sub(lbox(kt, RX0, RX1, at(kt, tw0 + (tw1 - tw0) * f, (RH - SINK) / 2), RT, RH + SINK), ...topKeep))), ...lapCut.top);
+    ...RIBS_W.top.map(f => sub(lbox(kt, RX0, RX1, at(kt, wA(f), (RH - SINK) / 2), RT, RH + SINK), ...topKeep)),
+    ...ANT.TIE_XS.map(x => sub(lbox(kt, x - ANT.TIE_L / 2, x + ANT.TIE_L / 2, at(kt, wm, (RH - SINK) / 2), wr1 - wr0, RH + SINK), ...topKeep))),
+    ...ANT.TIE_XS.flatMap(x => [lbox(kt, x - ANT.TIE_W / 2, x + ANT.TIE_W / 2, at(kt, wm, ANT.TIE_H / 2), wr1 - wr0 + RT + 2, ANT.TIE_H), cyl(at3(x - ANT.TIE_L, antPt), at3(x + ANT.TIE_L, antPt), ANT.ANT_D / 2 + 1)]),
+    ...lapCut.top);
 
   // ---- 옆 프레임: face = 판 끝이 닿는 안쪽 면 X, sg = 바깥 방향 ----
   const FT = P.FRAME_T, FL = P.FRAME_LIP, FRAME_OUT = outline(FL);
@@ -463,21 +466,21 @@ export function model(P) {
   // ---- 참고 형상 ----
   const monC = F(sc, T + MT / 2);
   const refs = { REF_monitor: prism(quad(monC, U, V, P.MON_H, P.MON_T), MX0, MX1),
-    REF_antenna: cyl([P.SMA_X, P3[0] + 6, P.SMA_Z - 5], [P.SMA_X, P3[0] + 6, P.SMA_Z + 95], 5) };
+    REF_antenna: cyl(at3((ANT.TIE_XS[0] + ANT.TIE_XS[1] - ANT.ANT_L) / 2, antC), at3((ANT.TIE_XS[0] + ANT.TIE_XS[1] + ANT.ANT_L) / 2, antC), ANT.ANT_D / 2) };   // 왼쪽 두 자리에 — 파이에서 먼 쪽
   if (FA) refs.REF_fpc = prism(fpcPoly(0), -P.FPCA_DEPTH, -P.FPCA_DEPTH + 0.4);
   refs.REF_fan = sub(box(FX - FH, YF - FAN.FAN_T, FZ - FH, FX + FH, YF, FZ + FH), cyl([FX, YF - FAN.FAN_T - 1, FZ], [FX, YF + 1, FZ], FR));
   const tops = {};
-  for (const [name, x0, w, d, hgt, , ref] of BOARDS) {
-    const tz = Z_BOARD + 1.6 + hgt;
+  for (const [name, x0, w, d, hgt, , ref, z0, yR] of BOARDS) {
+    const tz = z0 + P.SO_H + 1.6 + hgt;
     tops[name] = tz;
-    refs[ref] = box(x0, PI_Y_REAR - d, Z_BOARD, x0 + w, PI_Y_REAR, tz);
+    refs[ref] = box(x0, yR - d, z0 + P.SO_H, x0 + w, yR, tz);
   }
 
   // ---- 검사 ----
   const sLo = S0 - RW - 1, sHi = S1 + RW + 1, nBack = T + MT + LT + P.MON_BACK_CLR;
-  for (const [name, x0, w, d] of BOARDS) {
-    const yf = PI_Y_REAR - d, yb = PI_Y_REAR;
-    for (const [y, z] of [[yf, tops[name]], [yb, tops[name]], [yf, Z_BOARD]]) {
+  const corners = [...BOARDS.map(([name, x0, w, d, , , , z0, yR]) => [name, x0, w, [[yR - d, tops[name]], [yR, tops[name]], [yR - d, z0 + P.SO_H]]]), ['보드 선반', tx0, dkx1 - tx0, [[dky0, zDk], [dky0, tzc]]]];
+  for (const [name, x0, w, pts] of corners) {
+    for (const [y, z] of pts) {
       const [s_, n_] = SN(y, z);
       if (sLo < s_ && s_ < sHi && n_ < nBack) W(`${name} 모서리(Y ${y.toFixed(1)}, Z ${z.toFixed(1)})가 모니터 뒤 ${P.MON_BACK_CLR}mm 플러그 자리에 들어감`);
       if (!inside([y, z], INNER_R, 0.5)) W(`${name} 모서리(Y ${y.toFixed(1)}, Z ${z.toFixed(1)})가 몸통 밖`);
@@ -487,14 +490,17 @@ export function model(P) {
   }
   // 보드끼리 3mm 띄우고, 파이 왼쪽(USB-A·이더넷 — HDMI 가 뒤를 보면 이쪽)은 PI_USB_CLR 비운다(사용자 "주변에 공간 여유", 2026-12-17)
   BOARDS.forEach(([na, xa, wa], i) => BOARDS.slice(i + 1).forEach(([nb, xb, wb]) => { if (xa < xb + wb + 3 && xb < xa + wa + 3) W(`${na}와 ${nb} 사이가 3mm 보다 가까움`); }));
-  for (const [name, x0, w] of BOARDS.slice(1)) if (x0 < P.PI_X && x0 + w > P.PI_X - P.PI_USB_CLR) W(`${name} 이 파이 왼쪽 USB-A·이더넷 플러그 자리(${P.PI_USB_CLR}mm)에 들어감`);
+  const usbTop = Z_FLOOR + P.SO_H + 1.6 + 16;   // 파이 USB-A 2층 잭 높이 16
+  if (dkx1 > P.PI_X - P.PI_USB_CLR && tzc < usbTop + 2) W(`선반 밑면(Z ${tzc.toFixed(1)})이 파이 USB-A 잭 윗면(${usbTop.toFixed(1)}) + 2mm 보다 낮아 플러그 자리를 막음`);
+  if (dkx1 > P.PI_X - 3) W('선반이 파이 위로 올라감');
+  const plugY = z => FOOT[0] + (nBack - (z - FOOT[1]) * V[1]) / V[0];   // 높이 z 에서 모니터 뒤 플러그 자리가 끝나는 Y
+  for (const [name, , z, , hz] of holesR) { const room = py0 - plugY(z + Math.max(hz, 5)); if (room < 25) W(`${name} 단자 뒤 공간이 ${room.toFixed(1)}mm 뿐 (단자 몸통 + 전선에 25mm)`); }
+  const [antS, antN] = SN(...antC);
+  if (sLo - ANT.ANT_D / 2 < antS && antS < sHi + ANT.ANT_D / 2 && antN < nBack + ANT.ANT_D / 2) W('위판 안테나 자리가 모니터 뒤 플러그 자리에 들어감');
   if (P.PI_X - P.PI_USB_CLR < 0) W(`파이 왼쪽 플러그 자리(${P.PI_USB_CLR}mm)가 안쪽 폭 밖`);
-  for (const [name, x0, w, d, , holes] of BOARDS) {
-    if (x0 < mx1 + ML && mx0 - ML < x0 + w && tops[name] > mz0 - ML - 0.5) W(`${name} 이 커넥터 모듈(테두리·받침)과 겹침`);
-  }
   // shortcut: 거싯은 삼각형 위 점 몇 개로만 본다 — 0.5mm 아래 겹침은 놓칠 수 있음, 촘촘한 배치면 점을 늘린다
-  const keepBoxes = [...BOARDS.map(([name, x0, w, d]) => [name, x0, PI_Y_REAR - d, Z_FLOOR, x0 + w, PI_Y_REAR, tops[name]]), ['커넥터 모듈', mx0 - ML, YI - MFT - 2, mz0 - ML, mx1 + ML, REAR_IN, mz1 + ML], ['팬 자리', ...fanBox]];   // 모듈은 테두리 + 나사 머리 2
-  for (const [name, x0, y0, z0, x1, y1, z1] of keepBoxes.slice(0, BOARDS.length)) if (x0 < fanBox[3] && fanBox[0] < x1 && y0 < fanBox[4] && fanBox[1] < y1 && z0 < fanBox[5] && fanBox[2] < z1) W(`${name} 이 팬 자리와 겹침`);
+  const keepBoxes = [...BOARDS.map(([name, x0, w, d, , , , z0, yR]) => [name, x0, yR - d, z0, x0 + w, yR, tops[name]]), ['보드 선반', tx0, dky0, tzc, dkx1, REAR_IN, zDk], ['단자함', tx0, dky0, Z_FLOOR, tx1, REAR_IN, tzc], ['팬 자리', ...fanBox]];
+  for (const [name, x0, y0, z0, x1, y1, z1] of keepBoxes.slice(0, -1)) if (x0 < fanBox[3] && fanBox[0] < x1 && y0 < fanBox[4] && fanBox[1] < y1 && z0 < fanBox[5] && fanBox[2] < z1) W(`${name} 이 팬 자리와 겹침`);
   const hitBy = new Set();
   for (const name of ['front', 'bottom', 'rear', 'top']) for (const w of gussetWebs(name)) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 4; j++) for (const d of [-GT / 2, GT / 2]) {
     const [x, y, z] = webPt(w, i / 8, j / 4, d);
@@ -515,7 +521,7 @@ export function model(P) {
     const mq = quad(monC, U, V, P.MON_H, P.MON_T), inQ = p => inside(p, mq) || inside(p, [...mq].reverse());
     const monD = Math.min(...fp.map(p => inQ(p) ? 0 : Math.min(...mq.map((q, i) => segD(p, q, mq[(i + 1) % 4])))));
     const bxD = ([y, z], [, x0, y0, z0, x1, y1, z1]) => hypot(Math.max(x0, 0), Math.max(y0 - y, 0, y - y1), Math.max(z0 - z, 0, z - z1));   // 안테나 X = 0
-    fpcClr = [['모니터', monD], ...keepBoxes.map(bx => [bx[0], Math.min(...fp.map(p => bxD(p, bx)))])];
+    fpcClr = [['모니터', monD], ...keepBoxes.filter(bx => bx[0] !== '보드 선반').map(bx => [bx[0], Math.min(...fp.map(p => bxD(p, bx)))])];
     for (const [nm, d] of fpcClr) if (d < FPCA_CLR) W(`내부 안테나가 ${nm}에서 ${d.toFixed(1)}mm — ${FPCA_CLR}mm 보다 가까워 감도가 떨어짐`);
   }
   for (let i = 0; i < BOARDS.length; i++) for (let j = i + 1; j < BOARDS.length; j++) {
@@ -523,22 +529,23 @@ export function model(P) {
     if (a[1] < b[1] + b[2] + 2 && b[1] < a[1] + a[2] + 2) W(`${a[0]} 과 ${b[0]} 이 X 로 겹침`);
   }
 
-  const bodies = { Front: front, Shield: shield, Bottom: bottom, Top: top, Rear: rear, RearMod: rearMod, FrameL: frame(0, -1, stops[0]), FrameR: frame(WIN, 1, stops[1]) };
-  const MAIN = { Front: SEG.front, Shield: SEG.front, Bottom: SEG.bottom, Top: SEG.top, Rear: SEG.rear, RearMod: SEG.rear };   // 모듈은 아래에서 뒤집어 테두리를 베드에
+  const bodies = { Front: front, Shield: shield, Bottom: bottom, Top: top, Rear: rear, RearMod: rearMod, Deck: deck, FrameL: frame(0, -1, stops[0]), FrameR: frame(WIN, 1, stops[1]) };
+  const MAIN = { Front: SEG.front, Shield: SEG.front, Bottom: SEG.bottom, Top: SEG.top, Rear: SEG.rear, RearMod: SEG.rear };
   // 출력 자세: 판은 바깥면이 아래로 오게 X 축으로, 프레임은 바깥면이 아래로 오게 Y 축으로 돌린다
   const printMap = name => {
+    if (name === 'Deck') return (x, y, z) => [x, y, z];   // 선반은 밑면이 베드
     if (MAIN[name] != null) {
       const { nrm } = segFrame(MAIN[name]), a = rad(-90 - atan2(-nrm[1], -nrm[0]) * 180 / π), c = cos(a), s = sin(a);
-      return name === 'RearMod' ? (x, y, z) => [x, -(y * c - z * s), -(y * s + z * c)] : (x, y, z) => [x, y * c - z * s, y * s + z * c];
+      return (x, y, z) => [x, y * c - z * s, y * s + z * c];
     }
     const a = rad(name === 'FrameL' ? -90 : 90), c = cos(a), s = sin(a);
     return (x, y, z) => [x * c + z * s, y, -x * s + z * c];
   };
-  const outDir = { FrameL: [-1, 0, 0], FrameR: [1, 0, 0], ...Object.fromEntries(Object.entries(MAIN).map(([n, k]) => { const { nrm } = segFrame(k); return [n, [0, -nrm[0], -nrm[1]].map(v => v * (n === 'RearMod' ? 1.8 : n === 'Shield' ? 0.4 : 1))]; })) };   // 분해 보기 방향 — 모듈은 뒷판보다 더 멀리, 가림판은 앞판 뒤에 남게 덜
+  const outDir = { FrameL: [-1, 0, 0], FrameR: [1, 0, 0], ...Object.fromEntries(Object.entries(MAIN).map(([n, k]) => { const { nrm } = segFrame(k); return [n, [0, -nrm[0], -nrm[1]].map(v => v * (n === 'Shield' ? 0.4 : 1))]; })), RearMod: [0, 0, 0], Deck: [0, 0, 0.6] };   // 분해 보기 방향 — 가림판은 앞판 뒤에 남게 덜, 단자 판·선반은 바닥판에서 위로 빠지는 순서대로
   const L = { outDir, nb0: T + MT + LT, OUTER, INNER_R, FRAME_OUT, F, U, V, T, WIN, DEPTH, HEIGHT, P3, sc, aw, ah, railLo, railHi, BOLTS, monQuad: quad(monC, U, V, P.MON_H, P.MON_T),
     panels: { Front: panelPoly([SEG.front, SEG.kick], WRAP), Bottom: panelPoly([kb]), Top: panelPoly([kt], null, WRAP), Rear: panelPoly([kr]) },
-    boards: BOARDS.map(([name, x0, w, d]) => ({ name, x0, w, y0: PI_Y_REAR - d, y1: PI_Y_REAR, z0: Z_BOARD, z1: tops[name] })),
-    holesR, Z_FLOOR, nBack, sLo, sHi, laps: lapPolys, lapBolts: lapBolts.length, rmod: { y0: YI - MFT, z0: mz0 - ML, z1: mz1 + ML, wz0: mz0, wz1: mz1 },
+    boards: BOARDS.map(([name, x0, w, d, , , , z0, yR]) => ({ name, x0, w, y0: yR - d, y1: yR, z0: z0 + P.SO_H, z1: tops[name] })),
+    holesR, Z_FLOOR, nBack, sLo, sHi, laps: lapPolys, lapBolts: lapBolts.length, tb: { wall: [dky0, Z_FLOOR, dky1, tzc], plate: [py0, Z_FLOOR, py1, tzc], deck: [dky0, tzc, dky1, zDk] }, ant: antC, antD: ANT.ANT_D,
     outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, grilleRows: [grilleXs(0), grilleXs(1)], tops, stops, MX0, fpc: FA ? { poly: fpcPoly(0), clr: fpcClr } : null, shield: shPoly };
   return { L, warn, bodies, refs, printMap };
 }
@@ -551,13 +558,12 @@ export function printSize(mesh, map) {
 }
 // M3 볼트 길이: 프레임(머리 자리 뺀 나머지) + 인서트 물림(탭 두께 − 0.5) 이하의 표준 길이
 export const lapBoltLen = P => [6, 8, 10, 12].filter(l => l <= P.T + P.LAP_FIT + P.LAP_T + P.LAP_BOSS_H - 0.5).pop() ?? 6;   // M3 접시머리(머리 포함 길이): 판 + 틈 + 겹침판 + 보스
-export const rmodScrewLen = P => [4, 5, 6, 8, 10].filter(l => l <= P.RMOD_FL_T + P.RMOD_PAD_H + P.T - 0.8 - 0.3).pop() ?? 4;   // M2.5 셀프탭: 모듈 테두리 + 받침 + 뒷판(바깥 0.8 남김)
 export const boltLen = P => [6, 8, 10, 12, 14, 16, 20].filter(l => l <= P.FRAME_T - P.CBORE_DEPTH + P.TAB_T - 0.5).pop() ?? 6;
 
 // case-rx/params.json 모양(배열 값 포함)으로 — build_case.py 가 그대로 읽는다. 거꾸로 fromParamsJson 은 그 파일을 이 툴 값으로
 const SPLIT = { FRONT_GRILLE_S: ['FRONT_GRILLE_S0', 'FRONT_GRILLE_S1'], REAR_GRILLE_Z: ['REAR_GRILLE_Z0', 'REAR_GRILLE_Z1'], USBC_HOLE: ['USBC_HOLE_W', 'USBC_HOLE_H'] };
 export function paramsJson(P) {
-  const out = { ...P, BED, BED_H: BED, ARC_N, BED_R, ...FAN, SO_BASE_Z: 0, PI_HOLES, RAK_HOLES_GUESS: RAK_HOLES, BUCK_HOLES_GUESS: BUCK_HOLES, TABS_W, RIBS_W };
+  const out = { ...P, BED, BED_H: BED, ARC_N, BED_R, ...FAN, ...TB, ...ANT, SO_BASE_Z: 0, PI_HOLES, RAK_HOLES_GUESS: RAK_HOLES, BUCK_HOLES_GUESS: BUCK_HOLES, TABS_W, RIBS_W };
   for (const [k, [a, b]] of Object.entries(SPLIT)) { out[k] = [P[a], P[b]]; delete out[a]; delete out[b]; }
   return out;
 }

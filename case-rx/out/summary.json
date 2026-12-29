@@ -20,7 +20,7 @@
   "Bottom": [
    244.0,
    105.1,
-   20.0
+   31.0
   ],
   "Top": [
    244.0,
@@ -33,8 +33,13 @@
    17.7
   ],
   "RearMod": [
-   98.0,
-   36.0,
+   52.6,
+   28.7,
+   2.0
+  ],
+  "Deck": [
+   91.0,
+   50.3,
    8.0
   ],
   "FrameL": [
@@ -51,8 +56,8 @@
  "bolts_per_side": 8,
  "board_tops_z": {
   "파이": 29.6,
-  "RAK 보드": 21.6,
-  "12V→5V 변환기": 23.6
+  "RAK 보드": 52.6,
+  "12V→5V 변환기": 54.6
  },
  "grille_holes": {
   "front": 98,
@@ -62,14 +67,15 @@
  "volume_cm3": {
   "Front": 117.0,
   "Shield": 8.8,
-  "Bottom": 90.1,
-  "Top": 44.2,
-  "Rear": 63.7,
-  "RearMod": 9.2,
+  "Bottom": 103.4,
+  "Top": 45.7,
+  "Rear": 61.1,
+  "RearMod": 2.8,
+  "Deck": 14.7,
   "FrameL": 102.7,
   "FrameR": 99.1
  },
- "pla_g_estimate": 398.0,
+ "pla_g_estimate": 413.0,
  "fit_lcd_test": {
   "volume_cm3": 59.0,
   "print_size_mm": [
