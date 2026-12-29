@@ -1,13 +1,13 @@
 // 수신기 케이스(2026-12-17, index5.html) — case-rx/build_case.py(build123d)를 그대로 옮긴 것. 파라미터 → 옆모습·판·검사 → CSG 트리. DOM 없음.
 // 라즈베리파이 + RAK5146 USB + LESOWN 8.8" 1920×480 터치. DESK-REMOTE "SK" 옆모습(60° 앞면, 앞면과 직각인 발끝, 뒤로 30° 내려가는 윗면).
-// 옆 프레임 2개 + 판 4장(앞(발끝 포함)·바닥·위·뒤)을 M3 볼트로 조립. 판이 만나는 모서리는 R(CORNER_R) 이고 이음선은 호 가운데(앞·위 모서리만 앞판이 호 전체 + FRONT_WRAP 만큼 윗면까지 감싸 정면에서 이음선이 안 보임) — 판마다 바깥면을 베드에 대고 출력.
+// 옆 프레임 2개 + 판 4장(앞(발끝 포함)·바닥·위·뒤)을 M3 볼트로 조립. 판이 만나는 모서리는 R(CORNER_R) 이고 한 판이 호 전체를 갖는다(앞·위 모서리는 앞판이 FRONT_WRAP 만큼 윗면까지 더 감싸 정면에서 이음선이 안 보임) — 판마다 바깥면을 베드에 대고 출력.
 // 좌표: X = 폭(앞에서 볼 때 왼→오, 0..W_IN 이 안쪽), Y = 깊이(앞→뒤), Z = 높이. 옆모습 2D 점은 [Y, Z].
 // 기본값은 case-rx/params.json 과 같아야 한다(node case/check-rx.mjs 가 비교). 배열 값(보드 구멍·탭·리브 위치)은 아래 상수.
 const PI_HOLES = [[23.5, 3.5], [81.5, 3.5], [23.5, 52.5], [81.5, 52.5]];   // HDMI 가 뒤를 보면 USB-A·이더넷은 왼쪽(X 작은 쪽), 구멍은 오른쪽 끝에서 3.5
 const RAK_HOLES = [[4, 4], [36, 4], [4, 52], [36, 52]];         // [추정] 실측 전 — 세로로 눕혀(폭 40 · 깊이 56) 파이 왼쪽 플러그 자리를 비움
 const BUCK_HOLES = [[3, 3], [22, 3], [3, 37], [22, 37]];        // [추정] 실측 전 — 세로로 세움(폭 25·깊이 40)
 const TABS_W = { bottom: [0.15, 0.85], rear: [0.2, 0.8], top: [0.2, 0.8], front_s: [22, 109] };   // 판 곧은 구간의 비율(앞판은 s mm)
-const RIBS_W = { bottom: [10], rear: [12, 40], top: [0.33, 0.66], front_s: [8.5, 28.5, 112] };   // 긴 리브 자리(바닥·뒤 mm, 위 비율, 앞 s mm)
+const RIBS_W = { bottom: [10], rear: [12, 40], top: [0.35, 0.65], front_s: [8.5, 28.5, 112] };   // 긴 리브 자리(바닥·뒤 mm, 위 비율, 앞 s mm)
 const KO = { bottom: '바닥판', rear: '뒷판', top: '위판' };
 const ARC_N = 10, BED_R = 1, SINK = 0.5;   // 탭·리브를 판 안쪽 면에 SINK 만큼 묻는다 — 면끼리 맞닿기만 하면 합쳐지지 않고 떠 있는 조각이 된다(2026-12-17 발견)
 export const BED = 256;   // 뱀부랩 X1C
@@ -191,30 +191,26 @@ export function model(P) {
     const [ctr, a0] = ARCS[i], p = OUTER[nx(i - 1)], d = unit([OUTER[i][0] - p[0], OUTER[i][1] - p[1]]);
     return [ctr[0] + r * cos(a0) - d[0] * w, ctr[1] + r * sin(a0) - d[1] * w];
   };
-  // 앞면 양 끝 모서리(위·발끝): 앞면을 베드에 대고 뽑으면 R 호의 시작이 거의 수평이라 처지고 서포트 자국이 남는다(사용자 출력물, 2026-12-29).
-  // 45° 로 바로 꺾으면 LCD 위에 날카로운 선이 보인다(사용자) → 베드에서 BED_R 로 45° 까지 말아 올리고, 이어서 큰 호 하나로 R 호의 끝점에 접한다(꺾임·평면 없음)
-  const bedArc = i => {
-    const [, a0, a1] = ARCS[i], S = a1 - a0, q = π / 4, r = BED_R, up = i === SEG.front;
-    if (S < 0.9) return arcPts(i, R, 0, 1);   // 거의 안 꺾인 모서리는 45° 까지 갈 수 없다
+  // 판은 모두 바깥면을 베드에 대고 뽑는다. R 호를 그대로 쓰면 시작이 거의 수평이라 처지고(사용자 출력물, 2026-12-29), 45° 로 바로 꺾으면 날카로운 선이 보인다(사용자)
+  // → 베드에서 BED_R 로 45° 까지 말아 올리고, 이어서 큰 호 하나로 R 호의 끝점에 접한다(꺾임·평면 없음). 모서리마다 베드에 눕는 판: 바닥→뒤, 뒤→위, 앞(위·발끝). 킥→바닥(30°)은 킥이 서서 출력돼 R 호 그대로
+  // d: 바깥으로 민 거리 — 프레임 홈·테두리가 같은 곡선을 따라간다
+  const bedArc = (i, d = 0) => {
+    const [, a0, a1] = ARCS[i], S = a1 - a0, q = π / 4, r = BED_R, out = i === SEG.front, C = OUTER[i];   // out: 베드 면이 모서리에서 나가는 변
+    if (i === SEG.bottom || S < 0.9) return arcPts(i, R + d, 0, 1);   // 거의 안 꺾인 모서리는 45° 까지 갈 수 없다
+    const o = OUTER[nx(out ? i + 1 : i - 1)], e = unit([C[0] - o[0], C[1] - o[1]]), n = out ? [e[1], -e[0]] : [-e[1], e[0]];   // 베드 면을 따라 모서리 쪽 / 안쪽(베드에서 위)
     const te = R * tan(S / 2), rb = (te * sin(S) - r * (1 - cos(q))) / (cos(q) - cos(S)), s = r * sin(q) + rb * (sin(S) - sin(q)) - te * cos(S);
     const pts = [
-      ...Array.from({ length: 5 }, (_, j) => { const f = q * j / 5; return [r * sin(f) - s, r * (1 - cos(f))]; }),
-      ...Array.from({ length: ARC_N + 1 }, (_, j) => { const f = q + (S - q) * j / ARC_N; return [r * sin(q) + rb * (sin(f) - sin(q)) - s, r * (1 - cos(q)) + rb * (cos(q) - cos(f))]; }),
-    ].map(([x, z]) => F(up ? P.FACE_L + x : -x, z));   // x: 앞면을 따라 뾰족한 모서리까지, z: 베드에서 높이
-    return up ? pts.reverse() : pts;
+      ...Array.from({ length: 5 }, (_, j) => { const f = q * j / 5; return [r * sin(f) - s, r * (1 - cos(f)), f]; }),
+      ...Array.from({ length: ARC_N + 1 }, (_, j) => { const f = q + (S - q) * j / ARC_N; return [r * sin(q) + rb * (sin(f) - sin(q)) - s, r * (1 - cos(q)) + rb * (cos(q) - cos(f)), f]; }),
+    ].map(([x, z, f]) => [x + d * sin(f), z - d * cos(f)]).map(([x, z]) => [C[0] + x * e[0] + z * n[0], C[1] + x * e[1] + z * n[1]]);
+    return out ? pts.reverse() : pts;
   };
-  // 첫 모서리 호 가운데 ~ 끝 모서리 호 가운데, 바깥 R·안쪽 RI. take: 첫 모서리 호 전체 + 들어오는 변 take mm, give: 끝 모서리 호 앞 give mm 에서 끝, bed: 앞면 모서리를 bedArc 로
-  const panelPoly = (segs, take = null, give = null, bed = false) => {
-    const corners = [segs[0], ...segs.map(k => nx(k + 1))], o = [], n = [];
-    corners.forEach((c, j) => {
-      const first = j === 0, last = j === corners.length - 1;
-      const arc = (r, t0, t1) => bed && r === R && (c === SEG.front || c === SEG.kick) ? bedArc(c) : arcPts(c, r, t0, t1);
-      const pts = r => first && take !== null ? [...(take > 0.01 ? [edgePt(c, r, take)] : []), ...arc(r, 0, 1)]
-        : last && give !== null ? [edgePt(c, r, give)]
-        : arc(r, first ? 0.5 : 0, last ? 0.5 : 1);
-      o.push(...pts(R)); n.push(...pts(RI));
-    });
-    return [...o, ...n.reverse()];
+  const outline = d => OUTER.flatMap((_, i) => bedArc(i, d));   // 판 바깥면에서 d 만큼 민 몸통 윤곽
+  // 판은 끝 모서리 호 전체를 갖고, 다음 판은 그 호가 끝난 곳에서 수직으로 잘려 시작한다. 바깥 bedArc·안쪽 RI. take: 첫 모서리 호 전체 + 들어오는 변 take mm(앞판), give: 끝 모서리 호 앞 give mm 에서 끝(위판)
+  const panelPoly = (segs, take = null, give = null) => {
+    const side = (r, arc) => [...(take === null ? [arc(segs[0]).at(-1)] : [...(take > 0.01 ? [edgePt(segs[0], r, take)] : []), ...arc(segs[0])]),
+      ...segs.flatMap((k, j) => { const c = nx(k + 1); return give !== null && j === segs.length - 1 ? [edgePt(c, r, give)] : arc(c); })];
+    return [...side(R, i => bedArc(i)), ...side(RI, i => arcPts(i, RI, 0, 1)).reverse()];
   };
   const inside = (pt, poly, m = 0) => poly.every((p, i) => {
     const q = poly[(i + 1) % poly.length], L = hypot(q[0] - p[0], q[1] - p[1]);
@@ -278,7 +274,7 @@ export function model(P) {
   // ---- 판 이음 겹침판 + 볼트 2개씩 (사용자, 2026-12-17) ----
   // 판 A 가 이음선 너머로 얇은 판(LAP_T)을 뻗어 옆 판 B 의 안쪽 면에 겹친다 → 틈으로 안이 안 보임. 겹침판 안쪽에 인서트 보스, B 바깥에서 M3 접시머리 볼트.
   // 둥근 윤곽(반지름별 rounded)은 점 순서가 같아 같은 매개변수 u 로 반지름만 바꿔 띠를 만든다
-  const RK = P.RIB_KEEP, LT_ = P.LAP_T, LF = P.LAP_FIT, LAPR = 3, LBH = P.LAP_BOSS_H, rTop = RI - LF, rBot = rTop - LT_;
+  const RK = P.RIB_KEEP, LT_ = P.LAP_T, LF = P.LAP_FIT, LAPR = 5, LBH = P.LAP_BOSS_H, rTop = RI - LF, rBot = rTop - LT_;
   if (rBot < 0.3) W(`판 모서리 R 이 작아 겹침판이 안 들어감 (안쪽 R ${RI.toFixed(1)} − 틈 − 두께 < 0.3)`, 'error');
   const CR = {}, contour = r => (CR[r] ??= rounded(Math.max(r, 0.2)));
   const NC = contour(RI).length, KA = Math.max(2, Math.floor(ARC_N) + 1), off = c => c * KA;
@@ -294,13 +290,14 @@ export function model(P) {
     return u;
   };
   const subPath = (C, ua, ub) => { const o = [cpt(C, ua)]; for (let j = Math.floor(ua) + 1; j < ub - 1e-9; j++) o.push(cpt(C, j)); o.push(cpt(C, ub)); return o; };
-  const band = (r0, r1, ua, ub) => [...subPath(contour(r1), ua, ub), ...subPath(contour(r0), ua, ub).reverse()];
+  // 띠 r0..r1. 뿌리 쪽 끝은 안쪽 면을 두께만큼 늦게 시작해 45° 로 깎는다 — 앞판에서 겹침판 뿌리가 폭 2 짜리 수평 턱으로 허공에 떴다
+  const band = (r0, r1, uRoot, uTip, dir) => { const ur = advance(contour(r0), uRoot, RI - r0, dir), p = (C, a, b) => dir > 0 ? subPath(C, a, b) : subPath(C, b, a).reverse(); return [...p(contour(r1), uRoot, uTip), ...p(contour(r0), ur, uTip).reverse()]; };
   const wrapU = (() => { const C = contour(RI), i = off(SEG.front) - 1, l = segLen(C, i); return i + Math.max(0, 1 - WRAP / Math.max(l, 1e-9)); })();
   const LX0 = TTk + Math.max(GL, 0) + 1, LX1 = WIN - LX0;
   const SEAMS = [
-    { nm: '앞·바닥', A: 'front', B: 'bottom', u: off(0) + (KA - 1) / 2, dir: 1, xs: [P.LAP_BOLT_X0, P.LAP_BOLT_X1] },
-    { nm: '바닥·뒤', A: 'bottom', B: 'rear', u: off(1) + (KA - 1) / 2, dir: 1, xs: [P.LAP_RB_X0, P.LAP_RB_X1] },
-    { nm: '뒤·위', A: 'rear', B: 'top', u: off(2) + (KA - 1) / 2, dir: 1, xs: [P.LAP_BOLT_X0, P.LAP_BOLT_X1] },
+    { nm: '앞·바닥', A: 'front', B: 'bottom', u: off(0) + KA - 1, dir: 1, xs: [P.LAP_BOLT_X0, P.LAP_BOLT_X1] },
+    { nm: '바닥·뒤', A: 'bottom', B: 'rear', u: off(1) + KA - 1, dir: 1, xs: [P.LAP_RB_X0, P.LAP_RB_X1] },
+    { nm: '뒤·위', A: 'rear', B: 'top', u: off(2) + KA - 1, dir: 1, xs: [P.LAP_BOLT_X0, P.LAP_BOLT_X1] },
     { nm: '앞·위', A: 'front', B: 'top', u: wrapU, dir: -1, xs: [P.LAP_BOLT_X0, P.LAP_BOLT_X1] }];
   const lapAdd = { front: [], bottom: [], rear: [], top: [] }, lapCut = { front: [], bottom: [], rear: [], top: [] }, lapKeep = { front: [], bottom: [], rear: [], top: [] };
   const lapPolys = [], lapPts = [], lapBolts = [];
@@ -308,16 +305,16 @@ export function model(P) {
   if (csd > T - 0.8) W(`접시머리 자리(깊이 ${csd.toFixed(1)}mm)가 판 두께에 비해 깊음`);
   for (const sm of SEAMS) {
     const Ct = contour(rTop), uEnd = advance(Ct, sm.u, P.LAP_L, sm.dir), uRoot = advance(Ct, sm.u, LAPR, -sm.dir);
-    const [ta, tb] = sm.dir > 0 ? [uRoot, uEnd] : [uEnd, uRoot], [ra, rb] = sm.dir > 0 ? [uRoot, sm.u] : [sm.u, uRoot];
-    const tongue = band(rBot, rTop, ta, tb), root = band(rTop - 0.3, RI + SINK, ra, rb);
+    const tongue = band(rBot, rTop, uRoot, uEnd, sm.dir), root = band(rTop - 0.3, RI + SINK, advance(Ct, uRoot, SINK, -sm.dir), sm.u, sm.dir);   // 뿌리는 SINK 먼저 시작해야 겹침판 첫머리가 판에서 안 뜬다
     lapAdd[sm.A].push(prism(tongue, LX0, LX1), prism(root, LX0, LX1));
     lapPolys.push(tongue, root);
-    const ys = tongue.map(p => p[0]), zs = tongue.map(p => p[1]);
     const ub = advance(Ct, sm.u, P.LAP_BOLT_OFF, sm.dir), Ci = contour(RI), i = Math.floor(ub), a = Ci[((i % NC) + NC) % NC], b = Ci[(((i + 1) % NC) + NC) % NC];
     const tv = unit([b[0] - a[0], b[1] - a[1]]), nrm = [-tv[1], tv[0]], p0 = cpt(Ci, ub), Pn = d => [p0[0] + nrm[0] * d, p0[1] + nrm[1] * d];
     const tip = Pn(LF + LT_ + LBH);
-    ys.push(tip[0]); zs.push(tip[1]);
-    lapKeep[sm.B].push(box(LX0 - RK, Math.min(...ys) - RK, Math.min(...zs) - RK, LX1 + RK, Math.max(...ys) + RK, Math.max(...zs) + RK));
+    // 리브를 비울 자리는 판 B 를 따라 놓는다 — 세계 축 상자로 자르니 기울어진 위판에서 리브 뿌리만 비스듬히 잘려 거의 떠 있었다(2026-12-29)
+    const kB = SEG[sm.B], fB = segFrame(kB), wh = [...tongue, tip].map(p => { const d = [p[0] - fB.a[0], p[1] - fB.a[1]]; return [d[0] * fB.e[0] + d[1] * fB.e[1], d[0] * fB.nrm[0] + d[1] * fB.nrm[1]]; });
+    const [k0, k1, h0, h1] = [Math.min(...wh.map(q => q[0])) - RK, Math.max(...wh.map(q => q[0])) + RK, Math.min(...wh.map(q => q[1])) - RK, Math.max(...wh.map(q => q[1])) + RK];
+    lapKeep[sm.B].push(lbox(kB, LX0 - RK, LX1 + RK, at(kB, (k0 + k1) / 2, (h0 + h1) / 2), k1 - k0, h1 - h0));
     for (const x of sm.xs) {
       if (x - P.LAP_BOSS_D / 2 < LX0 || x + P.LAP_BOSS_D / 2 > LX1) W(`${sm.nm} 이음 볼트(X ${x})가 겹침판 밖`);
       lapAdd[sm.A].push(cyl(at3(x, Pn(LF + LT_ - 0.5)), at3(x, tip), P.LAP_BOSS_D / 2));
@@ -346,8 +343,7 @@ export function model(P) {
 
   // 앞판(+ 발끝). 레일은 안쪽 0..W_IN 만(프레임 홈 밖은 프레임이 막혀 있다)
   const outerP = prism(OUTER, -1, WIN + 1);
-  const frontPoly = panelPoly([SEG.front, SEG.kick], WRAP, null, true);   // 보이는 구간만 — 양 끝은 프레임 홈에 들어가야 해서 호 그대로, 45° 가 시작되는 단도 프레임 면에서 GROOVE_FIT 띄운다
-  const fParts = [panelBase([SEG.front, SEG.kick], WRAP), prism(frontPoly, GF, WIN - GF), and(prism(railLo, 0, WIN), outerP), and(prism(railHi, 0, WIN), outerP), ...tabSolids('front'), ...lapAdd.front];
+  const fParts = [panelBase([SEG.front, SEG.kick], WRAP), and(prism(railLo, 0, WIN), outerP), and(prism(railHi, 0, WIN), outerP), ...tabSolids('front'), ...lapAdd.front];
   const gs0 = P.FRONT_GRILLE_S0, gs1 = P.FRONT_GRILLE_S1;
   const fk = [frontBand(S0 - RW - 1.5, S1 + RW + 1.5), frontBand(gs0 - gd / 2 - RK, gs1 + gd / 2 + RK)];
   for (const s of RIBS_W.front_s) {
@@ -439,7 +435,7 @@ export function model(P) {
   const top = sub(add(panelBase([kt], null, WRAP), ...tabSolids('top'), ...lapAdd.top, ...ribsFor(kt, RIBS_W.top.map(f => tw0 + (tw1 - tw0) * f), tw0 + P.RIB_END_M, tw1 - P.RIB_END_M, lapKeep.top)), ...lapCut.top);
 
   // ---- 옆 프레임: face = 판 끝이 닿는 안쪽 면 X, sg = 바깥 방향 ----
-  const FT = P.FRAME_T, FL = P.FRAME_LIP, FRAME_OUT = rounded(R + FL);
+  const FT = P.FRAME_T, FL = P.FRAME_LIP, FRAME_OUT = outline(FL);
   const stops = [MX0 - P.STOP_FIT, WIN - MX1 - P.STOP_FIT];   // 왼쪽·오른쪽 멈춤턱 — LCD 를 창 가운데에 세운다(모니터 테두리가 좌우 달라 두 턱 길이가 다름)
   if (MX0 < 0 || MX1 > WIN) W(`LCD 를 가운데에 두면 모니터가 안쪽 폭을 벗어남 (X ${MX0.toFixed(1)}–${MX1.toFixed(1)}, 안쪽 0–${WIN})`, 'error');
   // 프레임 마개(사용자, 2026-12-21 "양쪽 다 막아야"): 슬롯 끝 단면 전체(앞판 안쪽 면 ~ 걸림턱, 위·아래 레일 사이)를 0.2 틈만 두고 채운다 → 모니터 끝이 다 가려지고 좌우로 못 움직임
@@ -450,7 +446,7 @@ export function model(P) {
   const frame = (face, sg, stop) => {
     const X = d => face + sg * d;
     const body = sub(prism(FRAME_OUT, X(0), X(FT)),
-      sub(prism(rounded(R + GF), X(-0.1), X(G_ + 0.01)), prism(rounded(Math.max(RI - GF, 0.2)), X(-0.2), X(G_ + 0.1))),
+      sub(prism(outline(GF), X(-0.1), X(G_ + 0.01)), prism(rounded(Math.max(RI - GF, 0.2)), X(-0.2), X(G_ + 0.1))),
       ...BOLTS.map(b => cyl(at3(X(-1), b), at3(X(FT + 1), b), P.SCREW_CLR / 2)),
       ...(P.CBORE_DEPTH > 0 ? BOLTS.map(b => cyl(at3(X(FT - P.CBORE_DEPTH), b), at3(X(FT + 0.1), b), P.CBORE_D / 2)) : []));
     const b2 = stop > 0.4 ? add(body, prism(blk, X(0), X(-stop))) : body;
@@ -534,7 +530,7 @@ export function model(P) {
   };
   const outDir = { FrameL: [-1, 0, 0], FrameR: [1, 0, 0], ...Object.fromEntries(Object.entries(MAIN).map(([n, k]) => { const { nrm } = segFrame(k); return [n, [0, -nrm[0], -nrm[1]].map(v => v * (n === 'RearMod' ? 1.8 : n === 'Shield' ? 0.4 : 1))]; })) };   // 분해 보기 방향 — 모듈은 뒷판보다 더 멀리, 가림판은 앞판 뒤에 남게 덜
   const L = { outDir, nb0: T + MT + LT, OUTER, INNER_R, FRAME_OUT, F, U, V, T, WIN, DEPTH, HEIGHT, P3, sc, aw, ah, railLo, railHi, BOLTS, monQuad: quad(monC, U, V, P.MON_H, P.MON_T),
-    panels: { Front: frontPoly, Bottom: panelPoly([kb]), Top: panelPoly([kt], null, WRAP), Rear: panelPoly([kr]) },
+    panels: { Front: panelPoly([SEG.front, SEG.kick], WRAP), Bottom: panelPoly([kb]), Top: panelPoly([kt], null, WRAP), Rear: panelPoly([kr]) },
     boards: BOARDS.map(([name, x0, w, d]) => ({ name, x0, w, y0: PI_Y_REAR - d, y1: PI_Y_REAR, z0: Z_BOARD, z1: tops[name] })),
     holesR, Z_FLOOR, nBack, sLo, sHi, laps: lapPolys, lapBolts: lapBolts.length, rmod: { y0: YI - MFT, z0: mz0 - ML, z1: mz1 + ML, wz0: mz0, wz1: mz1 },
     outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, tops, stops, MX0, fpc: FA ? { poly: fpcPoly(0), clr: fpcClr } : null, shield: shPoly };

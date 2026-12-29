@@ -43,26 +43,31 @@ for (const [n, b] of [...Object.entries(m.bodies), ...Object.entries(m.refs)]) {
   if (v1 > 0.05) fail(`가림판을 옆에서 밀어 넣는 길이 ${n} 에 ${v1.toFixed(1)}mm³ 걸림`);
 }
 
-// 앞판 앞 모서리: 앞면을 베드에 대고 뽑을 때(첫 층 0.2, 다음부터 0.16) 층마다 허공으로 나가는 양이 선 폭 0.42 의 70% 이하여야 한다 — 넘으면 처지고 서포트가 붙는다(R6 그대로면 0.72mm). 튀어나온 만큼 프레임에 안 걸려야 한다
-{
-  const mesh = meshOf(m.bodies.Front), map = m.printMap('Front'), all = Array.from({ length: mesh.pos.length / 3 }, (_, i) => map(mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]));
+// 판 모서리: 바깥면을 베드에 대고 뽑을 때(첫 층 0.2, 다음부터 0.16) 층마다 허공으로 나가는 양이 선 폭 0.42 의 70% 이하여야 한다 — 넘으면 처진다(R6 그대로면 0.75mm)
+// 모서리는 프레임 홈 속 끝까지 같은 단면이어야 한다 — 끝만 다르면 옆판 틈으로 단이 보인다(사용자, 2026-12-29)
+for (const part of ['Front', 'Bottom', 'Top', 'Rear']) {
+  const mesh = meshOf(m.bodies[part]), map = m.printMap(part), all = Array.from({ length: mesh.pos.length / 3 }, (_, i) => map(mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]));
   const z0 = all.reduce((v, q) => Math.min(v, q[2]), Infinity);
-  const ext = z => {   // 높이 z 단면의 Y 최소·최대(보이는 구간만)
+  const ext = (z, end = false) => {   // 높이 z 단면의 Y 최소·최대, end: 왼쪽 끝면만
     let lo = Infinity, hi = -Infinity;
     for (let t = 0; t < mesh.idx.length; t++) {
       const a = all[mesh.idx[t]], b = all[mesh.idx[t % 3 === 2 ? t - 2 : t + 1]], f = (z0 + z - a[2]) / (b[2] - a[2]);
       if (!(f >= 0 && f <= 1)) continue;
       const x = a[0] + f * (b[0] - a[0]), y = a[1] + f * (b[1] - a[1]);
-      if (x > D.GROOVE_FIT - 1e-3 && x < D.W_IN - D.GROOVE_FIT + 1e-3) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
+      if (!end || x < -D.GROOVE + 1e-3) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
     }
     return [lo, hi];
   };
-  let step = 0;
-  for (let z = 0.28, p = ext(0.1); z < D.CORNER_R; z += 0.16) { const q = ext(z); step = Math.max(step, p[0] - q[0], q[1] - p[1]); p = q; }
-  console.log(`앞판 앞 모서리 층간 돌출 최대 ${step.toFixed(2)}mm`);
-  if (!(step > 0 && step <= 0.42 * 0.7)) fail(`앞판 앞 모서리가 한 층에 ${step.toFixed(2)}mm 허공으로 나감 — 처지고 서포트가 붙음`);
-  for (const n of ['FrameL', 'FrameR']) { const v = meshOf({ t: 'and', c: [m.bodies.Front, m.bodies[n]] }).volume; if (v > 0.05) fail(`앞판이 ${n} 과 ${v.toFixed(1)}mm³ 겹침`); }
+  let step = 0, jog = 0;
+  for (let z = 0.28, p = ext(0.1); z < D.T; z += 0.16) { const q = ext(z), e = ext(z, true); step = Math.max(step, p[0] - q[0], q[1] - p[1]); jog = Math.max(jog, Math.abs(e[0] - q[0]), Math.abs(q[1] - e[1])); p = q; }
+  console.log(`${part} 모서리 층간 돌출 최대 ${step.toFixed(2)}mm`);
+  if (!(step <= 0.42 * 0.7)) fail(`${part} 모서리가 한 층에 ${step.toFixed(2)}mm 허공으로 나감 — 처짐`);
+  if (!(jog < 0.01)) fail(`${part} 모서리가 옆 끝에서 ${jog.toFixed(2)}mm 다름 — 옆판 틈으로 단이 보임`);
 }
+
+// 조립 간섭: 부품·참고 형상 모든 짝
+const solids = Object.entries({ ...m.bodies, ...m.refs });
+solids.forEach(([na, a], i) => solids.slice(i + 1).forEach(([nb, b]) => { const v = meshOf({ t: 'and', c: [a, b] }).volume; if (v > 0.05) fail(`${na} 와 ${nb} 가 ${v.toFixed(1)}mm³ 겹침`); }));
 
 // 슬라이더 양 끝: 하나씩 최소·최대로 — 형상 계산이 예외 없이 끝나야 한다(경고는 나와도 됨)
 let n = 0;

@@ -12,9 +12,10 @@ Construction (2026-12-17): two side frames + four printed panels bolted to them 
   Top    - plain.
   Rear   - rear dot grille and a fixed window for the connector module.
   RearMod - connector module (USB-C, 12 V DC jack, SMA) in the rear window, screwed from inside into a pad on the rear panel; printed flange-down (no supports).
-Panels meet at rounded corners (CORNER_R); each seam runs through the middle of its arc, so every
-panel owns half of each corner and still prints outer face down - except the front/top corner: the
-front panel takes its whole arc plus FRONT_WRAP mm of the top face, so no seam shows from the front. Each panel ends in a groove cut in
+Panels meet at rounded corners (CORNER_R); one panel owns each whole arc and the next starts with a square
+cut where it ends, so every panel prints outer face down: front = top, foot and kick/bottom, bottom = lower
+rear, rear = upper rear. At the top the front panel also takes FRONT_WRAP mm of the top face, so no seam shows
+from the front. Each panel ends in a groove cut in
 the frame and carries tabs with heat-set inserts; screws come in from outside the frame. Ribs on
 the inside stiffen the panels where there are no parts.
 
@@ -115,15 +116,15 @@ def arc_pts(i, r, t0, t1):
              ctr[1] + r * math.sin(a0 + (a1 - a0) * (t0 + (t1 - t0) * j / (k - 1)))) for j in range(k)]
 
 
-def rounded(r_out_add=0.0, r_in=None):
-    """full rounded outline at radius R + r_out_add around the shared corner centres"""
+def rounded(r):
+    """full rounded outline at radius r around the shared corner centres"""
     pts = []
     for i in range(N):
-        pts += arc_pts(i, (R + r_out_add) if r_in is None else r_in, 0, 1)
+        pts += arc_pts(i, r, 0, 1)
     return pts
 
 
-INNER_R = rounded(r_in=RI)
+INNER_R = rounded(RI)
 
 
 WRAP = g("FRONT_WRAP")
@@ -137,45 +138,48 @@ def edge_pt(i, r, w):
     return (ctr[0] + r * math.cos(a0) - d[0] * w, ctr[1] + r * math.sin(a0) - d[1] * w)
 
 
-def bed_arc(i):
-    """front-face corners (top, foot) of the front panel: it prints face down, so the R arc would start almost
-    flat on the bed and sag (user's print, 2026-12-29), and a plain 45 deg start shows a sharp line above the LCD
-    (user). Roll up to 45 deg on BED_R, then one large arc, tangent at both ends, to where the R arc ends"""
+def bed_arc(i, d=0.0):
+    """outer corner i. Every panel prints outer face down, so a plain R arc would start almost flat on the bed and sag
+    (user's print, 2026-12-29), and a plain 45 deg start shows a sharp line (user). Roll up to 45 deg on BED_R, then
+    one large arc, tangent at both ends, to where the R arc ends. Corner 0 (kick to bottom, 30 deg) keeps the R arc:
+    the kick prints standing up. d: offset outward, so the frame groove and lip follow the same curve"""
     _, a0, a1 = ARCS[i]
     S, q, r = a1 - a0, math.pi / 4, BED_R
-    if S < 0.9:   # too shallow a corner to reach 45 deg
-        return arc_pts(i, R, 0, 1)
+    if i == SEG["bottom"] or S < 0.9:   # too shallow a corner to reach 45 deg
+        return arc_pts(i, R + d, 0, 1)
+    out, C = i == SEG["front"], OUTER[i]   # out: the bed face leaves this corner
+    o = OUTER[(i + 1 if out else i - 1) % N]
+    e = unit((C[0] - o[0], C[1] - o[1]))                    # along the bed face to the corner
+    n = (e[1], -e[0]) if out else (-e[1], e[0])             # inward = up from the bed
     te = R * math.tan(S / 2)
     rb = (te * math.sin(S) - r * (1 - math.cos(q))) / (math.cos(q) - math.cos(S))
     s = r * math.sin(q) + rb * (math.sin(S) - math.sin(q)) - te * math.cos(S)
-    pts = [(r * math.sin(f) - s, r * (1 - math.cos(f))) for f in (q * j / 5 for j in range(5))]
-    pts += [(r * math.sin(q) + rb * (math.sin(f) - math.sin(q)) - s, r * (1 - math.cos(q)) + rb * (math.cos(q) - math.cos(f)))
+    pts = [(r * math.sin(f) - s, r * (1 - math.cos(f)), f) for f in (q * j / 5 for j in range(5))]
+    pts += [(r * math.sin(q) + rb * (math.sin(f) - math.sin(q)) - s, r * (1 - math.cos(q)) + rb * (math.cos(q) - math.cos(f)), f)
             for f in (q + (S - q) * j / AN for j in range(AN + 1))]
-    up = i == SEG["front"]
-    out = [F(g("FACE_L") + x if up else -x, z) for x, z in pts]   # x: along the face to the sharp corner, z: height off the bed
-    return out[::-1] if up else out
+    pts = [(x + d * math.sin(f), z - d * math.cos(f)) for x, z, f in pts]
+    pts = [(C[0] + x * e[0] + z * n[0], C[1] + x * e[1] + z * n[1]) for x, z in pts]
+    return pts[::-1] if out else pts
 
 
-def panel_poly(segs, take=None, give=None, bed=False):
-    """2D panel region for a run of consecutive segments: from the middle of the first corner's arc
-    to the middle of the last corner's arc, outer arc radius R, inner arc radius R - T.
+def outline(d):
+    """body outline pushed out d mm from the panels' outer faces"""
+    return [p for i in range(N) for p in bed_arc(i, d)]
+
+
+def panel_poly(segs, take=None, give=None):
+    """2D panel region for a run of consecutive segments. A panel owns the whole arc at its last corner; the next
+    panel starts with a square cut where that arc ends. Outer side bed_arc, inner side radius R - T.
     take: the first corner's whole arc plus `take` mm of the incoming edge (front panel wraps the top corner);
-    give: stop `give` mm before the last corner's arc (top panel)
-    bed: use bed_arc for the front-face corners"""
-    k0, k1 = segs[0], segs[-1]
-    corners = [k0] + [(k + 1) % N for k in segs]
-    outer, inner = [], []
-    for j, c in enumerate(corners):
-        first, last = j == 0, j == len(corners) - 1
-        for r, acc in ((R, outer), (RI, inner)):
-            arc = (lambda c, r, t0, t1: bed_arc(c)) if bed and acc is outer and c in (SEG["front"], SEG["kick"]) else arc_pts
-            if first and take is not None:
-                acc += ([edge_pt(c, r, take)] if take > 0.01 else []) + arc(c, r, 0, 1)
-            elif last and give is not None:
-                acc.append(edge_pt(c, r, give))
-            else:
-                acc += arc(c, r, 0.5 if first else 0.0, 0.5 if last else 1.0)
-    return outer + inner[::-1]
+    give: stop `give` mm before the last corner's arc (top panel)"""
+    def side(r, arc):
+        c0 = segs[0]
+        pts = [arc(c0)[-1]] if take is None else ([edge_pt(c0, r, take)] if take > 0.01 else []) + arc(c0)
+        for k in segs:
+            c = (k + 1) % N
+            pts += [edge_pt(c, r, give)] if give is not None and k == segs[-1] else arc(c)
+        return pts
+    return side(R, bed_arc) + side(RI, lambda i: arc_pts(i, RI, 0, 1))[::-1]
 
 
 def inside(pt, poly, m=0.0):
@@ -353,7 +357,7 @@ cnt = {}
 # panel A runs a thin lap (LAP_T) past the seam under panel B's inner face, so no gap shows; insert bosses on
 # the lap, M3 countersunk bolts from outside B. Rounded outlines at different radii share point order, so one
 # parameter u along the outline gives matching points at every radius.
-LT_, LF, LAPR, LBH = g("LAP_T"), g("LAP_FIT"), 3.0, g("LAP_BOSS_H")
+LT_, LF, LAPR, LBH = g("LAP_T"), g("LAP_FIT"), 5.0, g("LAP_BOSS_H")
 r_top, r_bot = RI - LF, RI - LF - LT_
 if r_bot < 0.3:
     warn.append(f"판 모서리 R 이 작아 겹침판이 안 들어감 (안쪽 R {RI:.1f} − 틈 − 두께 < 0.3)")
@@ -363,7 +367,7 @@ _CR = {}
 def contour(r):
     r = max(r, 0.2)
     if r not in _CR:
-        _CR[r] = rounded(r_in=r)
+        _CR[r] = rounded(r)
     return _CR[r]
 
 
@@ -406,8 +410,12 @@ def sub_path(C, ua, ub):
     return o
 
 
-def band(r0, r1, ua, ub):
-    return sub_path(contour(r1), ua, ub) + sub_path(contour(r0), ua, ub)[::-1]
+def band(r0, r1, u_root, u_tip, d):
+    """strip r0..r1. At the root the inner side starts later by its depth, i.e. a 45 deg slope: on the front panel the
+    lap root used to be a 2 mm flat ledge in mid-air"""
+    ur = advance(contour(r0), u_root, RI - r0, d)
+    p = lambda C, a, b: sub_path(C, a, b) if d > 0 else sub_path(C, b, a)[::-1]
+    return p(contour(r1), u_root, u_tip) + p(contour(r0), ur, u_tip)[::-1]
 
 
 def prism_x(pts, x0, x1):
@@ -424,9 +432,9 @@ _Cw = contour(RI); _iw = SEG["front"] * KA - 1
 wrap_u = _iw + max(0.0, 1 - WRAP / max(seg_len(_Cw, _iw), 1e-9))
 GLx = g("GUSSET_L")
 LX0 = TTk + max(GLx, 0) + 1; LX1 = WIN - LX0
-SEAMS = [("앞·바닥", "front", "bottom", 0 * KA + (KA - 1) / 2, 1, (g("LAP_BOLT_X0"), g("LAP_BOLT_X1"))),
-         ("바닥·뒤", "bottom", "rear", 1 * KA + (KA - 1) / 2, 1, (g("LAP_RB_X0"), g("LAP_RB_X1"))),
-         ("뒤·위", "rear", "top", 2 * KA + (KA - 1) / 2, 1, (g("LAP_BOLT_X0"), g("LAP_BOLT_X1"))),
+SEAMS = [("앞·바닥", "front", "bottom", 0 * KA + KA - 1, 1, (g("LAP_BOLT_X0"), g("LAP_BOLT_X1"))),
+         ("바닥·뒤", "bottom", "rear", 1 * KA + KA - 1, 1, (g("LAP_RB_X0"), g("LAP_RB_X1"))),
+         ("뒤·위", "rear", "top", 2 * KA + KA - 1, 1, (g("LAP_BOLT_X0"), g("LAP_BOLT_X1"))),
          ("앞·위", "front", "top", wrap_u, -1, (g("LAP_BOLT_X0"), g("LAP_BOLT_X1")))]
 lap_add = {k: [] for k in ("front", "bottom", "rear", "top")}
 lap_cut = {k: [] for k in lap_add}
@@ -437,9 +445,7 @@ if csd > T - 0.8:
 for nm, A, B, u, d, xs in SEAMS:
     Ct = contour(r_top)
     u_end, u_root = advance(Ct, u, g("LAP_L"), d), advance(Ct, u, LAPR, -d)
-    ta, tb = (u_root, u_end) if d > 0 else (u_end, u_root)
-    ra, rb = (u_root, u) if d > 0 else (u, u_root)
-    tongue, root = band(r_bot, r_top, ta, tb), band(r_top - 0.3, RI + SINK, ra, rb)
+    tongue, root = band(r_bot, r_top, u_root, u_end, d), band(r_top - 0.3, RI + SINK, advance(Ct, u_root, SINK, -d), u, d)   # root starts SINK earlier so the lap's thin start touches the panel
     lap_add[A] += [prism_x(tongue, LX0, LX1), prism_x(root, LX0, LX1)]
     ub = advance(Ct, u, g("LAP_BOLT_OFF"), d)
     Ci = contour(RI); i = math.floor(ub)
@@ -447,8 +453,12 @@ for nm, A, B, u, d, xs in SEAMS:
     nrm = (-tv[1], tv[0]); p0 = cpt(Ci, ub)
     Pn = lambda dd: (p0[0] + nrm[0] * dd, p0[1] + nrm[1] * dd)
     tip = Pn(LF + LT_ + LBH)
-    ys = [p[0] for p in tongue] + [tip[0]]; zs = [p[1] for p in tongue] + [tip[1]]
-    lap_keep[B].append(kbox(LX0 - RK, LX1 + RK, min(ys) - RK, max(ys) + RK, min(zs) - RK, max(zs) + RK))
+    # rib keepout along panel B: a world-axis box left the tilted top panel's rib hanging by a sliver (2026-12-29)
+    aB, eB, nB, *_ = seg_frame(SEG[B])
+    ws = [(p[0] - aB[0]) * eB[0] + (p[1] - aB[1]) * eB[1] for p in [*tongue, tip]]
+    hs = [(p[0] - aB[0]) * nB[0] + (p[1] - aB[1]) * nB[1] for p in [*tongue, tip]]
+    k0, k1, h0, h1 = min(ws) - RK, max(ws) + RK, min(hs) - RK, max(hs) + RK
+    lap_keep[B].append(local_box(SEG[B], LX0 - RK, LX1 + RK, at(SEG[B], (k0 + k1) / 2, (h0 + h1) / 2), k1 - k0, h1 - h0))
     for x in xs:
         if x - g("LAP_BOSS_D") / 2 < LX0 or x + g("LAP_BOSS_D") / 2 > LX1:
             warn.append(f"{nm} 이음 볼트(X {x})가 겹침판 밖")
@@ -459,8 +469,6 @@ for nm, A, B, u, d, xs in SEAMS:
         lap_cut[B].append(cyl_ab(a3(-T - 0.01), a3(-T + csd), g("LAP_CSK_D") / 2, g("SCREW_CLR") / 2))
 
 front = panel_base([SEG["front"], SEG["kick"]], take=WRAP)
-# 45-deg bed edges only where they show: the ends keep the plain arc to fit the frame groove, and the step stays GROOVE_FIT off the frame face
-front = front + Pos(GF, 0, 0) * extrude(Plane.YZ * sk(panel_poly([SEG["front"], SEG["kick"]], take=WRAP, bed=True)), WIN - 2 * GF, dir=(1, 0, 0))
 for l_ in lap_add["front"]:
     front = front + l_
 for rail in (rail_lo, rail_hi):   # rails only between the frames (0..W_IN) — the frame is solid outside its groove
@@ -634,8 +642,8 @@ top = top.cut(*lap_cut["top"])
 
 # ---------------- side frames ----------------
 FT, FL = g("FRAME_T"), g("FRAME_LIP")
-FRAME_OUT = rounded(r_out_add=FL)
-GROOVE_RING = sk(rounded(r_out_add=GF)) - sk(rounded(r_in=max(RI - GF, 0.2)))
+FRAME_OUT = outline(FL)
+GROOVE_RING = sk(outline(GF)) - sk(rounded(max(RI - GF, 0.2)))
 
 
 # internal FPC antenna (2026-12-19): stuck upright on the left frame's inner face (vertical polarisation, away from the Pi).
