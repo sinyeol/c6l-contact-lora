@@ -9,7 +9,7 @@ const BUCK_HOLES = [[3, 3], [22, 3], [3, 37], [22, 37]];        // [추정] 실�
 const TABS_W = { bottom: [0.15, 0.85], rear: [0.2, 0.8], top: [0.2, 0.8], front_s: [22, 109] };   // 판 곧은 구간의 비율(앞판은 s mm)
 const RIBS_W = { bottom: [10], rear: [12, 40], top: [0.33, 0.66], front_s: [8.5, 28.5, 112] };   // 긴 리브 자리(바닥·뒤 mm, 위 비율, 앞 s mm)
 const KO = { bottom: '바닥판', rear: '뒷판', top: '위판' };
-const ARC_N = 10, SINK = 0.5;   // 탭·리브를 판 안쪽 면에 SINK 만큼 묻는다 — 면끼리 맞닿기만 하면 합쳐지지 않고 떠 있는 조각이 된다(2026-12-17 발견)
+const ARC_N = 10, BED_R = 1, SINK = 0.5;   // 탭·리브를 판 안쪽 면에 SINK 만큼 묻는다 — 면끼리 맞닿기만 하면 합쳐지지 않고 떠 있는 조각이 된다(2026-12-17 발견)
 export const BED = 256;   // 뱀부랩 X1C
 
 export const DEFS = [
@@ -191,14 +191,17 @@ export function model(P) {
     const [ctr, a0] = ARCS[i], p = OUTER[nx(i - 1)], d = unit([OUTER[i][0] - p[0], OUTER[i][1] - p[1]]);
     return [ctr[0] + r * cos(a0) - d[0] * w, ctr[1] + r * sin(a0) - d[1] * w];
   };
-  // 앞면 양 끝 모서리(위·발끝): 앞면을 베드에 대고 뽑으면 호의 시작이 거의 수평이라 처지고 서포트 자국이 남는다(사용자 출력물, 2026-12-29)
-  // → 베드에서 45° 로 곧게 올라가 호에 접한다. 앞면 법선에서 잰 각 q 까지의 호를 접선으로 바꾼 것이라 호보다 최대 R(1/cos22.5° − 1) 튀어나온다
+  // 앞면 양 끝 모서리(위·발끝): 앞면을 베드에 대고 뽑으면 R 호의 시작이 거의 수평이라 처지고 서포트 자국이 남는다(사용자 출력물, 2026-12-29).
+  // 45° 로 바로 꺾으면 LCD 위에 날카로운 선이 보인다(사용자) → 베드에서 BED_R 로 45° 까지 말아 올리고, 이어서 큰 호 하나로 R 호의 끝점에 접한다(꺾임·평면 없음)
   const bedArc = i => {
-    const [ctr, a0, a1] = ARCS[i], up = i === SEG.front, q = Math.min(π / 4, a1 - a0);
-    const p = (r, f) => { const a = up ? a1 - f : a0 + f; return [ctr[0] + r * cos(a), ctr[1] + r * sin(a)]; };
-    const rest = arcPts(i, R, 0, 1).filter((_, j, all) => (up ? all.length - 1 - j : j) / (all.length - 1) * (a1 - a0) > q + 1e-6);
-    const bed = [p(R, 0), p(R / cos(q / 2), q / 2), p(R, q)];
-    return up ? [...rest, ...bed.reverse()] : [...bed, ...rest];
+    const [, a0, a1] = ARCS[i], S = a1 - a0, q = π / 4, r = BED_R, up = i === SEG.front;
+    if (S < 0.9) return arcPts(i, R, 0, 1);   // 거의 안 꺾인 모서리는 45° 까지 갈 수 없다
+    const te = R * tan(S / 2), rb = (te * sin(S) - r * (1 - cos(q))) / (cos(q) - cos(S)), s = r * sin(q) + rb * (sin(S) - sin(q)) - te * cos(S);
+    const pts = [
+      ...Array.from({ length: 5 }, (_, j) => { const f = q * j / 5; return [r * sin(f) - s, r * (1 - cos(f))]; }),
+      ...Array.from({ length: ARC_N + 1 }, (_, j) => { const f = q + (S - q) * j / ARC_N; return [r * sin(q) + rb * (sin(f) - sin(q)) - s, r * (1 - cos(q)) + rb * (cos(q) - cos(f))]; }),
+    ].map(([x, z]) => F(up ? P.FACE_L + x : -x, z));   // x: 앞면을 따라 뾰족한 모서리까지, z: 베드에서 높이
+    return up ? pts.reverse() : pts;
   };
   // 첫 모서리 호 가운데 ~ 끝 모서리 호 가운데, 바깥 R·안쪽 RI. take: 첫 모서리 호 전체 + 들어오는 변 take mm, give: 끝 모서리 호 앞 give mm 에서 끝, bed: 앞면 모서리를 bedArc 로
   const panelPoly = (segs, take = null, give = null, bed = false) => {
@@ -552,7 +555,7 @@ export const boltLen = P => [6, 8, 10, 12, 14, 16, 20].filter(l => l <= P.FRAME_
 // case-rx/params.json 모양(배열 값 포함)으로 — build_case.py 가 그대로 읽는다. 거꾸로 fromParamsJson 은 그 파일을 이 툴 값으로
 const SPLIT = { FRONT_GRILLE_S: ['FRONT_GRILLE_S0', 'FRONT_GRILLE_S1'], REAR_GRILLE_Z: ['REAR_GRILLE_Z0', 'REAR_GRILLE_Z1'], USBC_HOLE: ['USBC_HOLE_W', 'USBC_HOLE_H'] };
 export function paramsJson(P) {
-  const out = { ...P, BED, BED_H: BED, ARC_N, SO_BASE_Z: 0, PI_HOLES, RAK_HOLES_GUESS: RAK_HOLES, BUCK_HOLES_GUESS: BUCK_HOLES, TABS_W, RIBS_W };
+  const out = { ...P, BED, BED_H: BED, ARC_N, BED_R, SO_BASE_Z: 0, PI_HOLES, RAK_HOLES_GUESS: RAK_HOLES, BUCK_HOLES_GUESS: BUCK_HOLES, TABS_W, RIBS_W };
   for (const [k, [a, b]] of Object.entries(SPLIT)) { out[k] = [P[a], P[b]]; delete out[a]; delete out[b]; }
   return out;
 }

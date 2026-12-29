@@ -43,18 +43,24 @@ for (const [n, b] of [...Object.entries(m.bodies), ...Object.entries(m.refs)]) {
   if (v1 > 0.05) fail(`가림판을 옆에서 밀어 넣는 길이 ${n} 에 ${v1.toFixed(1)}mm³ 걸림`);
 }
 
-// 앞판 앞 모서리: 앞면을 베드에 댄 자세에서 바깥 모서리(베드 ~ R 높이, 보이는 구간)에 45° 보다 누운 아래 향 면이 없고, 튀어나온 만큼 프레임에 안 걸려야 한다
+// 앞판 앞 모서리: 앞면을 베드에 대고 뽑을 때(첫 층 0.2, 다음부터 0.16) 층마다 허공으로 나가는 양이 선 폭 0.42 의 70% 이하여야 한다 — 넘으면 처지고 서포트가 붙는다(R6 그대로면 0.72mm). 튀어나온 만큼 프레임에 안 걸려야 한다
 {
-  const mesh = meshOf(m.bodies.Front), map = m.printMap('Front'), p = i => map(mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]);
-  const all = Array.from({ length: mesh.pos.length / 3 }, (_, i) => p(i)), lim = j => [Math.min(...all.map(q => q[j])), Math.max(...all.map(q => q[j]))];
-  const [y0, y1] = lim(1), z0 = lim(2)[0];
-  let area = 0;
-  for (let t = 0; t < mesh.idx.length; t += 3) {
-    const [a, b, c] = [0, 1, 2].map(j => all[mesh.idx[t + j]]), u = b.map((v, j) => v - a[j]), w = c.map((v, j) => v - a[j]);
-    const nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...nn), g = j => (a[j] + b[j] + c[j]) / 3;
-    if (l > 1e-9 && nn[2] / l < -Math.SQRT1_2 - 1e-3 && g(2) > z0 + 0.01 && g(2) < z0 + D.CORNER_R && Math.min(g(1) - y0, y1 - g(1)) < D.CORNER_R && g(0) > D.GROOVE_FIT && g(0) < D.W_IN - D.GROOVE_FIT) area += l / 2;
-  }
-  if (area > 0.05) fail(`앞판 앞 모서리에 45° 보다 누운 면 ${area.toFixed(1)}mm² — 처지고 서포트가 붙음`);
+  const mesh = meshOf(m.bodies.Front), map = m.printMap('Front'), all = Array.from({ length: mesh.pos.length / 3 }, (_, i) => map(mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]));
+  const z0 = all.reduce((v, q) => Math.min(v, q[2]), Infinity);
+  const ext = z => {   // 높이 z 단면의 Y 최소·최대(보이는 구간만)
+    let lo = Infinity, hi = -Infinity;
+    for (let t = 0; t < mesh.idx.length; t++) {
+      const a = all[mesh.idx[t]], b = all[mesh.idx[t % 3 === 2 ? t - 2 : t + 1]], f = (z0 + z - a[2]) / (b[2] - a[2]);
+      if (!(f >= 0 && f <= 1)) continue;
+      const x = a[0] + f * (b[0] - a[0]), y = a[1] + f * (b[1] - a[1]);
+      if (x > D.GROOVE_FIT - 1e-3 && x < D.W_IN - D.GROOVE_FIT + 1e-3) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    }
+    return [lo, hi];
+  };
+  let step = 0;
+  for (let z = 0.28, p = ext(0.1); z < D.CORNER_R; z += 0.16) { const q = ext(z); step = Math.max(step, p[0] - q[0], q[1] - p[1]); p = q; }
+  console.log(`앞판 앞 모서리 층간 돌출 최대 ${step.toFixed(2)}mm`);
+  if (!(step > 0 && step <= 0.42 * 0.7)) fail(`앞판 앞 모서리가 한 층에 ${step.toFixed(2)}mm 허공으로 나감 — 처지고 서포트가 붙음`);
   for (const n of ['FrameL', 'FrameR']) { const v = meshOf({ t: 'and', c: [m.bodies.Front, m.bodies[n]] }).volume; if (v > 0.05) fail(`앞판이 ${n} 과 ${v.toFixed(1)}mm³ 겹침`); }
 }
 

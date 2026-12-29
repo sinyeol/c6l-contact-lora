@@ -104,7 +104,7 @@ def corner_arcs(pts, r):
 
 ARCS = corner_arcs(OUTER, R)
 RI = max(R - T, 0.3)
-AN = g("ARC_N")
+AN, BED_R = g("ARC_N"), g("BED_R")
 
 
 def arc_pts(i, r, t0, t1):
@@ -138,20 +138,22 @@ def edge_pt(i, r, w):
 
 
 def bed_arc(i):
-    """front-face corners (top, foot) of the front panel: it prints face down, so the arc would start almost
-    flat on the bed and sag (user's print, 2026-12-29). Leave the bed at 45 deg along the tangent instead;
-    this sticks out up to R(1/cos 22.5 - 1) past the arc"""
-    ctr, a0, a1 = ARCS[i]
-    up, q = i == SEG["front"], min(math.pi / 4, a1 - a0)
-
-    def p(r, f):
-        a = a1 - f if up else a0 + f
-        return (ctr[0] + r * math.cos(a), ctr[1] + r * math.sin(a))
-    pts = arc_pts(i, R, 0, 1)
-    n = len(pts) - 1
-    rest = [pt for j, pt in enumerate(pts) if (n - j if up else j) / n * (a1 - a0) > q + 1e-6]
-    bed = [p(R, 0), p(R / math.cos(q / 2), q / 2), p(R, q)]
-    return rest + bed[::-1] if up else bed + rest
+    """front-face corners (top, foot) of the front panel: it prints face down, so the R arc would start almost
+    flat on the bed and sag (user's print, 2026-12-29), and a plain 45 deg start shows a sharp line above the LCD
+    (user). Roll up to 45 deg on BED_R, then one large arc, tangent at both ends, to where the R arc ends"""
+    _, a0, a1 = ARCS[i]
+    S, q, r = a1 - a0, math.pi / 4, BED_R
+    if S < 0.9:   # too shallow a corner to reach 45 deg
+        return arc_pts(i, R, 0, 1)
+    te = R * math.tan(S / 2)
+    rb = (te * math.sin(S) - r * (1 - math.cos(q))) / (math.cos(q) - math.cos(S))
+    s = r * math.sin(q) + rb * (math.sin(S) - math.sin(q)) - te * math.cos(S)
+    pts = [(r * math.sin(f) - s, r * (1 - math.cos(f))) for f in (q * j / 5 for j in range(5))]
+    pts += [(r * math.sin(q) + rb * (math.sin(f) - math.sin(q)) - s, r * (1 - math.cos(q)) + rb * (math.cos(q) - math.cos(f)))
+            for f in (q + (S - q) * j / AN for j in range(AN + 1))]
+    up = i == SEG["front"]
+    out = [F(g("FACE_L") + x if up else -x, z) for x, z in pts]   # x: along the face to the sharp corner, z: height off the bed
+    return out[::-1] if up else out
 
 
 def panel_poly(segs, take=None, give=None, bed=False):

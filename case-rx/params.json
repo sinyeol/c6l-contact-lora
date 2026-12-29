@@ -180,6 +180,7 @@
  "CORNER_R": 6,
  "FRONT_WRAP": 10,
  "ARC_N": 10,
+ "BED_R": 1,
  "RMOD_X0": 22,
  "RMOD_W": 84,
  "RMOD_Z0": 32,
