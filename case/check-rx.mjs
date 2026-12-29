@@ -43,6 +43,21 @@ for (const [n, b] of [...Object.entries(m.bodies), ...Object.entries(m.refs)]) {
   if (v1 > 0.05) fail(`가림판을 옆에서 밀어 넣는 길이 ${n} 에 ${v1.toFixed(1)}mm³ 걸림`);
 }
 
+// 앞판 앞 모서리: 앞면을 베드에 댄 자세에서 바깥 모서리(베드 ~ R 높이, 보이는 구간)에 45° 보다 누운 아래 향 면이 없고, 튀어나온 만큼 프레임에 안 걸려야 한다
+{
+  const mesh = meshOf(m.bodies.Front), map = m.printMap('Front'), p = i => map(mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]);
+  const all = Array.from({ length: mesh.pos.length / 3 }, (_, i) => p(i)), lim = j => [Math.min(...all.map(q => q[j])), Math.max(...all.map(q => q[j]))];
+  const [y0, y1] = lim(1), z0 = lim(2)[0];
+  let area = 0;
+  for (let t = 0; t < mesh.idx.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map(j => all[mesh.idx[t + j]]), u = b.map((v, j) => v - a[j]), w = c.map((v, j) => v - a[j]);
+    const nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...nn), g = j => (a[j] + b[j] + c[j]) / 3;
+    if (l > 1e-9 && nn[2] / l < -Math.SQRT1_2 - 1e-3 && g(2) > z0 + 0.01 && g(2) < z0 + D.CORNER_R && Math.min(g(1) - y0, y1 - g(1)) < D.CORNER_R && g(0) > 0 && g(0) < D.W_IN) area += l / 2;
+  }
+  if (area > 0.05) fail(`앞판 앞 모서리에 45° 보다 누운 면 ${area.toFixed(1)}mm² — 처지고 서포트가 붙음`);
+  for (const n of ['FrameL', 'FrameR']) { const v = meshOf({ t: 'and', c: [m.bodies.Front, m.bodies[n]] }).volume; if (v > 0.05) fail(`앞판이 ${n} 과 ${v.toFixed(1)}mm³ 겹침`); }
+}
+
 // 슬라이더 양 끝: 하나씩 최소·최대로 — 형상 계산이 예외 없이 끝나야 한다(경고는 나와도 됨)
 let n = 0;
 for (const d of DEFS) for (const v of [d[3], d[4]]) {

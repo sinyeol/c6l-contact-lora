@@ -137,23 +137,42 @@ def edge_pt(i, r, w):
     return (ctr[0] + r * math.cos(a0) - d[0] * w, ctr[1] + r * math.sin(a0) - d[1] * w)
 
 
-def panel_poly(segs, take=None, give=None):
+def bed_arc(i):
+    """front-face corners (top, foot) of the front panel: it prints face down, so the arc would start almost
+    flat on the bed and sag (user's print, 2026-12-29). Leave the bed at 45 deg along the tangent instead;
+    this sticks out up to R(1/cos 22.5 - 1) past the arc"""
+    ctr, a0, a1 = ARCS[i]
+    up, q = i == SEG["front"], min(math.pi / 4, a1 - a0)
+
+    def p(r, f):
+        a = a1 - f if up else a0 + f
+        return (ctr[0] + r * math.cos(a), ctr[1] + r * math.sin(a))
+    pts = arc_pts(i, R, 0, 1)
+    n = len(pts) - 1
+    rest = [pt for j, pt in enumerate(pts) if (n - j if up else j) / n * (a1 - a0) > q + 1e-6]
+    bed = [p(R, 0), p(R / math.cos(q / 2), q / 2), p(R, q)]
+    return rest + bed[::-1] if up else bed + rest
+
+
+def panel_poly(segs, take=None, give=None, bed=False):
     """2D panel region for a run of consecutive segments: from the middle of the first corner's arc
     to the middle of the last corner's arc, outer arc radius R, inner arc radius R - T.
     take: the first corner's whole arc plus `take` mm of the incoming edge (front panel wraps the top corner);
-    give: stop `give` mm before the last corner's arc (top panel)"""
+    give: stop `give` mm before the last corner's arc (top panel)
+    bed: use bed_arc for the front-face corners"""
     k0, k1 = segs[0], segs[-1]
     corners = [k0] + [(k + 1) % N for k in segs]
     outer, inner = [], []
     for j, c in enumerate(corners):
         first, last = j == 0, j == len(corners) - 1
         for r, acc in ((R, outer), (RI, inner)):
+            arc = (lambda c, r, t0, t1: bed_arc(c)) if bed and acc is outer and c in (SEG["front"], SEG["kick"]) else arc_pts
             if first and take is not None:
-                acc += ([edge_pt(c, r, take)] if take > 0.01 else []) + arc_pts(c, r, 0, 1)
+                acc += ([edge_pt(c, r, take)] if take > 0.01 else []) + arc(c, r, 0, 1)
             elif last and give is not None:
                 acc.append(edge_pt(c, r, give))
             else:
-                acc += arc_pts(c, r, 0.5 if first else 0.0, 0.5 if last else 1.0)
+                acc += arc(c, r, 0.5 if first else 0.0, 0.5 if last else 1.0)
     return outer + inner[::-1]
 
 
@@ -438,6 +457,8 @@ for nm, A, B, u, d, xs in SEAMS:
         lap_cut[B].append(cyl_ab(a3(-T - 0.01), a3(-T + csd), g("LAP_CSK_D") / 2, g("SCREW_CLR") / 2))
 
 front = panel_base([SEG["front"], SEG["kick"]], take=WRAP)
+# 45-deg bed edges only where they show (0..W_IN); the ends keep the plain arc to fit the frame groove (GROOVE_FIT)
+front = front + extrude(Plane.YZ * sk(panel_poly([SEG["front"], SEG["kick"]], take=WRAP, bed=True)), WIN, dir=(1, 0, 0))
 for l_ in lap_add["front"]:
     front = front + l_
 for rail in (rail_lo, rail_hi):   # rails only between the frames (0..W_IN) — the frame is solid outside its groove

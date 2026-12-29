@@ -191,14 +191,24 @@ export function model(P) {
     const [ctr, a0] = ARCS[i], p = OUTER[nx(i - 1)], d = unit([OUTER[i][0] - p[0], OUTER[i][1] - p[1]]);
     return [ctr[0] + r * cos(a0) - d[0] * w, ctr[1] + r * sin(a0) - d[1] * w];
   };
-  // 첫 모서리 호 가운데 ~ 끝 모서리 호 가운데, 바깥 R·안쪽 RI. take: 첫 모서리 호 전체 + 들어오는 변 take mm, give: 끝 모서리 호 앞 give mm 에서 끝
-  const panelPoly = (segs, take = null, give = null) => {
+  // 앞면 양 끝 모서리(위·발끝): 앞면을 베드에 대고 뽑으면 호의 시작이 거의 수평이라 처지고 서포트 자국이 남는다(사용자 출력물, 2026-12-29)
+  // → 베드에서 45° 로 곧게 올라가 호에 접한다. 앞면 법선에서 잰 각 q 까지의 호를 접선으로 바꾼 것이라 호보다 최대 R(1/cos22.5° − 1) 튀어나온다
+  const bedArc = i => {
+    const [ctr, a0, a1] = ARCS[i], up = i === SEG.front, q = Math.min(π / 4, a1 - a0);
+    const p = (r, f) => { const a = up ? a1 - f : a0 + f; return [ctr[0] + r * cos(a), ctr[1] + r * sin(a)]; };
+    const rest = arcPts(i, R, 0, 1).filter((_, j, all) => (up ? all.length - 1 - j : j) / (all.length - 1) * (a1 - a0) > q + 1e-6);
+    const bed = [p(R, 0), p(R / cos(q / 2), q / 2), p(R, q)];
+    return up ? [...rest, ...bed.reverse()] : [...bed, ...rest];
+  };
+  // 첫 모서리 호 가운데 ~ 끝 모서리 호 가운데, 바깥 R·안쪽 RI. take: 첫 모서리 호 전체 + 들어오는 변 take mm, give: 끝 모서리 호 앞 give mm 에서 끝, bed: 앞면 모서리를 bedArc 로
+  const panelPoly = (segs, take = null, give = null, bed = false) => {
     const corners = [segs[0], ...segs.map(k => nx(k + 1))], o = [], n = [];
     corners.forEach((c, j) => {
       const first = j === 0, last = j === corners.length - 1;
-      const pts = r => first && take !== null ? [...(take > 0.01 ? [edgePt(c, r, take)] : []), ...arcPts(c, r, 0, 1)]
+      const arc = (r, t0, t1) => bed && r === R && (c === SEG.front || c === SEG.kick) ? bedArc(c) : arcPts(c, r, t0, t1);
+      const pts = r => first && take !== null ? [...(take > 0.01 ? [edgePt(c, r, take)] : []), ...arc(r, 0, 1)]
         : last && give !== null ? [edgePt(c, r, give)]
-        : arcPts(c, r, first ? 0.5 : 0, last ? 0.5 : 1);
+        : arc(r, first ? 0.5 : 0, last ? 0.5 : 1);
       o.push(...pts(R)); n.push(...pts(RI));
     });
     return [...o, ...n.reverse()];
@@ -333,7 +343,8 @@ export function model(P) {
 
   // 앞판(+ 발끝). 레일은 안쪽 0..W_IN 만(프레임 홈 밖은 프레임이 막혀 있다)
   const outerP = prism(OUTER, -1, WIN + 1);
-  const fParts = [panelBase([SEG.front, SEG.kick], WRAP), and(prism(railLo, 0, WIN), outerP), and(prism(railHi, 0, WIN), outerP), ...tabSolids('front'), ...lapAdd.front];
+  const frontPoly = panelPoly([SEG.front, SEG.kick], WRAP, null, true);   // 보이는 구간(0..W_IN)만 — 양 끝 GROOVE 는 프레임 홈(틈 GROOVE_FIT)에 들어가야 해서 호 그대로
+  const fParts = [panelBase([SEG.front, SEG.kick], WRAP), prism(frontPoly, 0, WIN), and(prism(railLo, 0, WIN), outerP), and(prism(railHi, 0, WIN), outerP), ...tabSolids('front'), ...lapAdd.front];
   const gs0 = P.FRONT_GRILLE_S0, gs1 = P.FRONT_GRILLE_S1;
   const fk = [frontBand(S0 - RW - 1.5, S1 + RW + 1.5), frontBand(gs0 - gd / 2 - RK, gs1 + gd / 2 + RK)];
   for (const s of RIBS_W.front_s) {
@@ -520,7 +531,7 @@ export function model(P) {
   };
   const outDir = { FrameL: [-1, 0, 0], FrameR: [1, 0, 0], ...Object.fromEntries(Object.entries(MAIN).map(([n, k]) => { const { nrm } = segFrame(k); return [n, [0, -nrm[0], -nrm[1]].map(v => v * (n === 'RearMod' ? 1.8 : n === 'Shield' ? 0.4 : 1))]; })) };   // 분해 보기 방향 — 모듈은 뒷판보다 더 멀리, 가림판은 앞판 뒤에 남게 덜
   const L = { outDir, nb0: T + MT + LT, OUTER, INNER_R, FRAME_OUT, F, U, V, T, WIN, DEPTH, HEIGHT, P3, sc, aw, ah, railLo, railHi, BOLTS, monQuad: quad(monC, U, V, P.MON_H, P.MON_T),
-    panels: { Front: panelPoly([SEG.front, SEG.kick], WRAP), Bottom: panelPoly([kb]), Top: panelPoly([kt], null, WRAP), Rear: panelPoly([kr]) },
+    panels: { Front: frontPoly, Bottom: panelPoly([kb]), Top: panelPoly([kt], null, WRAP), Rear: panelPoly([kr]) },
     boards: BOARDS.map(([name, x0, w, d]) => ({ name, x0, w, y0: PI_Y_REAR - d, y1: PI_Y_REAR, z0: Z_BOARD, z1: tops[name] })),
     holesR, Z_FLOOR, nBack, sLo, sHi, laps: lapPolys, lapBolts: lapBolts.length, rmod: { y0: YI - MFT, z0: mz0 - ML, z1: mz1 + ML, wz0: mz0, wz1: mz1 },
     outer: [WIN + 2 * FT, DEPTH + FL, HEIGHT + FL], screenZ: F(sc, 0)[1], bolts: BOLTS.length, grille: cnt, tops, stops, MX0, fpc: FA ? { poly: fpcPoly(0), clr: fpcClr } : null, shield: shPoly };
