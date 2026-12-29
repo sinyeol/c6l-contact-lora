@@ -309,21 +309,6 @@ RT, RH, RK = g("RIB_T"), g("RIB_H"), g("RIB_KEEP")
 RX0, RX1 = TTk + 1.5, WIN - TTk - 1.5
 
 
-def ribs_for(k, w_list, w_lo, w_hi, keep):
-    """longitudinal ribs (along X) at w positions + transverse ribs every RIB_PITCH, minus keepouts"""
-    rs = []
-    for w in w_list:
-        rs.append(local_box(k, RX0, RX1, at(k, w, (RH - SINK) / 2), RT, RH + SINK))
-    n = max(1, int((RX1 - RX0) // g("RIB_PITCH")))
-    for j in range(1, n + 1):
-        x = RX0 + (RX1 - RX0) * j / (n + 1)
-        wm = (w_lo + w_hi) / 2
-        rs.append(local_box(k, x - RT / 2, x + RT / 2, at(k, wm, (RH - SINK) / 2), w_hi - w_lo, RH + SINK))
-    if keep:
-        rs = [r.cut(*keep) for r in rs]
-    return rs
-
-
 def ycyl(x, y0, y1, z, r):
     """cylinder along Y from y0 to y1"""
     lo, hi = min(y0, y1), max(y0, y1)
@@ -332,13 +317,6 @@ def ycyl(x, y0, y1, z, r):
 
 def kbox(x0, x1, y0, y1, z0, z1):
     return Pos((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) * Box(x1 - x0, y1 - y0, z1 - z0)
-
-
-def front_band(s0, s1):
-    """keepout covering a band of the front face (all X), deep enough to hold any rib"""
-    a, b = F(s0, -1), F(s1, -1)
-    ctr = F((s0 + s1) / 2, T + 15)
-    return Plane(origin=(WIN / 2, ctr[0], ctr[1]), x_dir=(1, 0, 0), z_dir=(0, V[0], V[1])) * Box(WIN + 20, s1 - s0, 34)
 
 
 # ---------------- panels ----------------
@@ -440,7 +418,7 @@ SEAMS = [("앞·바닥", "front", "bottom", 0 * KA + KA - 1, 1, (g("LAP_BOLT_X0"
          ("앞·위", "front", "top", wrap_u, -1, (g("LAP_BOLT_X0"), g("LAP_BOLT_X1")))]
 lap_add = {k: [] for k in ("front", "bottom", "rear", "top")}
 lap_cut = {k: [] for k in lap_add}
-lap_keep = {k: [] for k in lap_add}
+top_keep = []
 csd = (g("LAP_CSK_D") - g("SCREW_CLR")) / 2
 if csd > T - 0.8:
     warn.append(f"접시머리 자리(깊이 {csd:.1f}mm)가 판 두께에 비해 깊음")
@@ -455,12 +433,12 @@ for nm, A, B, u, d, xs in SEAMS:
     nrm = (-tv[1], tv[0]); p0 = cpt(Ci, ub)
     Pn = lambda dd: (p0[0] + nrm[0] * dd, p0[1] + nrm[1] * dd)
     tip = Pn(LF + LT_ + LBH)
-    # rib keepout along panel B: a world-axis box left the tilted top panel's rib hanging by a sliver (2026-12-29)
-    aB, eB, nB, *_ = seg_frame(SEG[B])
-    ws = [(p[0] - aB[0]) * eB[0] + (p[1] - aB[1]) * eB[1] for p in [*tongue, tip]]
-    hs = [(p[0] - aB[0]) * nB[0] + (p[1] - aB[1]) * nB[1] for p in [*tongue, tip]]
-    k0, k1, h0, h1 = min(ws) - RK, max(ws) + RK, min(hs) - RK, max(hs) + RK
-    lap_keep[B].append(local_box(SEG[B], LX0 - RK, LX1 + RK, at(SEG[B], (k0 + k1) / 2, (h0 + h1) / 2), k1 - k0, h1 - h0))
+    if B == "top":   # rib keepout along the panel: a world-axis box left the tilted top panel's rib hanging by a sliver (2026-12-29)
+        aB, eB, nB, *_ = seg_frame(SEG[B])
+        ws = [(p[0] - aB[0]) * eB[0] + (p[1] - aB[1]) * eB[1] for p in [*tongue, tip]]
+        hs = [(p[0] - aB[0]) * nB[0] + (p[1] - aB[1]) * nB[1] for p in [*tongue, tip]]
+        k0, k1, h0, h1 = min(ws) - RK, max(ws) + RK, min(hs) - RK, max(hs) + RK
+        top_keep.append(local_box(SEG[B], LX0 - RK, LX1 + RK, at(SEG[B], (k0 + k1) / 2, (h0 + h1) / 2), k1 - k0, h1 - h0))
     for x in xs:
         if x - g("LAP_BOSS_D") / 2 < LX0 or x + g("LAP_BOSS_D") / 2 > LX1:
             warn.append(f"{nm} 이음 볼트(X {x})가 겹침판 밖")
@@ -470,6 +448,13 @@ for nm, A, B, u, d, xs in SEAMS:
         lap_cut[B].append(cyl_ab(a3(-T - 0.5), a3(LF + 0.1), g("SCREW_CLR") / 2))
         lap_cut[B].append(cyl_ab(a3(-T - 0.01), a3(-T + csd), g("LAP_CSK_D") / 2, g("SCREW_CLR") / 2))
 
+def grille_xs(row):
+    """hole X positions of a grille row, mirrored about the case centre (starting from the left margin left rows 1-2 mm off; user, 2026-12-29)"""
+    h, o = WIN / 2 - g("GRILLE_X_M"), gp / 2 if row % 2 else 0
+    n = math.floor((h - o) / gp + 1e-9)
+    return [WIN / 2 + o + gp * j for j in range(n, -n - (2 if row % 2 else 1), -1)] if n >= 0 else []
+
+
 front = panel_base([SEG["front"], SEG["kick"]], take=WRAP)
 for l_ in lap_add["front"]:
     front = front + l_
@@ -478,14 +463,6 @@ for rail in (rail_lo, rail_hi):   # rails only between the frames (0..W_IN) — 
 for t in tab_solids("front"):
     front = front + t
 gs0, gs1 = g("FRONT_GRILLE_S")
-fk = [front_band(S0 - RW - 1.5, S1 + RW + 1.5), front_band(gs0 - gd / 2 - RK, gs1 + gd / 2 + RK)]
-fa, fe, fn, fL, fw0_, fw1_ = seg_frame(SEG["front"])
-for s in g("RIBS_W")["front_s"]:
-    if not front_s_ok(s, RT / 2 + 0.5):
-        warn.append(f"앞판 리브(s {s})가 둥근 모서리에 걸림 — 뺌")
-        continue
-    r = Plane(origin=(WIN / 2, *F(s, T + (RH - SINK) / 2)), x_dir=(1, 0, 0), z_dir=(0, V[0], V[1])) * Box(RX1 - RX0, RT, RH + SINK)
-    front = front + r.cut(*fk)
 # measured (user, 2026-12-21): monitor bezel left 3 / right 8 / top-bottom 4 → LCD is off-centre; the window (LCD) stays centred in the case and the monitor shifts
 sc = S0 + g("MON_FIT") / 2 + g("MON_H") / 2
 lcd_w, lcd_h = g("MON_W") - g("MON_BZ_L") - g("MON_BZ_R"), g("MON_H") - 2 * g("MON_BZ_TB")
@@ -506,11 +483,9 @@ cuts = [loft([face_plane(sc, T + 0.05, WIN / 2) * Rectangle(aw, ah),
               face_plane(sc, -0.05, WIN / 2) * Rectangle(aw + 2 * (T + 0.1), ah + 2 * (T + 0.1))], ruled=True)]
 s, row, cnt["front"] = gs0, 0, 0
 while s <= gs1 + 1e-6:
-    x = g("GRILLE_X_M") + (gp / 2 if row % 2 else 0)
-    while x <= WIN - g("GRILLE_X_M") + 1e-6:
+    for x in grille_xs(row):
         y, z = F(s, T / 2)
         cuts.append(Plane(origin=(x, y, z), z_dir=(0, V[0], V[1])) * Cylinder(gd / 2, T + 1)); cnt["front"] += 1
-        x += gp
     s += rowp; row += 1
 # front grille shield (user, 2026-12-27 "the parts show through the grille"): a plate SHIELD_GAP behind the front panel's inner face
 # hides the grille. The lower monitor rail closes the top; the bottom stays open so air from the grille turns under the plate.
@@ -555,15 +530,12 @@ front = front.cut(*cuts, *lap_cut["front"])
 
 # bottom
 kb = SEG["bottom"]
-_, _, _, _, bw0, bw1 = seg_frame(kb)
 bottom = panel_base([kb])
 for t in tab_solids("bottom"):
     bottom = bottom + t
-bkeep = list(lap_keep["bottom"])
 for l_ in lap_add["bottom"]:
     bottom = bottom + l_
 for name, x0, w, d, hgt, holes in BOARDS:
-    bkeep.append(kbox(x0 - RK - 1, x0 + w + RK + 1, PI_Y_REAR - d - RK - 1, PI_Y_REAR + RK + 1, Z_FLOOR - 1, Z_FLOOR + 30))
     for hx, hy in holes:
         x, y = x0 + hx, PI_Y_REAR - hy
         so = Pos(x, y, Z_FLOOR + g("SO_H") / 2 - 0.25) * Cylinder(g("SO_D") / 2, g("SO_H") + 0.5)
@@ -571,8 +543,6 @@ for name, x0, w, d, hgt, holes in BOARDS:
         bottom = bottom + so
         if not (TTk + 2 < x < WIN - TTk - 2):
             warn.append(f"{name} 기둥(X {x:.1f})이 판 끝 탭과 가까움")
-for r in ribs_for(kb, [bw0 + w for w in g("RIBS_W")["bottom"]], bw0 + g("RIB_END_M"), bw1 - g("RIB_END_M"), bkeep):
-    bottom = bottom + r
 bottom = bottom.cut(*lap_cut["bottom"])
 
 # rear
@@ -594,10 +564,6 @@ holes_r = [("USB-C", g("USBC_X"), g("USBC_Z"), max(uw + 2 * 0, g("USBC_SCREW_PIT
            ("12V DC", g("DC_X"), g("DC_Z"), g("DC_D") / 2, g("DC_D") / 2),
            ("SMA", g("SMA_X"), g("SMA_Z"), g("SMA_D") / 2, g("SMA_D") / 2)]
 gz0, gz1 = g("REAR_GRILLE_Z")
-rkeep = lap_keep["rear"] + [kbox(mx0 - ML - RK, mx1 + ML + RK, REAR_IN - 30, P3[0] + 1, mz0 - ML - RK, mz1 + ML + RK)]
-rkeep.append(kbox(-5, WIN + 5, REAR_IN - 30, P3[0] + 1, gz0 - gd / 2 - RK, gz1 + gd / 2 + RK))
-for r in ribs_for(kr, [rw0 + w for w in g("RIBS_W")["rear"]], rw0 + g("RIB_END_M"), rw1 - g("RIB_END_M"), rkeep):
-    rear = rear + r
 HT = T + MPH + MFT + 1
 ccuts = [Pos(g("USBC_X"), yr, g("USBC_Z")) * Box(uw, HT, uh)]
 for dx in (-1, 1):
@@ -606,13 +572,30 @@ ccuts.append(Plane(origin=(g("DC_X"), yr, g("DC_Z")), z_dir=(0, 1, 0)) * Cylinde
 ccuts.append(Plane(origin=(g("SMA_X"), yr, g("SMA_Z")), z_dir=(0, 1, 0)) * Cylinder(g("SMA_D") / 2, HT))
 rear = rear + kbox(mx0 - ML, mx1 + ML, YI, REAR_IN + 0.01, mz0 - ML, mz1 + ML)
 cuts = [kbox(mx0, mx1, YI - 0.5, P3[0] + 0.5, mz0, mz1)] + [ycyl(x, YI - 0.1, P3[0] - 0.8, z, g("RMOD_PILOT") / 2) for x, z in m_screws]
+# fan seat (user, 2026-12-29): a 40 mm fan above the Pi, screwed from inside into blind insert holes. The pad closes the gap all round the fan
+# frame so air cannot leak past it. Without a fan the holes are plain vents
+FX, FZ, FH = g("FAN_X"), g("FAN_Z"), g("FAN_W") / 2
+FR, YF, fp = FH - 1.25, REAR_IN - g("FAN_PAD_H"), g("FAN_GP")
+FAN_BOX = (FX - FH - 1, YF - g("FAN_T"), FZ - FH - 1, FX + FH + 1, REAR_IN, FZ + FH + 1)
+rear = rear + kbox(FX - FH - 1, FX + FH + 1, YF, REAR_IN + 0.01, FZ - FH - 1, FZ + FH + 1)
+cuts.append(ycyl(FX, YF - 0.5, REAR_IN, FZ, FR))
+cuts += [ycyl(FX + i * g("FAN_PITCH") / 2, YF - 0.1, P3[0] - 0.8, FZ + j * g("FAN_PITCH") / 2, g("INSERT_HOLE") / 2) for i in (-1, 1) for j in (-1, 1)]
+cnt["fan"] = 0
+fan_n = math.ceil(FH / fp) + 1
+for j in range(-fan_n, fan_n + 1):
+    for i in range(-fan_n, fan_n + 1):
+        dx, dz = (i + (j & 1) / 2) * fp, j * fp * math.sqrt(3) / 2
+        if math.hypot(dx, dz) + gd / 2 <= FR + 1e-6:
+            cuts.append(ycyl(FX + dx, YF - 0.5, P3[0] + 0.5, FZ + dz, gd / 2)); cnt["fan"] += 1
+if FAN_BOX[0] < mx1 + ML + 1 and mx0 - ML - 1 < FAN_BOX[3] and FAN_BOX[2] < mz1 + ML + 1 and mz0 - ML - 1 < FAN_BOX[5]:
+    warn.append("팬 자리가 커넥터 모듈과 겹침")
 yr = P3[0] - T / 2
 zr, row, cnt["rear"] = gz0, 0, 0
 while zr <= gz1 + 1e-6:
-    x = g("GRILLE_X_M") + (gp / 2 if row % 2 else 0)
-    while x <= WIN - g("GRILLE_X_M") + 1e-6:
+    for x in grille_xs(row):
+        if max(abs(x - FX), abs(zr - FZ)) < FH + 1 + gd / 2 + 0.5:   # hidden by the fan pad
+            continue
         cuts.append(Plane(origin=(x, yr, zr), z_dir=(0, 1, 0)) * Cylinder(gd / 2, T + 1)); cnt["rear"] += 1
-        x += gp
     zr += rowp; row += 1
 rear = rear.cut(*cuts, *lap_cut["rear"])
 rz0, rz1 = at(kr, rw0)[1], at(kr, rw1)[1]
@@ -633,13 +616,13 @@ if not (rz0 < gz0 - gd / 2 and gz1 + gd / 2 < rz1):
 # top
 kt = SEG["top"]
 _, _, _, _, tw0, tw1 = seg_frame(kt)
-if tw1 - tw0 < 2 * g("RIB_END_M") + 5:
+if tw1 - tw0 < 21:
     warn.append(f"앞판이 윗면을 너무 많이 감쌈 — 위판 곧은 부분 {tw1 - tw0:.1f}mm")
 top = panel_base([kt], give=WRAP)
 for t in tab_solids("top") + lap_add["top"]:
     top = top + t
-for r in ribs_for(kt, [tw0 + (tw1 - tw0) * f for f in g("RIBS_W")["top"]], tw0 + g("RIB_END_M"), tw1 - g("RIB_END_M"), lap_keep["top"]):
-    top = top + r
+for f in g("RIBS_W")["top"]:   # only the top panel needs ribs: the others are far stiffer from their bent corners and rails (user, 2026-12-29)
+    top = top + local_box(kt, RX0, RX1, at(kt, tw0 + (tw1 - tw0) * f, (RH - SINK) / 2), RT, RH + SINK).cut(*top_keep)
 top = top.cut(*lap_cut["top"])
 
 # ---------------- side frames ----------------
@@ -687,6 +670,7 @@ refs = {"ref_monitor": ref_mon,
         "ref_antenna": Pos(g("SMA_X"), P3[0] + 6, g("SMA_Z") + 45) * Cylinder(5, 100)}
 if FA:   # sits in the left frame's pocket (left frame = mirror of X 0..FT, so the pocket floor is at X = -FPCA_DEPTH)
     refs["ref_fpc"] = Pos(-g("FPCA_DEPTH"), 0, 0) * extrude(Plane.YZ * sk(fpc_poly(0)), 0.4, dir=(1, 0, 0))
+refs["ref_fan"] = kbox(FX - FH, FX + FH, YF - g("FAN_T"), YF, FZ - FH, FZ + FH).cut(ycyl(FX, YF - g("FAN_T") - 1, YF + 1, FZ, FR))
 tops = {}
 for name, x0, w, d, hgt, holes in BOARDS:
     top_z = Z_BOARD + 1.6 + hgt
@@ -711,6 +695,8 @@ for name, x0, w, d, hgt, holes in BOARDS:
 for name, x0, w, d, hgt, holes in BOARDS:
     if x0 < mx1 + ML and mx0 - ML < x0 + w and tops[name] > mz0 - ML - 0.5:
         warn.append(f"{name} 이 커넥터 모듈(테두리·받침)과 겹침")
+    if x0 < FAN_BOX[3] and FAN_BOX[0] < x0 + w and FAN_BOX[1] < PI_Y_REAR and FAN_BOX[2] < tops[name]:
+        warn.append(f"{name} 이 팬 자리와 겹침")
 for i in range(len(BOARDS)):
     for j in range(i + 1, len(BOARDS)):
         a, b = BOARDS[i], BOARDS[j]

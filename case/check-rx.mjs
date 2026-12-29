@@ -32,7 +32,8 @@ for (const [n, node] of Object.entries(m.refs)) if (!(meshOf(node).volume > 0)) 
 const near = (a, b) => Math.abs(a - b) < 0.15;
 if (!m.L.outer.every((v, i) => near(v, [sum.outer_mm.W, sum.outer_mm.D, sum.outer_mm.H][i]))) fail(`외곽 ${m.L.outer} ≠ ${JSON.stringify(sum.outer_mm)}`);
 if (!near(m.L.screenZ, sum.screen_center_height)) fail('화면 중심 높이');
-if (m.L.grille.front !== sum.grille_holes.front || m.L.grille.rear !== sum.grille_holes.rear) fail('그릴 구멍 수');
+if (m.L.grille.front !== sum.grille_holes.front || m.L.grille.rear !== sum.grille_holes.rear || m.L.grille.fan !== sum.grille_holes.fan) fail('그릴 구멍 수');
+for (const xs of m.L.grilleRows) if (!(Math.abs(xs[0] + xs.at(-1) - D.W_IN) < 1e-6)) fail('점 그릴 줄이 가운데가 아님');
 
 // 가림판 끼움: 제자리에서 어느 부품과도 안 겹치고, 오른쪽 프레임을 뗀 채 X 로 밀어 넣는 길(판 단면을 X 0.5 ~ 오른쪽 밖까지)이 앞판 홈·탭·보드·모니터에 안 걸려야 한다
 const sweep = { t: 'prism', pts: m.L.shield, x0: 0.5, x1: 300 };

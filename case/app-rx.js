@@ -77,7 +77,7 @@ const syncControls = () => { for (const k in P) for (const el of $('controls').q
 
 // ---- 3D ----
 const COL = { Front: 0xE8E4DA, Shield: 0x2b2b2e, Bottom: 0xDCD8CE, Top: 0xE8E4DA, Rear: 0xD9D5CB, RearMod: 0x8f969e, FrameL: 0xC9A27A, FrameR: 0xC9A27A,
-  REF_monitor: 0x111216, REF_pi: 0x1f7a3a, REF_rak: 0x2f5bbf, REF_buck: 0xb8862b, REF_antenna: 0x1a1a1a, REF_fpc: 0xc8a032 };
+  REF_monitor: 0x111216, REF_pi: 0x1f7a3a, REF_rak: 0x2f5bbf, REF_buck: 0xb8862b, REF_antenna: 0x1a1a1a, REF_fpc: 0xc8a032, REF_fan: 0x1a1a1a };
 function createView(el) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -163,7 +163,7 @@ function tables(m, meshes) {
     + row('화면 중심 높이 / 앞면 각도', `${n1(L.screenZ)} mm / ${P.THETA}°`)
     + row('판 모서리 R (바깥 / 안쪽)', `${n1(P.CORNER_R)} / ${n1(Math.max(P.CORNER_R - P.T, 0.3))} mm`)
     + row('볼트 (프레임 한쪽 / 판 이음)', `${L.bolts}개 · M3×${boltLen(P)} / ${L.lapBolts}개 · M3×${lapBoltLen(P)} 접시머리`)
-    + row('점 그릴 구멍 (앞 / 뒤)', `${L.grille.front} / ${L.grille.rear}`)
+    + row('점 그릴 구멍 (앞 / 뒤 / 팬 자리)', `${L.grille.front} / ${L.grille.rear} / ${L.grille.fan}`)
     + row('보드 윗면 높이', Object.entries(L.tops).map(([k, v]) => `${k} ${n1(v)}`).join(' · ') + ' mm')
     + PARTS.map(n => row(`${PART_NAMES[n]} 출력 크기 · 부피`, `${size(n)} mm · ${meshes ? n1(vol(n)) : '…'} cm³`)).join('')
     + row('PLA 추정 (채움 감안 × 0.6)', meshes ? `${Math.round(total * 1.24 * 0.6)} g` : '…')
@@ -184,6 +184,8 @@ function tables(m, meshes) {
     + (L.fpc ? row('왼쪽 프레임 안쪽 (붙임 자리)', `920MHz FPC 안테나, u.FL 케이블 <small>(길이 ≤ ${n1(P.FPCA_L)} · 폭 ≤ ${n1(P.FPCA_W)} — RAK5146 은 안테나 단자가 하나라 바깥 SMA 와 둘 중 하나만 꽂음)</small>`, 1) : '')
     + row('커넥터 모듈 → 뒷판 (안쪽에서)', `M2.5×${rmodScrewLen(P)} 셀프탭 나사 <small>(모듈 테두리를 지나 뒷판 받침 구멍 Ø${n1(P.RMOD_PILOT)}에, 바깥은 막힘)</small>`, 4)
     + row('앞 그릴 가림판 → 앞판 홈 (오른쪽 프레임 떼고 옆에서 밀어 넣음)', `나사 없음 <small>(위·아래 45° 홈, 틈 ${n1(P.SHIELD_FIT)} — 프레임을 닫으면 좌우로 못 빠짐. 검은색으로 뽑으면 그릴 너머가 어둡게 보임)</small>`, '—')
+    + row('뒷판 팬 자리 (선택, 안쪽에서)', '40×40×10mm 5V 팬 <small>(나사 간격 32, 바람이 밖으로 나가게)</small>', 1)
+    + row('팬 → 뒷판 받침', 'M3×14 볼트 + M3 열압입 인서트 <small>(길이 ≤ 4, 바깥 0.8mm 는 막힘)</small>', '각 4')
     + row('바닥판 밑', '실리콘 고무발 (미끄럼 방지)', 4)
     + row('바닥판', '라즈베리파이 · RAK5146 USB · 12V→5V 변환기', '각 1')
     + row('변환기 → 파이', '5V 전선을 GPIO 5V·GND 핀(2·6번)에 <small>(파이 USB-C 플러그를 안 써서 뒤 여유를 아낌)</small>', 1)

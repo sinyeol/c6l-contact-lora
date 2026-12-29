@@ -130,25 +130,11 @@
  },
  "RIB_T": 2,
  "RIB_H": 6,
- "RIB_PITCH": 60,
- "RIB_END_M": 8,
  "RIB_KEEP": 2,
  "RIBS_W": {
-  "bottom": [
-   10
-  ],
-  "rear": [
-   12,
-   40
-  ],
   "top": [
    0.35,
    0.65
-  ],
-  "front_s": [
-   8.5,
-   33.5,
-   112
   ]
  },
  "SO_BASE_Z": 0,
@@ -191,6 +177,13 @@
  "RMOD_PAD_H": 3,
  "RMOD_PILOT": 2.2,
  "RMOD_CLR": 2.8,
+ "FAN_X": 201,
+ "FAN_Z": 51,
+ "FAN_PAD_H": 3,
+ "FAN_W": 40,
+ "FAN_PITCH": 32,
+ "FAN_T": 10,
+ "FAN_GP": 4.2,
  "GUSSET_L": 8,
  "GUSSET_T": 2,
  "LAP_L": 14,
