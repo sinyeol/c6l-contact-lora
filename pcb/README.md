@@ -25,7 +25,7 @@ cd gen && python3 make_fab.py && cd ..       # 거버·드릴·BOM·CPL·STEP·G
 ~/.venvs/build123d/bin/python gen/make_review.py   # 검토 페이지 자료(케이스 STL 과 합친 3D)
 ```
 
-필요한 것: KiCad 10(PPA `kicad/kicad-10.0-releases`, 시스템 python 의 `pcbnew`), Java 25(`~/.local/share/jdk25`), Freerouting 2.6.0(`~/.local/share/freerouting/freerouting.jar`), 표준 3D 모델 일부(`~/.local/share/kicad-3dmodels`, `KICAD10_3DMODEL_DIR` — `make_fab.py` 가 설정), 가상환경 `~/.venvs/build123d`(trimesh, easyeda2kicad). Freerouting 결과는 실행마다 조금 달라서, 다시 돌린 뒤에는 `fab/summary.json` 의 `drc_errors` 0 을 확인한다.
+필요한 것: KiCad 10(PPA `kicad/kicad-10.0-releases`, 시스템 python 의 `pcbnew`), Java 25(`~/.local/share/jdk25`), Freerouting 2.6.0(`~/.local/share/freerouting/freerouting.jar`), 표준 3D 모델 일부(`~/.local/share/kicad-3dmodels`, `KICAD10_3DMODEL_DIR` — `make_fab.py` 가 설정), 가상환경 `~/.venvs/build123d`(trimesh). Freerouting 결과는 실행마다 조금 달라서, 다시 돌린 뒤에는 `fab/summary.json` 의 `drc_errors` 0 을 확인한다.
 
 ## 설계 규칙과 주의
 
@@ -37,14 +37,18 @@ cd gen && python3 make_fab.py && cd ..       # 거버·드릴·BOM·CPL·STEP·G
 - JLC CPL 은 KiCad 좌표·회전 그대로다. 주문 화면 미리보기에서 1번 핀 방향을 확인한다.
 - 회로도는 넷 이름표(전역 라벨) 방식이다. 연결은 ERC 와 DRC 의 회로도 일치 검사로 확인한다.
 
-## 라이브러리 다시 가져오기
+## 라이브러리
 
-```bash
-~/.venvs/build123d/bin/easyeda2kicad --full --lcsc_id C411293 C42416258 C3029440 C2830320 C22643 C5139767 --output pcb/lib/c6l --overwrite
-sed -i 's#(model "pcb/lib/c6l.3dshapes/#(model "${KIPRJMOD}/lib/c6l.3dshapes/#' pcb/lib/c6l.pretty/*.kicad_mod
-```
+부품 파일은 `pcb/lib/c6l*` 에 들어 있으니 다시 받지 않는다. EasyEDA 가 자동 접근을 거부하므로(2026-12-29 확인) `easyeda2kicad` 로 받지 않는다. 부품을 넣거나 바꿀 때는:
 
-그 뒤 손볼 것(지금 파일에 반영됨): 모델을 `.step` 으로(EasyEDA 의 `.wrl` 과 `.step` 원점이 달라 렌더·GLB 가 어긋남), OLED 모델 오프셋 y −17.29, 배터리 커넥터 모델 z +2.8, 심볼 핀 종류 unspecified → passive.
+1. LCSC 제품 정보에서 패키지(`encapStandard`)와 데이터시트 주소(`pdfUrl`)를 얻는다. `result` 가 `null` 이면 LCSC 에 없는 번호이니(예: U6 C411293) 제조사 데이터시트를 찾는다.
+   ```bash
+   curl -s "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=C2830320" | python3 -c "import json,sys; r=json.load(sys.stdin)['result']; print(r['productModel'], r['encapStandard'], r['pdfUrl'])"
+   ```
+2. 표준 패키지는 KiCad 기본 풋프린트(`/usr/share/kicad/footprints`)를 쓰고 데이터시트 치수와 맞춰 본다.
+3. 기본 풋프린트에 없으면 데이터시트의 권장 패드대로 `pcb/lib/c6l.pretty` 에 만든다.
+
+지금 파일은 EasyEDA 원본에서 이렇게 고친 것이다: 모델을 `.step` 으로(EasyEDA 의 `.wrl` 과 `.step` 원점이 달라 렌더·GLB 가 어긋남), OLED 모델 오프셋 y −17.29, 배터리 커넥터 모델 z +2.8, 심볼 핀 종류 unspecified → passive.
 
 ## 발주 전·주문 화면 확인 (2026-12-12 3자 검토)
 
