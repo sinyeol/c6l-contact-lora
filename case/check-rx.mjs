@@ -52,7 +52,7 @@ for (const [n, b] of [...Object.entries(m.bodies), ...Object.entries(m.refs)]) {
   for (let t = 0; t < mesh.idx.length; t += 3) {
     const [a, b, c] = [0, 1, 2].map(j => all[mesh.idx[t + j]]), u = b.map((v, j) => v - a[j]), w = c.map((v, j) => v - a[j]);
     const nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...nn), g = j => (a[j] + b[j] + c[j]) / 3;
-    if (l > 1e-9 && nn[2] / l < -Math.SQRT1_2 - 1e-3 && g(2) > z0 + 0.01 && g(2) < z0 + D.CORNER_R && Math.min(g(1) - y0, y1 - g(1)) < D.CORNER_R && g(0) > 0 && g(0) < D.W_IN) area += l / 2;
+    if (l > 1e-9 && nn[2] / l < -Math.SQRT1_2 - 1e-3 && g(2) > z0 + 0.01 && g(2) < z0 + D.CORNER_R && Math.min(g(1) - y0, y1 - g(1)) < D.CORNER_R && g(0) > D.GROOVE_FIT && g(0) < D.W_IN - D.GROOVE_FIT) area += l / 2;
   }
   if (area > 0.05) fail(`앞판 앞 모서리에 45° 보다 누운 면 ${area.toFixed(1)}mm² — 처지고 서포트가 붙음`);
   for (const n of ['FrameL', 'FrameR']) { const v = meshOf({ t: 'and', c: [m.bodies.Front, m.bodies[n]] }).volume; if (v > 0.05) fail(`앞판이 ${n} 과 ${v.toFixed(1)}mm³ 겹침`); }

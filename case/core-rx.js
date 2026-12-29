@@ -343,8 +343,8 @@ export function model(P) {
 
   // 앞판(+ 발끝). 레일은 안쪽 0..W_IN 만(프레임 홈 밖은 프레임이 막혀 있다)
   const outerP = prism(OUTER, -1, WIN + 1);
-  const frontPoly = panelPoly([SEG.front, SEG.kick], WRAP, null, true);   // 보이는 구간(0..W_IN)만 — 양 끝 GROOVE 는 프레임 홈(틈 GROOVE_FIT)에 들어가야 해서 호 그대로
-  const fParts = [panelBase([SEG.front, SEG.kick], WRAP), prism(frontPoly, 0, WIN), and(prism(railLo, 0, WIN), outerP), and(prism(railHi, 0, WIN), outerP), ...tabSolids('front'), ...lapAdd.front];
+  const frontPoly = panelPoly([SEG.front, SEG.kick], WRAP, null, true);   // 보이는 구간만 — 양 끝은 프레임 홈에 들어가야 해서 호 그대로, 45° 가 시작되는 단도 프레임 면에서 GROOVE_FIT 띄운다
+  const fParts = [panelBase([SEG.front, SEG.kick], WRAP), prism(frontPoly, GF, WIN - GF), and(prism(railLo, 0, WIN), outerP), and(prism(railHi, 0, WIN), outerP), ...tabSolids('front'), ...lapAdd.front];
   const gs0 = P.FRONT_GRILLE_S0, gs1 = P.FRONT_GRILLE_S1;
   const fk = [frontBand(S0 - RW - 1.5, S1 + RW + 1.5), frontBand(gs0 - gd / 2 - RK, gs1 + gd / 2 + RK)];
   for (const s of RIBS_W.front_s) {

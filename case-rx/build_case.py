@@ -457,8 +457,8 @@ for nm, A, B, u, d, xs in SEAMS:
         lap_cut[B].append(cyl_ab(a3(-T - 0.01), a3(-T + csd), g("LAP_CSK_D") / 2, g("SCREW_CLR") / 2))
 
 front = panel_base([SEG["front"], SEG["kick"]], take=WRAP)
-# 45-deg bed edges only where they show (0..W_IN); the ends keep the plain arc to fit the frame groove (GROOVE_FIT)
-front = front + extrude(Plane.YZ * sk(panel_poly([SEG["front"], SEG["kick"]], take=WRAP, bed=True)), WIN, dir=(1, 0, 0))
+# 45-deg bed edges only where they show: the ends keep the plain arc to fit the frame groove, and the step stays GROOVE_FIT off the frame face
+front = front + Pos(GF, 0, 0) * extrude(Plane.YZ * sk(panel_poly([SEG["front"], SEG["kick"]], take=WRAP, bed=True)), WIN - 2 * GF, dir=(1, 0, 0))
 for l_ in lap_add["front"]:
     front = front + l_
 for rail in (rail_lo, rail_hi):   # rails only between the frames (0..W_IN) — the frame is solid outside its groove
