@@ -38,6 +38,13 @@ if (!near(m.L.screenZ, sum.screen_center_height)) fail('화면 중심 높이');
 if (m.L.grille.front !== sum.grille_holes.front || m.L.grille.rear !== sum.grille_holes.rear || m.L.grille.fan !== sum.grille_holes.fan) fail('그릴 구멍 수');
 for (const xs of m.L.grilleRows) if (!(Math.abs(xs[0] + xs.at(-1) - D.W_IN) < 1e-6)) fail('점 그릴 줄이 가운데가 아님');
 
+// 커넥터 모듈: 단자 둘레 14×14 의 판 두께가 3mm 이하여야 너트가 물린다(통짜 8mm 였다, 사용자 2026-12-29)
+for (const [n, x, z] of m.L.holesR) {
+  const mesh = meshOf({ t: 'and', c: [m.bodies.RearMod, { t: 'prism', pts: [[0, z - 7], [200, z - 7], [200, z + 7], [0, z + 7]], x0: x - 7, x1: x + 7 }] });
+  const ys = []; for (let i = 1; i < mesh.pos.length; i += 3) ys.push(mesh.pos[i]);
+  const th = Math.max(...ys) - Math.min(...ys); if (!(th > 1 && th <= 3.01)) fail(`${n} 자리 판 두께 ${th.toFixed(1)}mm`);
+}
+
 // 가림판 끼움: 제자리에서 어느 부품과도 안 겹치고, 오른쪽 프레임을 뗀 채 X 로 밀어 넣는 길(판 단면을 X 0.5 ~ 오른쪽 밖까지)이 앞판 홈·탭·보드·모니터에 안 걸려야 한다
 const sweep = { t: 'prism', pts: m.L.shield, x0: 0.5, x1: 300 };
 for (const [n, b] of [...Object.entries(m.bodies), ...Object.entries(m.refs)]) {

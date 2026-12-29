@@ -65,11 +65,11 @@
   "Bottom": 90.1,
   "Top": 44.2,
   "Rear": 63.7,
-  "RearMod": 16.7,
+  "RearMod": 9.2,
   "FrameL": 102.7,
   "FrameR": 99.1
  },
- "pla_g_estimate": 403.0,
+ "pla_g_estimate": 398.0,
  "fit_lcd_test": {
   "volume_cm3": 59.0,
   "print_size_mm": [

@@ -111,7 +111,8 @@ export const DEFS = [
   ['커넥터 모듈', 'RMOD_Z0', '뒷판 창 아래 끝 Z', 5, 70, 0.5, 'mm', 32],
   ['커넥터 모듈', 'RMOD_H', '뒷판 창 높이 Z', 10, 60, 0.5, 'mm', 22],
   ['커넥터 모듈', 'RMOD_LIP', '모듈 테두리 (창 밖으로 겹침)', 5, 12, 0.5, 'mm', 7],
-  ['커넥터 모듈', 'RMOD_FL_T', '모듈 테두리 두께', 1.5, 4, 0.1, 'mm', 2],
+  ['커넥터 모듈', 'RMOD_FL_T', '단자가 붙는 판·테두리 두께 (단자 너트가 물리게 3 이하)', 1.5, 4, 0.1, 'mm', 2],
+  ['커넥터 모듈', 'RMOD_RIM', '모듈 둘레 벽 두께 (판이 안 휘게)', 1.5, 4, 0.1, 'mm', 2],
   ['커넥터 모듈', 'RMOD_FIT', '모듈 ~ 창 틈 (한쪽)', 0, 0.6, 0.05, 'mm', 0.2],
   ['커넥터 모듈', 'RMOD_PAD_H', '뒷판 안쪽 받침 두께 (모듈 테두리가 앉는 자리, 나사 물림 = 뒷판 + 받침)', 1, 8, 0.5, 'mm', 3],
   ['커넥터 모듈', 'RMOD_PILOT', '받침 나사 구멍 (M2.5 셀프탭, 바깥은 막힘)', 1.6, 3, 0.05, 'mm', 2.2],
@@ -392,10 +393,10 @@ export function model(P) {
   const bottom = sub(add(...bParts), ...lapCut.bottom);
 
   // 뒷판
-  // 뒷판(창 + 안쪽 받침) + 커넥터 모듈(창을 메우는 플러그 + 안쪽 테두리) — 단자를 바꿀 땐 모듈만 다시 뽑는다(사용자, 2026-12-17)
+  // 뒷판(창 + 안쪽 받침) + 커넥터 모듈(창에 끼는 둘레 벽 + 안쪽 테두리와 한 판인 얇은 단자 판) — 단자를 바꿀 땐 모듈만 다시 뽑는다(사용자, 2026-12-17)
   // 서포트 없이(사용자, 2026-12-21 "구조 바꿔줘"): 모듈은 테두리를 베드에 대고 뽑는다. 나사 기둥은 모듈에서 빼고, 뒷판 안쪽 받침(RMOD_PAD_H)에 막힌 구멍을 내 안쪽에서 테두리를 지나 조인다 — 바깥에 나사가 안 보인다
   const kr = SEG.rear, { w0: rw0, w1: rw1 } = segFrame(kr), MFT = P.RMOD_FL_T, MPH = P.RMOD_PAD_H, YI = REAR_IN - MPH, yr0 = YI - MFT - 0.5, yr1 = P3[0] + 0.5;
-  const mx0 = P.RMOD_X0, mx1 = mx0 + P.RMOD_W, mz0 = P.RMOD_Z0, mz1 = mz0 + P.RMOD_H, ML = P.RMOD_LIP, MF = P.RMOD_FIT;
+  const mx0 = P.RMOD_X0, mx1 = mx0 + P.RMOD_W, mz0 = P.RMOD_Z0, mz1 = mz0 + P.RMOD_H, ML = P.RMOD_LIP, MF = P.RMOD_FIT, MR = MF + P.RMOD_RIM;
   const mScrews = [[mx0 - ML / 2, mz0 - ML / 2], [mx1 + ML / 2, mz0 - ML / 2], [mx0 - ML / 2, mz1 + ML / 2], [mx1 + ML / 2, mz1 + ML / 2]];
   const uw = P.USBC_HOLE_W, uh = P.USBC_HOLE_H;
   const holesR = [['USB-C', P.USBC_X, P.USBC_Z, Math.max(uw, P.USBC_SCREW_PITCH_GUESS + P.USBC_SCREW_D) / 2, uh / 2],
@@ -415,10 +416,11 @@ export function model(P) {
   for (const i of [-1, 1]) for (const j of [-1, 1]) { const x = FX + i * FAN.FAN_PITCH / 2, z = FZ + j * FAN.FAN_PITCH / 2; rCuts.push(cyl([x, YF - 0.1, z], [x, P3[0] - 0.8, z], P.INSERT_HOLE / 2)); }
   const rear = sub(add(panelBase([kr]), box(mx0 - ML, YI, mz0 - ML, mx1 + ML, REAR_IN + 0.01, mz1 + ML), box(FX - FH - 1, YF, FZ - FH - 1, FX + FH + 1, REAR_IN + 0.01, FZ + FH + 1), ...tabSolids('rear'), ...lapAdd.rear), ...rCuts, ...lapCut.rear);
   if (fanBox[0] < mx1 + ML + 1 && mx0 - ML - 1 < fanBox[3] && fanBox[2] < mz1 + ML + 1 && mz0 - ML - 1 < fanBox[5]) W('팬 자리가 커넥터 모듈과 겹침');
+  // 단자 자리는 바깥에서 파내 RMOD_FL_T 만 남긴다: 통짜 8mm 라 SMA·DC 잭 너트가 안 물렸다(사용자, 2026-12-29). 둘레 벽이 없으면 플러그를 꽂을 때 판이 휜다
   const rearMod = sub(add(box(mx0 + MF, YI - MFT / 2, mz0 + MF, mx1 - MF, P3[0], mz1 - MF), box(mx0 - ML, YI - MFT, mz0 - ML, mx1 + ML, YI, mz1 + ML)),
-    ...mScrews.map(([x, z]) => cyl([x, YI - MFT - 0.1, z], [x, YI + 0.1, z], P.RMOD_CLR / 2)), ...cCuts);
+    ...mScrews.map(([x, z]) => cyl([x, YI - MFT - 0.1, z], [x, YI + 0.1, z], P.RMOD_CLR / 2)), box(mx0 + MR, YI, mz0 + MR, mx1 - MR, yr1, mz1 - MR), ...cCuts);
   const rz0 = at(kr, rw0)[1], rz1 = at(kr, rw1)[1];
-  for (const [name, x, z, hx, hz] of holesR) if (!(mx0 + MF + 1.5 <= x - hx && x + hx <= mx1 - MF - 1.5 && mz0 + MF + 1.5 <= z - hz && z + hz <= mz1 - MF - 1.5)) W(`${name} 구멍이 커넥터 모듈 창 밖 — 모듈에 안 뚫림`);
+  for (const [name, x, z, hx, hz] of holesR) if (!(mx0 + MR + 1.5 <= x - hx && x + hx <= mx1 - MR - 1.5 && mz0 + MR + 1.5 <= z - hz && z + hz <= mz1 - MR - 1.5)) W(`${name} 구멍이 커넥터 모듈의 얇은 단자 판 밖`);
   if (!(rz0 + 0.5 <= mz0 - ML && mz1 + ML <= rz1 - 0.5)) W(`커넥터 모듈이 뒷판 곧은 부분(${rz0.toFixed(1)}–${rz1.toFixed(1)}) 밖`);
   if (mx0 - ML < TTk + 1 || mx1 + ML > WIN - TTk - 1) W('커넥터 모듈이 판 끝 탭 자리에 걸림');
   if (gz0 - gd / 2 - 1 < mz1 + ML && mz0 - ML < gz1 + gd / 2 + 1) W('커넥터 모듈이 뒤 그릴 줄과 겹침');

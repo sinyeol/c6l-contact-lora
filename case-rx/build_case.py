@@ -551,10 +551,11 @@ _, _, _, _, rw0, rw1 = seg_frame(kr)
 rear = panel_base([kr])
 for t in tab_solids("rear") + lap_add["rear"]:
     rear = rear + t
-# rear panel gets a fixed window + an inner pad; the connector module (plug filling the window + inner flange)
+# rear panel gets a fixed window + an inner pad; the connector module (rim filling the window + thin connector plate/inner flange)
 # carries the connector holes, so only the module is reprinted when connectors change. No bosses on the module
 # (user, 2026-12-21: print without supports) — it prints flange-down and is screwed from inside into blind holes in the pad
 MFT, MPH, ML, MF = g("RMOD_FL_T"), g("RMOD_PAD_H"), g("RMOD_LIP"), g("RMOD_FIT")
+MR = MF + g("RMOD_RIM")
 YI = REAR_IN - MPH   # pad's inner face = flange seat
 mx0 = g("RMOD_X0"); mx1 = mx0 + g("RMOD_W"); mz0 = g("RMOD_Z0"); mz1 = mz0 + g("RMOD_H")
 m_screws = [(mx0 - ML / 2, mz0 - ML / 2), (mx1 + ML / 2, mz0 - ML / 2), (mx0 - ML / 2, mz1 + ML / 2), (mx1 + ML / 2, mz1 + ML / 2)]
@@ -600,10 +601,11 @@ while zr <= gz1 + 1e-6:
 rear = rear.cut(*cuts, *lap_cut["rear"])
 rz0, rz1 = at(kr, rw0)[1], at(kr, rw1)[1]
 rear_mod = kbox(mx0 + MF, mx1 - MF, YI - MFT / 2, P3[0], mz0 + MF, mz1 - MF) + kbox(mx0 - ML, mx1 + ML, YI - MFT, YI, mz0 - ML, mz1 + ML)
-rear_mod = rear_mod.cut(*[ycyl(x, YI - MFT - 0.1, YI + 0.1, z, g("RMOD_CLR") / 2) for x, z in m_screws], *ccuts)
+# connectors sit on RMOD_FL_T only (user, 2026-12-29: 8 mm solid was too thick for the SMA / DC jack nuts); the rim keeps the plate stiff
+rear_mod = rear_mod.cut(kbox(mx0 + MR, mx1 - MR, YI, P3[0] + 0.5, mz0 + MR, mz1 - MR), *[ycyl(x, YI - MFT - 0.1, YI + 0.1, z, g("RMOD_CLR") / 2) for x, z in m_screws], *ccuts)
 for name, x, z, hx, hz in holes_r:
-    if not (mx0 + MF + 1.5 <= x - hx and x + hx <= mx1 - MF - 1.5 and mz0 + MF + 1.5 <= z - hz and z + hz <= mz1 - MF - 1.5):
-        warn.append(f"{name} 구멍이 커넥터 모듈 창 밖 — 모듈에 안 뚫림")
+    if not (mx0 + MR + 1.5 <= x - hx and x + hx <= mx1 - MR - 1.5 and mz0 + MR + 1.5 <= z - hz and z + hz <= mz1 - MR - 1.5):
+        warn.append(f"{name} 구멍이 커넥터 모듈의 얇은 단자 판 밖")
 if not (rz0 + 0.5 <= mz0 - ML and mz1 + ML <= rz1 - 0.5):
     warn.append(f"커넥터 모듈이 뒷판 곧은 부분({rz0:.1f}–{rz1:.1f}) 밖")
 if mx0 - ML < TTk + 1 or mx1 + ML > WIN - TTk - 1:
