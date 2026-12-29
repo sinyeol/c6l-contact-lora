@@ -256,7 +256,9 @@ for name in ("bottom", "rear", "top"):
             warn.append(f"{ {'bottom': '바닥판', 'rear': '뒷판', 'top': '위판'}[name]} 탭(w {w:.1f})이 둥근 모서리에 걸림")
         TABS[name].append((k, at(k, w), at(k, w, TH / 2)))
 for s in g("TABS_W")["front_s"]:
-    if not front_s_ok(s, TL / 2):
+    # the upper tab may sit in the top corner: that corner and WRAP mm of the top face are one body with the front panel.
+    # its end must stay inside the wall (1 mm from the outer face) and under the wrapped part
+    if not front_s_ok(s, TL / 2) and not (s > S1 and inside(F(s + TL / 2, T - SINK), outline(-1)) and T + TH <= R + WRAP):
         warn.append(f"앞판 탭(s {s})이 둥근 모서리에 걸림")
     if S0 - RW - 1 < s + TL / 2 and s - TL / 2 < S1 + RW + 1:
         warn.append(f"앞판 탭(s {s})이 모니터 슬롯과 겹침 — 모니터가 못 들어감")

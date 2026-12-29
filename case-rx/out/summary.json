@@ -5,7 +5,7 @@
   "H": 115.7
  },
  "corner_r": 6,
- "screen_center_height": 65.1,
+ "screen_center_height": 69.4,
  "print_size_mm": {
   "Front": [
    244.0,
@@ -59,7 +59,7 @@
   "rear": 66
  },
  "volume_cm3": {
-  "Front": 121.2,
+  "Front": 122.5,
   "Shield": 8.8,
   "Bottom": 91.5,
   "Top": 44.7,
@@ -68,9 +68,9 @@
   "FrameL": 102.7,
   "FrameR": 99.1
  },
- "pla_g_estimate": 409.0,
+ "pla_g_estimate": 410.0,
  "fit_lcd_test": {
-  "volume_cm3": 59.4,
+  "volume_cm3": 59.1,
   "print_size_mm": [
    243.0,
    79.5,
