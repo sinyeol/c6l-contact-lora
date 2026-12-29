@@ -11,8 +11,9 @@ Construction (2026-12-17): two side frames + four printed panels bolted to them 
   Bottom - standoffs for the Pi + the two walls of the terminal bay, slotted for the terminal plate.
   Top    - two ribs with three cable-tie seats between them for a rod antenna inside the case.
   Rear   - rear dot grille, fan seat, the open window of the terminal bay and a ledge that holds the deck's rear edge down.
-  RearMod - terminal plate (USB-C, 12 V DC jack), a flat plate dropped into the bay's slots 40 mm inside the rear face; the deck holds it down.
+  RearMod - terminal plate (USB-C, 12 V DC jack), a flat plate dropped into the bay's slots 43 mm inside the rear face; the deck holds it down.
   Deck   - lid of the terminal bay; carries the RAK USB board and the 12 V -> 5 V converter.
+  Cap    - cover of the terminal bay with two cable slots, flush with the rear panel; two spring arms click into grooves in the bay walls.
 Panels meet at rounded corners (CORNER_R); one panel owns each whole arc and the next starts with a square
 cut where it ends, so every panel prints outer face down: front = top, foot and kick/bottom, bottom = lower
 rear, rear = upper rear. At the top the front panel also takes FRONT_WRAP mm of the top face, so no seam shows
@@ -564,6 +565,11 @@ for name, x0, w, d, hgt, holes, z0, yR in BOARDS:
 # terminal bay walls (front ends carry the deck screws) + slot for the plate: walls TB_SLOT deep, floor 1 mm deep
 dk_screws = (tx0 + TW / 2, tx1 - TW / 2)
 bottom = bottom + kbox(tx0, ti0, dky0, dky1, Z_FLOOR - SINK, tzc) + kbox(ti1, tx1, dky0, dky1, Z_FLOOR - SINK, tzc)
+# arms of the bay cover: thin plates along the bay walls; a round bump near the tip clicks into a vertical groove in the wall. s = towards the bay
+CT, CL, CB, CR = g("CAP_ARM_T"), g("CAP_ARM_L"), g("CAP_BUMP"), g("CAP_BUMP_R")
+cz0 = (Z_FLOOR + tzc) / 2 + 1 - g("CAP_ARM_H") / 2; cz1 = cz0 + g("CAP_ARM_H")
+cap_arms = [(x, s, x + s * (CR - CB), dky1 - CL + 2) for x, s in ((ti0 + TF, 1), (ti1 - TF, -1))]
+bottom = bottom.cut(*[Pos(cx, cy, (Z_FLOOR + tzc + 1.5) / 2) * Cylinder(CR + TF, tzc - Z_FLOOR + 0.5) for _, _, cx, cy in cap_arms])
 bottom = bottom.cut(kbox(ti0 - TS, ti1 + TS, py0 - TF / 2, py1 + TF / 2, Z_FLOOR - 1, tzc + 1),
                     *[Pos(x, dkS, tzc - 3.5) * Cylinder(g("SO_HOLE") / 2, 9) for x in dk_screws], *lap_cut["bottom"])
 deck = deck.cut(*[Pos(x, dkS, tzc + g("DECK_T") / 2) * Cylinder(g("DECK_CLR") / 2, g("DECK_T") + 2) for x in dk_screws])
@@ -583,7 +589,8 @@ ccuts = [kbox(g("USBC_X") - uw / 2, g("USBC_X") + uw / 2, py0 - 0.5, py1 + 0.5, 
 ccuts += [ycyl(g("USBC_X") + dx * g("USBC_SCREW_PITCH_GUESS") / 2, py0 - 0.5, py1 + 0.5, g("USBC_Z"), g("USBC_SCREW_D") / 2) for dx in (-1, 1)]
 ccuts.append(ycyl(g("DC_X"), py0 - 0.5, py1 + 0.5, g("DC_Z"), g("DC_D") / 2))
 rear = rear + kbox(tx0 + 1, dkx1 - 1, REAR_IN - 3, REAR_IN + 0.01, zDk + 0.2, zDk + 2.2)
-cuts = [kbox(ti0, ti1, REAR_IN - 1, P3[0] + 0.5, 0, tzc)]
+LIP = g("CAP_LIP")   # the window is wider than the bay, so the cover stops on the bay walls and the deck edge, flush with the panel
+cuts = [kbox(ti0 - LIP, ti1 + LIP, REAR_IN - 1, P3[0] + 0.5, 0, tzc + LIP)]
 # fan seat (user, 2026-12-29): a 40 mm fan above the Pi, screwed from inside into blind insert holes. The pad closes the gap all round the fan
 # frame so air cannot leak past it. Without a fan the holes are plain vents
 FX, FZ, FH = g("FAN_X"), g("FAN_Z"), g("FAN_W") / 2
@@ -611,6 +618,19 @@ rear = rear.cut(*cuts, *lap_cut["rear"])
 rz0, rz1 = at(kr, rw0)[1], at(kr, rw1)[1]
 # flat thin plate (user, 2026-12-29): 8 mm solid was too thick for the jack nuts, and a rim around it left no room to turn them
 rear_mod = kbox(ti0 - TS + TF, ti1 + TS - TF, py0, py1, Z_FLOOR - 1 + TF, tzc - 0.15).cut(*ccuts)
+# cover of the bay (user, 2026-12-29): only cable slots, open at the bottom so it goes on and off with the cables plugged in
+cap = kbox(ti0 - LIP + TF, ti1 + LIP - TF, dky1, P3[0], rz0 + TF, tzc + LIP - TF)
+for x, s, cx, cy in cap_arms:
+    xs, xb = sorted((x, x + s * CT)), sorted((x - s * CB, x + s * CT))
+    cap = cap + kbox(*xs, dky1 - CL, dky1 + 0.5, cz0, cz1) + (Pos(cx, cy, (cz0 + cz1) / 2) * Cylinder(CR, cz1 - cz0) & kbox(*xb, 0, P3[0], 0, tzc))
+    xi, y1 = x + s * (CT - 0.2), dky1 + 0.2   # 45 deg web at the arm root: the arms stand up in the print, so layers are the weak spot
+    web = [(xi, y1), (xi + s * 1.7, y1), (xi, y1 - 1.7)]
+    cap = cap + Pos(0, 0, cz0) * extrude(sk(web if s < 0 else web[::-1]), cz1 - cz0, dir=(0, 0, 1))
+cw = g("CAP_HOLE")
+for _, x, z, _, _ in holes_r:
+    cap = cap.cut(kbox(x - cw / 2, x + cw / 2, dky1 - 1, P3[0] + 0.5, 0, z), ycyl(x, dky1 - 1, P3[0] + 0.5, z, cw / 2))
+if dky1 - CL < py1 + 5:
+    warn.append("단자함이 얕아 마개 다리가 단자 판에 닿음")
 for name, x, z, hx, hz in holes_r:
     if not (ti0 + 2.5 <= x - hx and x + hx <= ti1 - 2.5 and rz0 + 3 <= z - hz and z + hz <= tzc - 3):
         warn.append(f"{name} 구멍이 단자함 벽·창 가장자리에 너무 가까움")
@@ -718,8 +738,8 @@ for i in range(len(BOARDS)):
         if a[1] < b[1] + b[2] + 2 and b[1] < a[1] + a[2] + 2:
             warn.append(f"{a[0]} 과 {b[0]} 이 X 로 겹침")
 
-PARTS = {"Front": front, "Shield": shield, "Bottom": bottom, "Top": top, "Rear": rear, "RearMod": rear_mod, "Deck": deck, "FrameL": frame_l, "FrameR": frame_r}
-MAIN = {"Front": SEG["front"], "Shield": SEG["front"], "Bottom": SEG["bottom"], "Top": SEG["top"], "Rear": SEG["rear"], "RearMod": SEG["rear"]}
+PARTS = {"Front": front, "Shield": shield, "Bottom": bottom, "Top": top, "Rear": rear, "RearMod": rear_mod, "Deck": deck, "Cap": cap, "FrameL": frame_l, "FrameR": frame_r}
+MAIN = {"Front": SEG["front"], "Shield": SEG["front"], "Bottom": SEG["bottom"], "Top": SEG["top"], "Rear": SEG["rear"], "RearMod": SEG["rear"], "Cap": SEG["rear"]}
 
 
 def print_pose(name, shp):

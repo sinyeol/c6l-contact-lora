@@ -44,7 +44,11 @@ if (modT > 3.01) fail(`단자 판 두께 ${modT.toFixed(1)}mm`);
 // 단자 판은 선반을 떼면 위로 곧게 빠지고(옆 홈이 처음부터 끝까지 트임), 단자함 창 앞(플러그가 지나는 길)은 비어 있어야 한다
 const pl = m.L.tb.plate, bx = (x0, y0, z0, x1, y1, z1) => ({ t: 'box', p: [x0, y0, z0, x1, y1, z1] }), ti0 = D.TB_X0 + pj.TB_WALL, hits = (n, b) => meshOf({ t: 'and', c: [m.bodies[n], b] }).volume;
 if (hits('Bottom', bx(ti0 - pj.TB_SLOT + 0.2, pl[0], 3, ti0 + D.TB_W + pj.TB_SLOT - 0.2, pl[2], 60)) > 0.05) fail('단자 판을 위로 뺄 수 없음');
-for (const n of Object.keys(m.bodies)) { const v = hits(n, bx(ti0 + 0.01, pl[2] + 0.01, 6.01, ti0 + D.TB_W - 0.01, 200, pl[3] - 0.01)); if (v > 0.05) fail(`단자함 안(플러그 길)에 ${n} 이 ${v.toFixed(1)}mm³ 걸림`); }
+for (const n of Object.keys(m.bodies)) if (n !== 'Cap') { const v = hits(n, bx(ti0 + 0.01, pl[2] + 0.01, 6.01, ti0 + D.TB_W - 0.01, 200, pl[3] - 0.01)); if (v > 0.05) fail(`단자함 안(플러그 길)에 ${n} 이 ${v.toFixed(1)}mm³ 걸림`); }
+// 마개: 뒷판 바깥면과 같은 면(튀어나옴 없음), 단자에서 곧게 나온 케이블이 지나고 아래로 빠질 수 있어야 한다(꽂은 채 끼우고 뺌)
+const capBox = meshOf(m.bodies.Cap).pos.reduce((v, y, i) => i % 3 === 1 ? Math.max(v, y) : v, -Infinity), cw = D.CAP_HOLE / 2 - 0.1;
+if (Math.abs(capBox - m.L.P3[0]) > 0.01) fail(`마개가 뒷판 면에서 ${(capBox - m.L.P3[0]).toFixed(2)}mm 어긋남`);
+for (const [n, x, z] of m.L.holesR) if (hits('Cap', bx(x - cw, 90, 0, x + cw, 200, z)) > 0.05) fail(`${n} 케이블이 마개에 걸림`);
 
 // 가림판 끼움: 제자리에서 어느 부품과도 안 겹치고, 오른쪽 프레임을 뗀 채 X 로 밀어 넣는 길(판 단면을 X 0.5 ~ 오른쪽 밖까지)이 앞판 홈·탭·보드·모니터에 안 걸려야 한다
 const sweep = { t: 'prism', pts: m.L.shield, x0: 0.5, x1: 300 };

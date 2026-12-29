@@ -42,6 +42,11 @@
    50.3,
    8.0
   ],
+  "Cap": [
+   51.6,
+   26.1,
+   17.6
+  ],
   "FrameL": [
    115.8,
    123.4,
@@ -67,15 +72,16 @@
  "volume_cm3": {
   "Front": 117.0,
   "Shield": 8.8,
-  "Bottom": 103.4,
+  "Bottom": 103.3,
   "Top": 45.7,
-  "Rear": 61.1,
+  "Rear": 60.7,
   "RearMod": 2.8,
   "Deck": 14.7,
+  "Cap": 4.2,
   "FrameL": 102.7,
   "FrameR": 99.1
  },
- "pla_g_estimate": 413.0,
+ "pla_g_estimate": 416.0,
  "fit_lcd_test": {
   "volume_cm3": 59.0,
   "print_size_mm": [

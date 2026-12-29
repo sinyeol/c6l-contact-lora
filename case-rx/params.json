@@ -196,7 +196,7 @@
  "TB_X0": 14,
  "TB_W": 49,
  "TB_H": 28,
- "TB_DEPTH": 40,
+ "TB_DEPTH": 43,
  "TB_PT": 2,
  "TB_WALL": 6,
  "TB_SLOT": 2,
@@ -211,5 +211,12 @@
  "TIE_H": 2.2,
  "TIE_L": 10,
  "ANT_D": 10,
- "ANT_L": 110
+ "ANT_L": 110,
+ "CAP_HOLE": 6,
+ "CAP_LIP": 1.5,
+ "CAP_ARM_T": 1.2,
+ "CAP_ARM_L": 14,
+ "CAP_ARM_H": 10,
+ "CAP_BUMP": 0.8,
+ "CAP_BUMP_R": 2.5
 }
