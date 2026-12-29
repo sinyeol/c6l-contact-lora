@@ -1,10 +1,10 @@
 // 수신기 케이스 화면(index5.html) — app2.js 의 틀(사이드바·3D·표)을 따르고, 평면도 대신 옆모습을 그린다. 계산은 core-rx.js.
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { DEFS, defaults, model, printSize, boltLen, lapBoltLen, rmodScrewLen, paramsJson, fromParamsJson, PART_NAMES, BED } from './core-rx.js';
+import { DEFS, defaults, changedOnly, storedParams, model, printSize, boltLen, lapBoltLen, rmodScrewLen, paramsJson, fromParamsJson, PART_NAMES, BED } from './core-rx.js';
 import { initCsg, meshOf, stl } from './csg.js';
 
-const KEY = 'c6lrx.params.v1', LOCK_KEY = 'c6lrx.lock', UI_KEY = 'c6lrx.ui.closed';
+const KEY = 'c6lrx.params.v2', KEY1 = 'c6lrx.params.v1', LOCK_KEY = 'c6lrx.lock', UI_KEY = 'c6lrx.ui.closed';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const n1 = v => (+v).toFixed(1).replace(/\.0$/, '');
@@ -16,12 +16,12 @@ const ELEC_G = 600;   // [추정] 모니터 ~300 · Pi 4 + 방열판 ~50 · RAK5
 
 function loadParams() {
   const P = defaults();
-  let src = null; try { src = JSON.parse(localStorage.getItem(KEY)); } catch {}
-  for (const k in P) if (Number.isFinite(src?.[k])) P[k] = clamp(k, src[k]);
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, src = storedParams(read(KEY), read(KEY1));
+  for (const k in P) if (Number.isFinite(src[k])) P[k] = clamp(k, src[k]);
   return P;
 }
 let P = loadParams(), cur = null;
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(changedOnly(P))); } catch {} };
 let locked = (() => { try { return localStorage.getItem(LOCK_KEY) === '1'; } catch { return false; } })();
 function applyLock() {
   for (const el of document.querySelectorAll('#controls input:not(#q), #controls select, #btn-reset, #btn-load')) el.disabled = locked;

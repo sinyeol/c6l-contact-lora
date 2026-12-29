@@ -127,6 +127,10 @@ export const DEFS = [
   ['내부 안테나 (FPC)', 'FPCA_DEPTH', '프레임 안쪽 면 붙임 자리 깊이', 0, 1.5, 0.1, 'mm', 0.6],
 ];
 export const defaults = () => Object.fromEntries(DEFS.map(d => [d[1], d[7]]));
+// 브라우저 저장값: 기본값과 다른 것만 둔다(v2). v1 은 값 전체를 저장해서 그 뒤 고친 기본값이 화면에 안 나왔다 → v1 에 남은 옛 기본값(2026-12-29 이전)은 버린다.
+const OLD_DEFAULTS = { MON_H: [65], MON_T: [13.5], MON_BZ_L: [3], MON_BZ_R: [8], MON_BZ_TB: [4], MON_S0: [32.5, 34], WIN_M: [0.8], MON_BACK_CLR: [15], STOP_FIT: [0.3], FRONT_GRILLE_S0: [12], FRONT_GRILLE_S1: [24], REAR_GRILLE_Z0: [62], REAR_GRILLE_Z1: [70], SHIELD_GAP: [6], SHIELD_OV: [1.5], SO_H: [4], PI_REAR_GAP: [4], PI_X: [164, 142], PI_USB_CLR: [40], PI_W: [56], PI_D: [85], PI_H_ABOVE: [16], RAK_X: [60, 58], RAK_W: [60], RAK_D: [40], BUCK_X: [8], BUCK_W: [40], BUCK_D: [25], USBC_X: [30], USBC_Z: [24], DC_X: [58], DC_Z: [24], SMA_X: [86, 205], SMA_Z: [52], LAP_RB_X0: [124], LAP_RB_X1: [136], RMOD_X0: [14] };
+export const changedOnly = P => { const D = defaults(); return Object.fromEntries(Object.entries(P).filter(([k, v]) => v !== D[k])); };
+export const storedParams = (v2, v1) => v2 ?? Object.fromEntries(Object.entries(v1 ?? {}).filter(([k, v]) => !OLD_DEFAULTS[k]?.includes(v)));
 
 const { sin, cos, tan, atan2, hypot, PI: π } = Math;
 const rad = d => d * π / 180;

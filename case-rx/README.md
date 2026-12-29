@@ -13,7 +13,7 @@ python3 -m http.server 8931 --bind 127.0.0.1             # 저장소 루트에�
 
 ![미리보기](out/preview.png)
 
-**웹 설계툴(2026-12-17)**: `case/index5.html` — C6L 버튼 케이스 설계툴과 같은 틀(슬라이더 → 3D·옆모습·요약·경고·필요 부품, 출력 자세 STL). 계산은 `case/core-rx.js` 가 이 `build_case.py` 를 그대로 옮긴 것이고, `node case/check-rx.mjs` 가 기본값·부피·출력 크기를 이 폴더의 `params.json`·`out/summary.json` 과 맞춰 본다(둘을 같이 고칠 것). 툴의 **params.json 저장** 파일을 이 폴더에 넣고 위 명령을 돌리면 STEP 이 나온다. LAN: http://192.168.1.109:8817/index5.html
+**웹 설계툴(2026-12-17)**: `case/index5.html` — C6L 버튼 케이스 설계툴과 같은 틀(슬라이더 → 3D·옆모습·요약·경고·필요 부품, 출력 자세 STL). 계산은 `case/core-rx.js` 가 이 `build_case.py` 를 그대로 옮긴 것이고, `node case/check-rx.mjs` 가 기본값·부피·출력 크기를 이 폴더의 `params.json`·`out/summary.json` 과 맞춰 본다(둘을 같이 고칠 것). 툴의 **params.json 저장** 파일을 이 폴더에 넣고 위 명령을 돌리면 STEP 이 나온다. LAN: http://192.168.1.109:8817/index5.html — 브라우저에는 기본값과 다르게 바꾼 값만 저장한다(2026-12-29, 전에는 값 전체를 저장해서 여기서 고친 기본값이 화면에 안 나왔다: 옛 볼트 자리 124·136 이 계속 보임).
 
 ![웹 설계툴](out/tool.png)
 

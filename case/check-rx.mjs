@@ -1,7 +1,7 @@
 // 수신기 케이스 셀프체크: node case/check-rx.mjs
 // ① 기본값이 case-rx/params.json 과 같다 ② 기본값 경고 0 ③ 부피·출력 크기가 build123d 결과(case-rx/out/summary.json)와 2% 안 ④ 부품마다 한 덩어리(떠 있는 탭·리브 없음) ⑤ 슬라이더 양 끝에서도 계산이 죽지 않는다
 import { readFileSync } from 'node:fs';
-import { DEFS, defaults, model, printSize, BED, paramsJson, fromParamsJson } from './core-rx.js';
+import { DEFS, defaults, changedOnly, storedParams, model, printSize, BED, paramsJson, fromParamsJson } from './core-rx.js';
 import { initCsg, meshOf } from './csg.js';
 const wasm = await initCsg();
 const pieces = mesh => { const mm = new wasm.Manifold(new wasm.Mesh({ numProp: 3, vertProperties: mesh.pos, triVerts: mesh.idx })), ps = mm.decompose(), n = ps.length; ps.forEach(p => p.delete()); mm.delete(); return n; };
@@ -15,6 +15,9 @@ for (const k in D) { const v = split[k] ? pj[split[k][0]][split[k][1]] : pj[k]; 
 for (const d of DEFS) if (d[7] < d[3] || d[7] > d[4]) fail(`${d[1]} 기본값이 범위 밖`);
 const pj2 = paramsJson(D), keys = new Set([...Object.keys(pj), ...Object.keys(pj2)].filter(k => !k.startsWith('_')));
 for (const k of keys) if (JSON.stringify(pj[k]) !== JSON.stringify(pj2[k])) fail(`params.json 내보내기 ${k}: ${JSON.stringify(pj2[k])} ≠ ${JSON.stringify(pj[k])}`);
+// 브라우저 저장값: 옛 기본값은 버리고, 사용자가 바꾼 값은 남는다
+const st = { ...D, ...storedParams(null, { ...D, LAP_RB_X0: 124, LAP_RB_X1: 136, MON_S0: 32.5, CORNER_R: 5 }) };
+if (JSON.stringify(changedOnly(st)) !== '{"CORNER_R":5}' || storedParams({ LAP_RB_X0: 124 }, D).LAP_RB_X0 !== 124) fail('브라우저 저장값 옮기기');
 const back = fromParamsJson(pj); for (const k in D) if (back[k] !== D[k]) fail(`params.json 불러오기 ${k}`);
 
 const m = model(D);
